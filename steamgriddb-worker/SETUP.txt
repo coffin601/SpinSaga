@@ -1,0 +1,48 @@
+SPIN SAGA — STEAMGRIDDB BRIDGE SETUP
+
+Why this is needed
+------------------
+The previous build called SteamGridDB directly from the browser using an Authorization header. Browser CORS rules can block that request (especially when you open index.html from a downloaded ZIP). This Worker makes the authenticated SteamGridDB request on the server side. Your SteamGridDB key is stored as a Cloudflare Worker Secret and is never placed in Spin Saga's HTML or browser storage.
+
+Upgrade an existing Worker
+---------------------------
+If you already deployed the Spin Saga Worker, open that same Worker in Cloudflare. Replace its code with the contents of this folder's worker.js, then Deploy. Keep the existing SGDB_API_KEY secret; do not create a second Worker unless you intentionally want a separate endpoint.
+
+One-time setup (new Cloudflare Worker)
+--------------------------------------
+1. Sign in to Cloudflare and open Workers & Pages.
+2. Create a Worker (for example, "spin-saga-artwork").
+3. Replace the starter code with the contents of this folder's worker.js, then Deploy.
+4. In the Worker, open Settings → Variables and Secrets.
+5. Add a SECRET named SGDB_API_KEY. Paste the key from https://www.steamgriddb.com/profile/preferences/api as its value. Save/deploy.
+6. Add a plain-text variable named ALLOWED_ORIGINS and restrict it to the origin you actually use.
+   - If you open the included index.html directly from disk, set the value to: null
+   - If you run the site on a local development server, set it to that exact origin, e.g. http://localhost:5500
+   - If the site is hosted, set it to the exact site origin, e.g. https://spinsaga.example
+   - For more than one origin, separate them with commas.
+   Avoid leaving the value as * when the app is publicly hosted.
+7. Copy the Worker URL, usually https://your-worker-name.your-account.workers.dev.
+8. In Spin Saga, open More → Game artwork, paste the Worker URL, and select Save & verify connection.
+9. Choose Test connection. The updated app calls GET /health?check=upstream; the Worker then makes an authenticated SteamGridDB API request. It should report that the Worker is online and SteamGridDB accepted the key. If the app says the Worker is older, replace its code with this folder's worker.js and deploy again.
+
+Using the game artwork
+----------------------
+Once connected, select a game or spin the wheel. Spin Saga requests a matching SteamGridDB hero image and transparent logo, then caches the URLs in this browser. Existing local box art remains the fallback when no matching artwork is available.
+
+Troubleshooting
+---------------
+- "Worker secret SGDB_API_KEY is not configured": add the secret in step 5 and deploy again.
+- "This site origin is not allowed": make ALLOWED_ORIGINS match the origin shown in your browser. For a file:// page, use the literal value null.
+- Network/CORS error: confirm the Worker URL is correct and deployed. Make sure ALLOWED_ORIGINS exactly matches your current origin.
+- 401: generate/check your SteamGridDB key and update the SGDB_API_KEY secret.
+- 429: SteamGridDB has rate-limited requests; the Worker will show an error and cached artwork still works.
+- “Worker is running an older version”: deploy the worker.js included with this preview; old Workers only reported whether the secret existed and did not test the upstream API key.
+- A successful upstream test verifies the key and search endpoint. To verify that hero/logo retrieval works too, select a game in Spin Saga and confirm the artwork source changes to SteamGridDB when artwork is available.
+- A similar-looking title is not matched confidently: this is intentional. Spin Saga keeps its existing box art rather than displaying artwork for a possibly different game.
+
+Security notes
+--------------
+- Never paste SGDB_API_KEY into Spin Saga. Add it only as a Worker Secret.
+- ALLOWED_ORIGINS is a browser-origin restriction, not authentication. Anyone who can reach a public Worker endpoint outside a browser can still call it. Keep the Worker URL private to your own use and configure a Cloudflare rate-limiting rule if you publish the website or share the Worker URL.
+- Successful artwork responses are cached by normalized game title for seven days; confident no-match results are cached for one day. This reduces repeated SteamGridDB requests, but it is not a substitute for rate limiting.
+- SteamGridDB artwork is community-submitted; image rights remain with their respective owners.
