@@ -22,15 +22,14 @@
 =====================================================================================================
   SPIN SAGA  -  DEVELOPER GUIDE  (read this first; it is meant to be enough on its own)
 =====================================================================================================
-The app is a static GitHub Pages site. Core files are index.html and sw.js, with the manifest, icons, and wheel-mark assets alongside them.
-Two other small files exist next to them and are described in "Deployed files" below. This guide is also the project memory,
+The app front end is a static GitHub Pages site. Core files are index.html and sw.js, with the manifest, icons, and wheel-mark assets alongside them. Optional Cloudflare Workers provide SteamGridDB artwork and Spin Saga accounts/cloud saves; their source and deployment instructions ship in separate folders. This guide is also the project memory,
 so keep it current whenever behaviour changes (see "How to keep this guide true" at the end).
 
 1. WHAT IT IS
-   A mobile-first progressive web app: pick consoles, spin a wheel, get a random game from 19,194 catalog entries across
+   A responsive progressive web app: pick consoles, spin a wheel, get a random game from 19,194 catalog entries across
    17 consoles (NES, SNES, N64, GameCube, Wii, WiiWare, Wii U, Game Boy, GBC, GBA, DS, DSiWare, 3DS, PS1, PS2, PSP,
-   Genesis). NO Switch games, on purpose. Primarily used as a phone / Home Screen app, with controller and keyboard support
-   when needed. Vanilla JS/HTML/CSS, no framework, no build step, no dependencies besides
+   Genesis). NO Switch games, on purpose. It is a responsive multi-device experience for desktop and phones, with
+   controller and keyboard support. Vanilla JS/HTML/CSS, no framework, no build step, no dependencies besides
    Google Fonts (DM Sans, Bricolage Grotesque, Bungee, ...) loaded from a <link> above.
    The owner is not a developer: keep releases as a simple file-for-file update with the required local assets, easy to upload from a phone, and never destroy or reset a person's saved data.
 
@@ -43,6 +42,8 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
    wheel-center-logo.png   original transparent center-emblem source.
    wheel-center-logo.webp  optional fallback source for the center canvas.
    icons/                apple-touch-icon.png (180), icon-192.png, icon-512.png: the coffin logo on purple.
+   account-worker/          separate Cloudflare Worker + D1 backend for Spin Saga accounts, profiles, recovery, and private cloud saves. Deploy separately; it is not hosted by GitHub Pages.
+   steamgriddb-worker/      separate artwork bridge; its SteamGridDB key stays in a Cloudflare Worker Secret.
    The <head> of the deployed page (meta tags, manifest link, icons) is written outside this guide; everything from the
    fonts <link> down is the app. The page also registers sw.js at the very end of <body>.
 
@@ -52,7 +53,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
              override order, when changing a style, edit or add at the END of the relevant block and check the
              "desktop: top bar with centered dock" block, which is last and wins. Colours are tokens: --hp (hue of the
              purple), --hg (secondary highlight hue), --s1 etc. (surfaces), --line, --text, and --muted. The default purple palette is fixed.
-   <body>    header (brand + coffin logo), five views switched by the dock: spin, challenge, achievements, games, more.
+   <body>    header (brand + coffin logo), six views switched by the dock: spin, challenge, achievements, profile, games, more.
              Plus <dialog id="zoom-dlg"> (cover zoom) and <dialog id="wz-dlg"> (first-time setup wizard), and #toast.
    <script id="catalog" type="application/json">   the game list. Rows are arrays:
              [title, platformId, year|null, genre|null, regionTag, artName?]. Platform ids are in PLATFORMS below.
@@ -63,7 +64,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
 4. THE MODEL
    Game = {i, title, platform, year, genre, norm, art, dec}; "i" is the row index in the catalog and is NOT stable across
    catalog edits, so anything saved uses the stable key  "platform|title"  (keyOf(i)); ALIAS maps old titles to kept ones.
-   State S = { selected[], saved:Set, played:Set, hidden:Set, recent[], spinPools[], challenge, log[], trash[], chOn, tab, query }.
+   State S = { selected[], saved:Set, played:Set, hidden:Set, recent[], spinPools[], packData, challenge, log[], trash[], chOn, tab, query }. packData stores earned foil packs, collected game badges, and up to three equipped profile badges.
      selected  consoles in play (empty = all).     saved/played/hidden  lists of game indexes.
      spinPools named saved pools: [{id, name, games:[stable platform|title keys], updatedAt}].
        Search Spin creates a temporary pool from every match in the current Games search (not just the 60 visible rows).
@@ -77,20 +78,33 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
    data loading (users have months of history).
 
 5. LOCALSTORAGE KEYS (all prefixed "game-roullete:" from the app's earlier name)
-   v1 (state)  view  ra (RetroAchievements username+key; never exported)  sync (GitHub token, gist id, last sync, base
-   snapshot, sign-in info; never exported)  snaps (restore points)  ra-map (manual game-to-RA links)  ra-skip (achievements
+   v1 (state)  view  ra (RetroAchievements username+key; never exported)  sync (legacy GitHub token, gist id, last sync, base
+   snapshot, sign-in info; never exported)  spin-saga:account-session:v1 (revocable session token + profile/sync metadata; never exported)  spin-saga:account-service-url:v1 (Worker URL)  snaps (restore points)  ra-map (manual game-to-RA links)  ra-skip (achievements
    the user excluded)  ra-noset (games confirmed to have no RA set)  ra-list-* (cached RA game lists)  dev (legacy developer-unlock flag; cleared on startup; unlock is session-only)  setup (first-time wizard finished or skipped: "done"|"skip").
    Backups (More tab) include state + named custom spin pools + the RA link maps but NEVER the GitHub token or RA key. The Easy Sign-in passphrase is held in page memory only; older stored copies are scrubbed on load. Older backups without spinPools remain valid and restore with an empty custom-pool collection.
 
-6. SYNC  (private GitHub gist, section "sync")
-   The person pastes a GitHub token with only Gist access (SY.t). It remains in this browser's localStorage for persistent sync; backups never include it. State is stored in a secret gist file
-   "spin-saga-data.json" (SY.g = gist id). Design rules, which exist because an earlier version overwrote a user's save:
+6. ACCOUNTS AND CLOUD SYNC
+   New Spin Saga accounts use a unique username and password; no email or GitHub account is required. The Profile tab handles
+   registration, sign-in, recovery, display name, bio, private/public visibility, and the public profile lookup. Profiles are
+   private by default. Public profiles reveal only the display name, username, bio, and up to three equipped badges.
+   Account credentials are handled by account-worker/worker.js and stored in Cloudflare D1. Passwords use PBKDF2-HMAC-SHA-256
+   with 600,000 iterations and a per-account random salt; D1 stores only the derived hash. Recovery codes are high-entropy, stored as hashes, shown
+   once, and rotated after use. The owner recovery route requires OWNER_RECOVERY_KEY as a server-side Worker Secret; it sets
+   a temporary password, rotates the code, and revokes sessions without ever reading the old password.
+   The private Spin Saga save is stored in D1 under the authenticated account. Revision-checked writes return a conflict
+   rather than silently overwriting a newer save; the app performs a three-way merge and keeps local restore points.
+   The 30-day session token is stored locally but never included in JSON backups or in the synced save. The account Worker
+   URL is configured under More → Spin Saga account service. See account-worker/SETUP.txt before enabling new accounts.
+
+   Existing GitHub Gist sync remains available under More → Legacy GitHub Gist sync for earlier V1.1.0 accounts. It is
+   retained as a compatibility path; it is not required for new Spin Saga accounts. Its token and Easy Sign-in details
+   remain local/encrypted as documented below. Its design rules, which exist because an earlier version overwrote a save:
    - Three-way merge, never whole-snapshot last-writer-wins: merge3(base, local, remote). base = what this device last
      synced. Saved/played/hidden/selected console sets merge by add/remove diffs; log/trash merge by entry id; named
      spin pools merge by pool id with per-game add/remove diffs, so independent additions and removals are preserved.
      The single challenge conflicts by latest start. RA links/no-set/skips merge per game, and the artwork bridge follows explicit changes.
    - A first-connect chooser appears whenever this device has meaningful data, including console selection, recent picks,
-     RA link decisions, challenge history, lists, or an artwork-bridge preference. It must never silently replace these with a cloud save.
+     RA link decisions, challenge history, lists, badge packs/profile badges, or an artwork-bridge preference. It must never silently replace these with a cloud save.
    - syncNow reads remote FIRST and never pushes if the read failed. GitHub API requests and response-body reads have a
      15-second timeout; a stalled request stops safely and leaves the local data intact. A restore point (snapMake) is saved
      on the device before sync replacement, cloud restore, or manual backup restore. Every push is a gist revision, so Cloud history can roll back.
@@ -104,14 +118,12 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
    login} encrypted with a passphrase (PBKDF2-HMAC-SHA256 600k rounds -> AES-GCM). New v2 files use 600k; legacy v1 files at 250k remain readable. The passphrase is held in page memory only, never persisted. On a new device the person types their GitHub name + passphrase; siFetchBlob finds the gist via GitHub's public API, siDecrypt opens it. Choose a long, unique passphrase.
    RA credentials ride inside that blob; manual RA links/no-set/skips ride inside the synced state ("rax").
 
-7. FIRST-TIME SETUP WIZARD (section "first-time setup wizard", <dialog id="wz-dlg">)
-   A cloud account is REQUIRED for challenge mode by default (owner's decision). The Developer panel now has a device-local override to allow challenges without cloud sign-in. Opens when anyone without a connected cloud save turns on challenge mode (switch, "go spin", picking a game to
-   challenge, accepting a friend's challenge, or the controller Y button). Steps: welcome -> [sign in] or [GitHub token ->
-   RetroAchievements (required; credentials are verified against the live profile API) -> passphrase] -> done. No step can be skipped. Closing the window (X or Esc) cancels and
-   challenge mode stays off unless the Developer local-challenge override is enabled. setup="pending" is stored after the token step so an interrupted setup resumes
-   at the RetroAchievements step (so RA can never be left out of a new signup); "done" once finished. setupNeeded() is true while SY.t is empty or setup is pending unless the Developer local-challenge override is enabled, and
-   at load challenge mode is switched off if setupNeeded(). The developer panel can enable local challenges without cloud sign-in; RetroAchievements completion checks remain active. Anyone already syncing is not shown it. The wizard reuses
-   siLogin / syNew / siSave / the RA link code so there is one implementation of each. Entry point: wzOpen(thenFn).
+7. FIRST-TIME CHALLENGE ACCESS
+   A connected Spin Saga account or existing legacy GitHub cloud save is required for Challenge Mode by default. A new
+   user without either is directed to the Profile tab to create an account or sign in. Registration shows a one-time recovery
+   code; users must save it because there is no email reset. Existing V1.1.0 users with a connected GitHub save remain accepted.
+   Challenge Mode still requires a linked RetroAchievements account and the existing Hardcore 100% gate before Done.
+   The Developer panel has a device-local override for local testing. Entry point for a new account prompt: wzOpen(thenFn).
 
 8. RETROACHIEVEMENTS (sections "RetroAchievements" and "RetroAchievements tab")
    Read-only use of the public web API (API_GetUserProfile credential verification, API_GetGameList per console, API_GetGameInfoAndUserProgress; raRequest/raVerifyCredentials/raGet/raList/raLoad). Mapped consoles in
@@ -122,7 +134,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
    allowed: raGate(game) blocks it until RA is linked and every achievement is earned in HARDCORE mode (skippable ones
    excluded). The person still presses the button themselves. Games without an RA set must be explicitly confirmed by the person,
    including consoles that RA does not yet support.
-   The "Achievements" tab lists the active challenge game's achievements.
+   The "Achievements" tab lists challenge-game achievements and the Badge Cabinet. Completing a Challenge Mode game grants one unopened foil pack; opening it reveals a game-themed collectible badge. Badges can be equipped in up to three profile display slots.
 
 9. CHALLENGE FLOW
    Turn on challenge mode -> spin (rollChallenge, m:"spun") OR pick your own game in the Challenge tab (ch-pick,
@@ -133,26 +145,26 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
    Stats card shows time spent doing challenges, top console, etc. ("Consoles cleared" was removed on purpose).
 
 10. INPUT
-   Touch; keyboard (Space/Enter spin, 1-5 switch tabs); gamepad polled in padLoop (A spin, LB/RB tabs, Y toggle challenge,
+   Touch; keyboard (Space/Enter spin, 1-6 switch tabs); gamepad polled in padLoop (A spin, LB/RB tabs, Y toggle challenge,
    D-pad scroll). A floating "Spin" button appears when the main one scrolls out of view.
    Developer panel (More tab): unlock by tapping the logo mark 7 times within a fixed 2.4-second window; the unlock lasts only for the current page session. Each logo click also returns Home. Lets the owner set a challenge game by hand and enable device-local Challenge Mode without cloud sign-in.
 
 11. THINGS THE OWNER HAS EXPLICITLY ASKED FOR OR REJECTED (do not undo)
    - The default purple look is fixed. There is no manual recoloring setting or automatic artwork-driven theme change. No Halloween theme, no site-wide coffin theme, no cross, no
      background artwork. The logo has a coffin (the real one in the header; do not redraw a different one).
-   - The wheel has a fixed radial console-logo layout with a transparent, no-text center emblem. No Switch games. No profile/personalisation features. No royal-black palette.
+   - The wheel has a fixed radial console-logo layout with a transparent, no-text center emblem. No Switch games. Profile decoration remains limited to the earned Badge Pack collection and equipped badge display; account profile also supports a display name, short bio, and private/public visibility. There is no avatar uploader or theme customisation.
    - Header text "Spin Saga" in Bungee; custom SVG lettering was tried and reverted.
    - Tab is called "Achievements". Ratings are /10 with half stars and no average shown. Log clearing lives in More.
    - Never publish/zip after every small change; only when asked.
 
 12. RULES FOR CHANGES
    - Keep it one self-contained file; ES5-style JS (var, function) is used throughout; escape all inserted text with esc().
-   - New persisted fields must have backwards-compatible defaults; spinPools defaults to [] for existing V1.0.0 saves.
+   - New persisted fields must have backwards-compatible defaults; spinPools defaults to [] for existing V1.0.0 saves. packData defaults to empty packs/badges/equipped arrays for existing saves.
    - Never put non-ASCII literals inside regex literals (use \uXXXX); a bare file may be decoded without charset.
    - Never auto-delete user data. Anything removed goes to trash or a restore point first.
    - Test on a narrow phone width (~390px) and a wide screen; check the 4 desktop/Thor widths for overflow.
    - Release checklist: bump CACHE in sw.js, upload both files, hard-refresh once.
-   - Network calls go only to: api.github.com (sync/sign-in), retroachievements.org (+ media.), thumbnails.libretro.com
+   - Network calls go only to: the configured Spin Saga account Worker (accounts/profile/private cloud saves), api.github.com (legacy sync/sign-in), retroachievements.org (+ media.), thumbnails.libretro.com
      (cover art), fonts.googleapis.com / fonts.gstatic.com.
    - Untested against the live services from the build environment (only mocked): real GitHub sync/sign-in. When touching
      them, be conservative and keep the read-before-write order.
@@ -244,7 +256,7 @@ svg { flex: none; }
 /* floating tab bar */
 .nav {
   position: fixed; z-index: 30; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto;
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 6px; border-radius: 24px;
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 6px; border-radius: 24px;
   background: hsl(var(--hp) 38% 11% / .96); border: 1px solid var(--line-2);
   box-shadow: 0 18px 40px -10px hsl(var(--hp) 80% 3% / .9), inset 0 1px 0 hsl(var(--hg) 80% 90% / .08);
 }
@@ -1027,7 +1039,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .nav {
   position: fixed; z-index: 60; left: 50%; right: auto; top: auto; bottom: calc(12px + env(safe-area-inset-bottom));
   transform: translateX(-50%); width: min(1180px, calc(100vw - 40px)); max-width: 1180px; margin: 0;
-  display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px; padding: 8px 12px;
+  display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 5px; padding: 8px 12px;
   border: 1px solid rgba(188,128,255,.32); border-radius: 24px; background: rgba(17,11,31,.92);
   -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 18px 55px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.06);
 }
@@ -3049,7 +3061,7 @@ body::after {
     transform: translateX(-50%) !important;
     z-index: 90 !important;
     display: grid !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
     flex-direction: row !important;
     width: min(660px, calc(100vw - 48px)) !important;
     max-width: 660px !important;
@@ -3442,6 +3454,17 @@ body::before, body::after { content:none !important; display:none !important; }
 .app { position:relative; z-index:1; }
 @media print { #spin-saga-starfield { display:none !important; } }
 
+
+<style id="challenge-pack-rewards-css">
+.pack-cabinet{margin:0 0 18px;padding:18px;overflow:hidden;background:radial-gradient(ellipse at 90% 0%,rgba(129,83,205,.16),transparent 42%),linear-gradient(145deg,#171321,#100e17);border:1px solid rgba(190,157,238,.18)}
+.pack-cabinet-head,.profile-showcase-title,.pack-subhead{display:flex;align-items:center;justify-content:space-between;gap:12px}.pack-cabinet-head h2{margin:5px 0 4px;font-size:21px}.pack-cabinet-head p{margin:0;color:var(--muted);font-size:12px;max-width:440px;line-height:1.5}.pack-count{font-size:25px;font-weight:900;color:#ead7ff;text-align:right}.pack-count small{display:block;font-size:9px;letter-spacing:.16em;color:var(--muted)}
+.profile-showcase{margin:17px 0 14px;padding:13px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}.profile-showcase-title{font-size:10px;letter-spacing:.12em;font-weight:900}.profile-showcase-title small{font-size:10px;letter-spacing:0;font-weight:500;color:var(--muted)}.profile-badge-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}.profile-badge-slot{position:relative;min-height:112px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;overflow:hidden}.profile-badge-slot.is-empty{border:1px dashed rgba(200,178,229,.22);color:rgba(220,207,240,.45)}.profile-badge-slot.is-empty>span{font-size:24px}.profile-badge-slot.is-empty small{font-size:9px}.profile-badge-slot.is-filled{background:linear-gradient(145deg,rgba(132,93,190,.15),rgba(255,255,255,.025));border:1px solid rgba(200,178,229,.15)}.profile-badge-slot>span:not(.pack-badge-art){max-width:95%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:#e6d8f8}.profile-badge-slot>button{position:absolute;right:5px;top:5px;border:0;border-radius:50%;width:21px;height:21px;background:rgba(0,0,0,.48);color:#fff;font-size:16px;cursor:pointer}
+.pack-badge-art{width:66px;height:66px;display:inline-flex;flex:none;position:relative;filter:drop-shadow(0 5px 8px rgba(0,0,0,.38));}.badge-art-cover{position:absolute;z-index:1;left:50%;top:50%;width:31%;height:31%;transform:translate(-50%,-50%);border-radius:50%;object-fit:cover;border:2px solid #f2d99d;box-shadow:0 2px 6px #0009;}.pack-badge-art svg{width:100%;height:100%;overflow:visible}.pack-badge-art.is-large{width:154px;height:154px}.pack-badge-art.is-large .badge-art-cover{width:34%;height:34%;border-width:3px}.earned-packs{margin:14px 0}.pack-subhead{font-size:12px;margin:0 0 9px}.pack-subhead span{font-size:10px;color:var(--muted);font-weight:500}.earned-pack{display:flex;align-items:center;gap:11px;padding:10px;border-radius:12px;background:linear-gradient(105deg,rgba(195,183,211,.1),rgba(125,90,164,.08));border:1px solid rgba(218,203,233,.15);margin-top:7px}.earned-pack-copy,.badge-inventory-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}.earned-pack-copy strong,.badge-inventory-copy strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.earned-pack-copy small,.badge-inventory-copy small{font-size:10px;color:var(--muted)}.foil-mini{width:34px;height:43px;flex:none;border-radius:5px 5px 7px 7px;position:relative;background:linear-gradient(110deg,#7b7485,#eee9f0 18%,#aaa2b5 33%,#f5f0f7 49%,#81798d 70%,#d9d1df);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),0 4px 8px #0005;transform:rotate(-5deg)}.foil-mini:before,.foil-mini:after{content:"";position:absolute;left:0;right:0;height:5px;background:repeating-linear-gradient(90deg,#777080 0 2px,#eee9f0 2px 4px);opacity:.75}.foil-mini:before{top:2px}.foil-mini:after{bottom:2px}.badge-inventory-title{margin-top:17px}.badge-inventory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.badge-inventory-item{min-width:0;display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}.badge-inventory-item .pack-badge-art{width:48px;height:48px}.badge-inventory-item .btn-soft{font-size:10px;padding:7px 9px}.pack-empty-note{font-size:11px;color:var(--muted);padding:10px 0;margin:0}
+.pack-opening-modal{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;opacity:0;pointer-events:none;transition:opacity .25s ease}.pack-opening-modal.is-visible{opacity:1;pointer-events:auto}.pack-opening-backdrop{position:absolute;inset:0;background:rgba(5,3,9,.84);backdrop-filter:blur(12px)}.pack-opening-dialog{position:relative;width:min(100%,440px);padding:25px 22px 20px;text-align:center;border-radius:23px;border:1px solid rgba(209,184,240,.24);background:radial-gradient(ellipse at 50% 28%,rgba(129,80,183,.2),transparent 55%),linear-gradient(160deg,#211a2c,#100e16 72%);box-shadow:0 28px 90px #000a;transform:translateY(18px) scale(.97);transition:transform .35s cubic-bezier(.2,.8,.2,1)}.pack-opening-modal.is-visible .pack-opening-dialog{transform:translateY(0) scale(1)}.pack-close{position:absolute;right:12px;top:12px;width:30px;height:30px;border:0;border-radius:50%;background:#ffffff12;color:#fff;font-size:20px;cursor:pointer}.pack-opening-dialog h2{margin:7px 0 3px;font-size:25px}.pack-opening-game{margin:0;color:#c7b4dc;font-size:12px}.pack-stage{height:250px;position:relative;display:grid;place-items:center;margin:10px 0}.foil-pack{position:relative;width:154px;height:204px;border-radius:11px 11px 15px 15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#2b2332;background:linear-gradient(112deg,#77717e 0%,#e9e4ed 12%,#aaa3b4 24%,#f7f1fa 40%,#928a9d 57%,#e7e1eb 73%,#746c7b 100%);box-shadow:inset 0 0 0 2px #ffffff70,0 16px 35px #0008;overflow:hidden;transform:rotate(-2deg);transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .5s ease}.foil-pack:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 12px,#ffffff25 13px 15px,transparent 17px 29px);mix-blend-mode:screen}.foil-pack:after{content:"";position:absolute;inset:10px;border:1px solid #fff8;border-radius:7px}.foil-mark{font-weight:1000;letter-spacing:.14em;font-size:15px;line-height:1.45;text-shadow:0 1px #fff}.foil-mark small{font-size:8px;letter-spacing:.2em}.foil-seal{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#6e4b91,#251b35);color:#f6dcaa;border:2px solid #f3dcae;font-size:22px;box-shadow:0 4px 10px #0004}.foil-crimp{position:absolute;left:0;right:0;height:12px;background:repeating-linear-gradient(90deg,#766e80 0 3px,#eee8f1 3px 6px);opacity:.85}.foil-top{top:0}.foil-bottom{bottom:0}.foil-pack.is-tearing{transform:translateY(25px) rotate(13deg) scale(.7);opacity:0;filter:blur(3px)}.pack-reveal{position:absolute;display:flex;flex-direction:column;align-items:center;gap:7px;opacity:0;transform:translateY(25px) scale(.45) rotate(-8deg);transition:opacity .55s ease,transform .7s cubic-bezier(.16,1.3,.35,1)}.pack-reveal.is-revealed{opacity:1;transform:translateY(0) scale(1) rotate(0)}.pack-reveal strong{font-size:15px;color:#f5eafa}.pack-reveal small{font-size:9px;letter-spacing:.18em;color:#bda7d4}.pack-opening-actions{min-height:42px;display:grid;place-items:center}.pack-opening-status{font-size:12px;color:#d8c2ee;animation:packPulse 1s ease-in-out infinite alternate}.pack-opening-hint{font-size:10px;color:var(--muted);margin:12px 0 0}@keyframes packPulse{to{opacity:.45;letter-spacing:.08em}}
+@media(max-width:520px){.pack-cabinet{padding:14px}.pack-cabinet-head h2{font-size:19px}.profile-badge-slots{gap:6px}.profile-badge-slot{min-height:100px}.profile-badge-slot .pack-badge-art{width:56px;height:56px}.badge-inventory{grid-template-columns:1fr}.pack-opening-dialog{padding:24px 16px 17px}.pack-stage{height:230px}.foil-pack{width:140px;height:188px}}
+@media(prefers-reduced-motion:reduce){.pack-opening-modal,.pack-opening-dialog,.foil-pack,.pack-reveal{transition:none!important}.pack-opening-status{animation:none}}
+</style>
+
 </style>
 <canvas id="spin-saga-starfield" aria-hidden="true"></canvas>
 <div class="app">
@@ -3457,6 +3480,7 @@ body::before, body::after { content:none !important; display:none !important; }
       <button type="button" class="nav-btn" data-go="spin" aria-label="Home" aria-current="page"><span class="nav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><path d="M16.25 13.76L20.31 15.44M13.76 16.25L15.44 20.31M10.24 16.25L8.56 20.31M7.75 13.76L3.69 15.44M7.75 10.24L3.69 8.56M10.24 7.75L8.56 3.69M13.76 7.75L15.44 3.69M16.25 10.24L20.31 8.56"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="3.2" r="1.5" fill="currentColor" stroke="none"/></svg></span><span class="nav-label">Home</span></button>
       <button type="button" class="nav-btn" data-go="challenge" id="nav-ch" aria-label="Challenges"><span class="nav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><i class="nav-dot"></i></span><span class="nav-label">Challenges</span></button>
       <button type="button" class="nav-btn" data-go="achievements" aria-label="Achievements"><span class="nav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 8 5-3 5 3-1.5-8"/></svg></span><span class="nav-label">Achievements</span></button>
+      <button type="button" class="nav-btn" data-go="profile" aria-label="Profile"><span class="nav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="nav-label">Profile</span></button>
       <button type="button" class="nav-btn" data-go="games" aria-label="Library"><span class="nav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><rect x="3" y="4" width="18" height="4" rx="1.2"/><rect x="3" y="10" width="18" height="4" rx="1.2"/><rect x="3" y="16" width="18" height="4" rx="1.2"/></svg></span><span class="nav-label">Library</span></button>
       <button type="button" class="nav-btn" data-go="more" aria-label="More"><span class="nav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="nav-label">More</span></button>
     </nav>
@@ -3552,6 +3576,15 @@ body::before, body::after { content:none !important; display:none !important; }
       <div id="ra-body"></div>
     </section>
 
+    <section class="view" data-view="profile" id="view-profile" aria-labelledby="profile-title" hidden>
+      <header class="view-head profile-hero">
+        <span class="achievements-hero-kicker">YOUR SPIN SAGA IDENTITY</span>
+        <h1 id="profile-title">Profile</h1>
+        <p class="hero-sub">Your account, your badge display, and the details you choose to share.</p>
+      </header>
+      <div id="account-profile-body"></div>
+    </section>
+
     <section class="view" data-view="games" id="view-games" aria-labelledby="games-title" hidden>
       <header class="view-head">
         <h1 id="games-title">Games</h1>
@@ -3619,8 +3652,21 @@ body::before, body::after { content:none !important; display:none !important; }
         <p class="list-note controller-controls-status" id="controller-controls-status" role="status" aria-live="polite">Controller controls are enabled on this device.</p>
       </div>
       <div class="panel">
+        <details class="backup" id="account-service-details" open>
+          <summary>Spin Saga account service</summary>
+          <p class="list-note">Spin Saga accounts use a unique username and password. No email address or GitHub account is required. The service stores account credentials, profile details, recovery-code hashes, and your private cloud save.</p>
+          <label class="field-label" for="account-service-url">Account Worker URL</label>
+          <input class="ra-input" id="account-service-url" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="https://spin-saga-accounts.your-subdomain.workers.dev">
+          <div class="backup-actions">
+            <button type="button" class="btn-gold" data-act="account-service-save">Save account service</button>
+            <button type="button" class="btn-soft" data-act="account-service-test">Test connection</button>
+          </div>
+          <p class="list-note" id="account-service-status" role="status" aria-live="polite">Account service is not configured on this device. Setup instructions are included in account-worker/SETUP.txt.</p>
+        </details>
+      </div>
+      <div class="panel">
         <details class="backup" id="sync-details" open>
-          <summary>Sync across devices</summary>
+          <summary>Legacy GitHub Gist sync</summary>
           <div id="sync-body"></div>
         </details>
       </div>
@@ -3637,7 +3683,7 @@ body::before, body::after { content:none !important; display:none !important; }
           <p class="list-note">Add a finished game to your log by hand.</p>
           <label class="dev-bypass-option" for="dev-challenge-bypass">
             <input type="checkbox" id="dev-challenge-bypass" data-act="dev-challenge-bypass">
-            <span><strong>Allow challenges without signing in</strong><small>Lets this device use Challenge Mode without a cloud account. RetroAchievements checks for 100% completion still apply.</small></span>
+            <span><strong>Allow challenges without signing in</strong><small>Device-local developer override. Normal accounts are created from the Profile tab; RetroAchievements checks for 100% completion still apply.</small></span>
           </label>
           <label class="field"><span class="field-label">Game</span><input class="ra-input" id="dev-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search the catalog"></label>
           <div id="dev-results"></div>
@@ -3651,11 +3697,20 @@ body::before, body::after { content:none !important; display:none !important; }
           <label class="field"><span class="field-label">Note</span><input class="ra-input" id="dev-n" maxlength="500" autocomplete="off"></label>
           <div class="backup-actions"><button type="button" class="btn-gold" data-act="dev-add">Add to log</button><button type="button" class="btn-soft" data-act="dev-challenge">Set as current challenge</button><button type="button" class="btn-soft" data-act="dev-lock">Hide this area</button></div>
           <p class="list-note">Set as current challenge uses the picked game, the Started time (or now) and the Note.</p>
+          <div class="owner-recovery-tool">
+            <span class="ra-eyebrow">OWNER-ONLY ACCOUNT RECOVERY</span>
+            <p class="list-note">Reset an account's access without viewing or retrieving its existing password. This requires the private OWNER_RECOVERY_KEY configured in the account Worker.</p>
+            <label class="field"><span class="field-label">Account username</span><input class="ra-input" id="dev-admin-user" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+            <label class="field"><span class="field-label">Temporary password to issue</span><input class="ra-input" id="dev-admin-pass" type="password" autocomplete="new-password"></label>
+            <label class="field"><span class="field-label">Owner recovery key</span><input class="ra-input" id="dev-admin-key" type="password" autocomplete="off"></label>
+            <div class="backup-actions"><button type="button" class="btn-soft" data-act="dev-admin-recover">Reset account access</button></div>
+            <p class="list-note" id="dev-admin-status" role="status" aria-live="polite"></p>
+          </div>
         </details>
       </div>
-      <footer class="app-version" aria-label="Spin Saga version 1.1.0">
+      <footer class="app-version" aria-label="Spin Saga version 1.2.0 preview">
         <span class="app-version-name">Spin Saga</span>
-        <span class="app-version-number">Version 1.1.0</span>
+        <span class="app-version-number">Version 1.2.0 Preview</span>
       </footer>
       
     </section>
@@ -3765,7 +3820,7 @@ body::before, body::after { content:none !important; display:none !important; }
 
   // ---------------------------------------------------------------- state
   var S = { selected: [], saved: new Set(), played: new Set(), hidden: new Set(),
-    recent: [], tab: "search", query: "", challenge: null, log: [], trash: [], chOn: false, spinPools: [] };
+    recent: [], tab: "search", query: "", challenge: null, log: [], trash: [], chOn: false, spinPools: [], packData: { packs: [], badges: [], equipped: [] } };
   var picked = null, wheelSpins = 0, lastSpinIndex = null;
   var poolSearchQuery = "", poolVisibleLimit = 8;
   var activeSpinPool = null;
@@ -3792,20 +3847,49 @@ body::before, body::after { content:none !important; display:none !important; }
     });
     return out.sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
   }
+  function cleanPackData(raw) {
+    raw = raw && typeof raw === "object" ? raw : {};
+    var packs = [], badges = [], seen = Object.create(null);
+    function cleanOne(a, target, badge) {
+      (Array.isArray(a) ? a : []).slice(0, 500).forEach(function (x) {
+        if (!x || typeof x.id !== "string" || !/^pack-[A-Za-z0-9_-]{6,100}$/.test(x.id) || seen[(badge ? "b:" : "p:") + x.id]) return;
+        var g = typeof x.k === "string" ? byKey[x.k] : null; if (!g) return;
+        seen[(badge ? "b:" : "p:") + x.id] = 1;
+        target.push({ id: x.id, k: keyOf(g.i), title: g.title, platform: g.platform, rarity: ["common","uncommon","rare","epic","legendary"].indexOf(x.rarity) > -1 ? x.rarity : "common", earnedAt: Math.max(1, Number(x.earnedAt) || Date.now()), sourceAt: Math.max(1, Number(x.sourceAt) || 1) });
+      });
+    }
+    cleanOne(raw.packs, packs, false); cleanOne(raw.badges, badges, true);
+    var earnedBadgeIds = Object.create(null); badges.forEach(function (b) { earnedBadgeIds[b.id] = 1; }); packs = packs.filter(function (x) { return !earnedBadgeIds[x.id]; });
+    var ids = Object.create(null), equipped = [];
+    (Array.isArray(raw.equipped) ? raw.equipped : []).forEach(function (id) { if (typeof id === "string" && badges.some(function (b) { return b.id === id; }) && !ids[id] && equipped.length < 3) { ids[id] = 1; equipped.push(id); } });
+    return { packs: packs, badges: badges, equipped: equipped, equippedAt: Math.max(0, Number(raw.equippedAt) || 0) };
+  }
+  function mergePackData(a, b) {
+    a = cleanPackData(a); b = cleanPackData(b);
+    var byId = Object.create(null), out = { packs: [], badges: [], equipped: [] };
+    a.packs.concat(b.packs).forEach(function (x) { byId[x.id] = x; });
+    Object.keys(byId).forEach(function (id) { out.packs.push(byId[id]); });
+    byId = Object.create(null); a.badges.concat(b.badges).forEach(function (x) { byId[x.id] = x; });
+    Object.keys(byId).forEach(function (id) { out.badges.push(byId[id]); });
+    var chosen = (b.equippedAt || 0) >= (a.equippedAt || 0) ? b : a;
+    out.equipped = chosen.equipped.filter(function (id) { return out.badges.some(function (x) { return x.id === id; }); }).slice(0, 3); out.equippedAt = Math.max(a.equippedAt || 0, b.equippedAt || 0);
+    var badgeIds = Object.create(null); out.badges.forEach(function (x) { badgeIds[x.id] = 1; }); out.packs = out.packs.filter(function (x) { return !badgeIds[x.id]; });
+    return out;
+  }
   function newSpinPoolId() {
     var token = "";
     try { if (window.crypto && typeof window.crypto.randomUUID === "function") token = window.crypto.randomUUID().replace(/-/g, ""); } catch (e) {}
     if (!token) token = Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
     return "sp-" + token.slice(0, 48);
   }
-  function persist() { persistCore(); if (typeof renderDashboard === "function") renderDashboard(); if (!syApplying) syTouch(); }
+  function persist() { persistCore(); if (typeof renderDashboard === "function") renderDashboard(); if (!syApplying) { if (AC && AC.token) accountTouch(); else syTouch(); } }
   function persistCore() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
         selected: S.selected, tab: S.tab, chOn: S.chOn,
         saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
         hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools),
-        challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean)
+        challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean), packData: cleanPackData(S.packData)
       }));
       localSaveFailureShown = false;
     } catch (e) {
@@ -3825,6 +3909,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (c.r) o.r = c.r;
     if (c.p) o.p = c.p;
     if (c.m) o.m = c.m;
+    if (c.packId) o.packId = String(c.packId);
     return o;
   }
   var TRASH_MS = 30 * 864e5;
@@ -3844,6 +3929,7 @@ body::before, body::after { content:none !important; display:none !important; }
     var c = { i: g.i, a: Number(o.a) || Date.now() };
     if (o.s === "done" || o.s === "gave-up") { c.s = o.s; c.b = Number(o.b) || c.a; }
     if (o.m === "spun" || o.m === "picked" || o.m === "friend") c.m = o.m;
+    if (typeof o.packId === "string" && /^pack-[A-Za-z0-9_-]{6,100}$/.test(o.packId)) c.packId = o.packId;
     if (typeof o.n === "string" && o.n) c.n = o.n.slice(0, 500);
     if (c.s === "done" && Number(o.r) >= 1 && Number(o.r) <= 10) c.r = Math.round(Number(o.r));
     if (c.s === "done" && Number(o.p) >= 1) c.p = Math.min(Math.round(Number(o.p)), 99999 * 60 + 59);
@@ -3865,7 +3951,7 @@ body::before, body::after { content:none !important; display:none !important; }
       S.challenge = challengeIn(d.challenge);
       if (S.challenge && S.challenge.s) S.challenge = null;
       S.log = (Array.isArray(d.log) ? d.log : []).map(challengeIn).filter(function (c) { return c && c.s; }).slice(0, 300);
-      S.trash = trashLoad(d.trash);
+      S.trash = trashLoad(d.trash); S.packData = cleanPackData(d.packData);
     } catch (e) { /* ignore a corrupt or blocked store */ }
   }
 
@@ -4449,7 +4535,7 @@ body::before, body::after { content:none !important; display:none !important; }
   }
 
   // ---------------------------------------------------------------- sections (tabs)
-  var VIEW_KEY = "game-roullete:view", VIEWS = ["spin", "challenge", "achievements", "games", "more"], view = "spin";
+  var VIEW_KEY = "game-roullete:view", VIEWS = ["spin", "challenge", "achievements", "profile", "games", "more"], view = "spin";
   try { var vv = localStorage.getItem(VIEW_KEY); if (VIEWS.indexOf(vv) > -1) view = vv; } catch (e) {}
   function setView(v, keepScroll) {
     if (VIEWS.indexOf(v) < 0) return;
@@ -4463,6 +4549,7 @@ body::before, body::after { content:none !important; display:none !important; }
     document.documentElement.setAttribute("data-view", v);
     try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}
     if (v === "achievements") raRefresh(false);
+    if (v === "profile") renderAccountPage();
     if (v === "challenge" && typeof raLoad === "function" && S.challenge && games[S.challenge.i] && raLinked()) raLoad(games[S.challenge.i], true);
   }
 
@@ -5384,6 +5471,69 @@ body::before, body::after { content:none !important; display:none !important; }
       '<div class="ra-stat-grid"><div class="ra-stat"><span>Challenge games</span><strong>' + rows.length + '</strong><small>tracked runs</small></div><div class="ra-stat"><span>Hardcore unlocks</span><strong>' + hc + '</strong><small>earned in Hardcore</small></div><div class="ra-stat"><span>Hardcore complete</span><strong>' + hardComplete + '</strong><small>game sets at 100%</small></div></div>' +
     '</section>';
   }
+  var packModalId = "", packModalPhase = "closed";
+  function badgeHue(g) { return (hueOf(g.platform) + (g.title.length * 13)) % 360; }
+  function rollBadgeRarity() { var n = Math.random() * 100; return n < 3 ? "legendary" : n < 11 ? "epic" : n < 26 ? "rare" : n < 51 ? "uncommon" : "common"; }
+  function rarityName(r) { return ({ common:"Standard", uncommon:"Uncommon", rare:"Rare", epic:"Epic", legendary:"Legendary" })[r] || "Standard"; }
+  function badgeMotif(g) {
+    var t = norm(g.title);
+    if (/space|star|galaxy|planet|astro|moon/.test(t)) return "✦";
+    if (/race|racing|kart|speed|drift/.test(t)) return "➤";
+    if (/dragon|monster|beast|pokemon|pokémon/.test(t)) return "◈";
+    if (/mario|sonic|platform|jump/.test(t)) return "✧";
+    if (/puzzle|brain|logic|sudoku|tetris/.test(t)) return "⌘";
+    if (/soccer|football|basket|tennis|golf|sport/.test(t)) return "★";
+    if (/war|battle|fighter|combat|ninja|samurai/.test(t)) return "⚔";
+    return "✦";
+  }
+  function badgeArtHTML(b, large) {
+    var g = byKey[b.k] || { title: b.title || "Game Badge", platform: b.platform || "" };
+    var hue = badgeHue(g), mon = esc(monogram(g.title).slice(0, 3)), motif = badgeMotif(g), cover = artURL(g);
+    return '<span class="pack-badge-art rarity-' + esc(b.rarity || 'common') + (large ? ' is-large' : '') + '" style="--badge-hue:' + hue + '" role="img" aria-label="' + esc(g.title + ' badge') + '">' + (cover ? '<img class="badge-art-cover" src="' + esc(cover) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') + '<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="badgeMetal-' + esc(b.id.replace(/[^A-Za-z0-9_-]/g,'')) + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset=".35" stop-color="hsl(' + hue + ' 75% 68%)"/><stop offset="1" stop-color="hsl(' + hue + ' 65% 27%)"/></linearGradient></defs><path d="M60 4 73 12 89 10 96 25 110 34 106 51 116 65 104 79 103 96 85 100 72 114 56 108 40 115 28 101 11 97 13 79 3 65 13 50 10 34 26 25 32 10 49 12Z" fill="url(#badgeMetal-' + esc(b.id.replace(/[^A-Za-z0-9_-]/g,'')) + ')" stroke="#f7e8c4" stroke-width="2"/><circle cx="60" cy="60" r="43" fill="#171321" stroke="#f2d99d" stroke-width="2.5"/><circle cx="60" cy="60" r="36" fill="none" stroke="hsl(' + hue + ' 75% 75%)" stroke-width="1.5" stroke-dasharray="2 4"/><text x="60" y="45" text-anchor="middle" font-size="18" fill="#f5d99d">' + motif + '</text><text x="60" y="96" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">' + mon + '</text><path d="M39 82h42" stroke="#e9ca8b" stroke-width="2" stroke-linecap="round"/></svg></span>';
+  }
+  function renderPackCabinet() {
+    S.packData = cleanPackData(S.packData);
+    var d = S.packData, equipped = d.equipped.map(function (id) { return d.badges.find(function (b) { return b.id === id; }); }).filter(Boolean);
+    var packs = d.packs.map(function (p) { return '<article class="earned-pack"><span class="foil-mini" aria-hidden="true"><i></i></span><span class="earned-pack-copy"><strong>' + esc(p.title) + '</strong><small>' + esc(NAMES[p.platform] || p.platform) + ' · Challenge complete</small></span><button type="button" class="btn-gold btn-sm" data-act="pack-open" data-id="' + esc(p.id) + '">Open pack</button></article>'; }).join("");
+    var slots = '';
+    for (var i = 0; i < 3; i++) {
+      var b = equipped[i];
+      slots += b ? '<div class="profile-badge-slot is-filled">' + badgeArtHTML(b, false) + '<span>' + esc(b.title) + '</span><button type="button" data-act="badge-unequip" data-id="' + esc(b.id) + '" aria-label="Remove badge from profile">×</button></div>' : '<div class="profile-badge-slot is-empty"><span>＋</span><small>Empty badge slot</small></div>';
+    }
+    var inventory = d.badges.length ? '<div class="badge-inventory">' + d.badges.slice().reverse().map(function (b) { var on = d.equipped.indexOf(b.id) > -1; return '<article class="badge-inventory-item">' + badgeArtHTML(b, false) + '<span class="badge-inventory-copy"><strong>' + esc(b.title) + '</strong><small>' + esc(NAMES[b.platform] || b.platform) + ' · ' + rarityName(b.rarity) + '</small></span><button type="button" class="btn-soft btn-sm" data-act="badge-equip" data-id="' + esc(b.id) + '"' + (on ? ' disabled' : '') + '>' + (on ? 'On profile' : 'Equip') + '</button></article>'; }).join("") + '</div>' : '<p class="pack-empty-note">Your first badge is waiting inside your next pack.</p>';
+    return '<section class="pack-cabinet panel"><div class="pack-cabinet-head"><div><span class="ra-eyebrow">YOUR PERSONAL COLLECTION</span><h2>Badge cabinet</h2><p>Complete a Challenge Mode game to earn a foil pack. Every badge is inspired by the game you finished.</p></div><span class="pack-count">' + d.badges.length + ' <small>BADGES</small></span></div><div class="profile-showcase"><div class="profile-showcase-title"><span>YOUR PROFILE</span><small>Choose up to three badges to display</small></div><div class="profile-badge-slots">' + slots + '</div></div>' + (packs ? '<div class="earned-packs"><div class="pack-subhead"><strong>Unopened packs</strong><span>' + d.packs.length + ' waiting</span></div>' + packs + '</div>' : '') + '<div class="pack-subhead badge-inventory-title"><strong>Badge collection</strong><span>' + d.badges.length + ' collected</span></div>' + inventory + '</section>';
+  }
+  function showPackOpening(id) {
+    S.packData = cleanPackData(S.packData);
+    var pack = S.packData.packs.find(function (x) { return x.id === id; }); if (!pack) return;
+    packModalId = id; packModalPhase = "sealed";
+    var g = byKey[pack.k]; if (!g) return;
+    var modal = document.getElementById("pack-opening-modal");
+    if (!modal) { modal = document.createElement("div"); modal.id = "pack-opening-modal"; modal.className = "pack-opening-modal"; document.body.appendChild(modal); }
+    modal.innerHTML = '<div class="pack-opening-backdrop" data-act="pack-close"></div><section class="pack-opening-dialog" role="dialog" aria-modal="true" aria-labelledby="pack-opening-title"><button type="button" class="pack-close" data-act="pack-close" aria-label="Close">×</button><span class="ra-eyebrow">A CHALLENGE REWARD</span><h2 id="pack-opening-title">You earned a pack!</h2><p class="pack-opening-game">' + esc(g.title) + ' · ' + esc(NAMES[g.platform]) + '</p><div class="pack-stage"><div class="foil-pack" id="foil-pack"><span class="foil-crimp foil-top"></span><span class="foil-mark">SPIN SAGA<br><small>COLLECTOR PACK</small></span><span class="foil-seal">✦</span><span class="foil-crimp foil-bottom"></span></div><div class="pack-reveal" id="pack-reveal">' + badgeArtHTML(pack, true) + '<strong>' + esc(g.title) + '</strong><small>' + esc(rarityName(pack.rarity).toUpperCase()) + ' · YOUR NEW GAME BADGE</small></div></div><div class="pack-opening-actions"><button type="button" class="btn-gold" data-act="pack-tear">Tear open pack</button></div><p class="pack-opening-hint">A one-of-a-kind badge inspired by the game you just completed.</p></section>';
+    requestAnimationFrame(function () { modal.classList.add("is-visible"); });
+  }
+  function tearOpenPack() {
+    if (packModalPhase !== "sealed") return;
+    var pack = S.packData.packs.find(function (x) { return x.id === packModalId; }); if (!pack) return;
+    packModalPhase = "opening";
+    var foil = document.getElementById("foil-pack"), reveal = document.getElementById("pack-reveal"), actions = document.querySelector("#pack-opening-modal .pack-opening-actions");
+    if (foil) foil.classList.add("is-tearing");
+    if (actions) actions.innerHTML = '<span class="pack-opening-status">Unwrapping your reward…</span>';
+    setTimeout(function () {
+      var current = S.packData.packs.find(function (x) { return x.id === packModalId; }); if (!current) return;
+      S.packData.packs = S.packData.packs.filter(function (x) { return x.id !== current.id; });
+      if (!S.packData.badges.some(function (x) { return x.id === current.id; })) S.packData.badges.push(current);
+      S.packData = cleanPackData(S.packData); packModalPhase = "revealed";
+      if (reveal) reveal.classList.add("is-revealed");
+      if (actions) actions.innerHTML = '<button type="button" class="btn-gold" data-act="pack-close">Add to my collection</button>';
+      persist(); renderRA();
+    }, 920);
+  }
+  function closePackModal() {
+    var modal = document.getElementById("pack-opening-modal"); if (modal) { modal.classList.remove("is-visible"); setTimeout(function () { if (modal.parentNode) modal.parentNode.removeChild(modal); }, 260); }
+    packModalId = ""; packModalPhase = "closed";
+  }
   function renderRA() {
     var el = $("ra-body"); if (!el) return;
     var uv = el.querySelector("#ra-u") ? el.querySelector("#ra-u").value : "", kv = el.querySelector("#ra-k") ? el.querySelector("#ra-k").value : "";
@@ -5404,6 +5554,8 @@ body::before, body::after { content:none !important; display:none !important; }
       }
       h += '<div class="panel ra-connection-panel"><details class="backup ch-details ra-settings"><summary>Connection &amp; account <span class="ra-settings-meta">' + esc(RA.u) + '</span></summary>' + raSettings(false, "").replace(/^<details[^>]*><summary>RetroAchievements[^<]*<\/summary>/, '').replace(/<\/details>$/, '') + '</details></div>';
     }
+    /* The Badge Cabinet remains available even before a RetroAchievements account is connected. */
+    h = renderPackCabinet() + h;
     if (window.SpinSagaDrawerState) window.SpinSagaDrawerState.save(el);
     el.innerHTML = h;
     if (window.SpinSagaDrawerState) window.SpinSagaDrawerState.restore(el);
@@ -5668,14 +5820,29 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!spinTime) { finish(); return; }
     suspense(final, spinTime, finish);
   }
+  function packIdFor(gameIndex, startedAt) {
+    var source = keyOf(gameIndex) + "|" + startedAt, hash = 2166136261;
+    for (var i = 0; i < source.length; i++) { hash ^= source.charCodeAt(i); hash = Math.abs((hash * 31 + source.charCodeAt(i)) % 2147483647); }
+    return "pack-" + hash.toString(36) + "-" + Number(startedAt).toString(36);
+  }
   function endChallenge(status) {
     if (!S.challenge) return;
     var entry = { i: S.challenge.i, a: S.challenge.a, s: status, b: Date.now() };
+    if (status === "done") {
+      var packId = packIdFor(S.challenge.i, S.challenge.a);
+      entry.packId = packId;
+      S.packData = cleanPackData(S.packData);
+      if (!S.packData.packs.some(function (x) { return x.id === packId; }) && !S.packData.badges.some(function (x) { return x.id === packId; })) {
+        var packGame = games[S.challenge.i];
+        S.packData.packs.unshift({ id: packId, k: keyOf(packGame.i), title: packGame.title, platform: packGame.platform, rarity: rollBadgeRarity(), earnedAt: entry.b, sourceAt: entry.a });
+        S.packData = cleanPackData(S.packData);
+      }
+    }
     if (S.challenge.n) entry.n = S.challenge.n;
     if (S.challenge.m) entry.m = S.challenge.m;
     S.log.unshift(entry);
     S.log = S.log.slice(0, 300); S.challenge = null;
-    renderCard(); renderSummary(); renderChallenge(); renderChallengeSwitch(); persist();
+    renderCard(); renderSummary(); renderChallenge(); renderChallengeSwitch(); renderRA(); persist();
   }
 
 
@@ -5712,6 +5879,20 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   if (siLegacyPassphraseFound) sySave();
 
+  // Spin Saga username/password accounts are backed by the separate Cloudflare D1 Worker.
+  // Only a revocable session token and non-secret sync metadata live in this browser.
+  var ACCOUNT_KEY = "spin-saga:account-session:v1", ACCOUNT_URL_KEY = "spin-saga:account-service-url:v1";
+  var AC = { token: "", profile: null, revision: 0, base: null, at: 0 };
+  var accountServiceURL = "https://spin-saga-accounts.clayaidyn601.workers.dev", accountMode = "register", accountBusy = false, accountError = "";
+  var accountPendingRecoveryCode = "", accountViewedProfile = null, accountViewError = "";
+  var accountSyncTimer = 0, accountSyncBusy = false, accountProfileTimer = 0, accountStatusMessage = "";
+  try { accountServiceURL = String(localStorage.getItem(ACCOUNT_URL_KEY) || "").replace(/\/$/, ""); } catch (e) {}
+  try {
+    var acj = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null");
+    if (acj && typeof acj.token === "string") AC = { token: acj.token, profile: acj.profile && typeof acj.profile === "object" ? acj.profile : null,
+      revision: Number(acj.revision) || 0, base: acj.base && typeof acj.base === "object" ? acj.base : null, at: Number(acj.at) || 0 };
+  } catch (e) {}
+
   // Canonical form of the data that is synced (no timestamps, stable order) so two states compare reliably.
   function raxNorm(o) {
     o = o && typeof o === "object" ? o : {};
@@ -5736,7 +5917,7 @@ body::before, body::after { content:none !important; display:none !important; }
       bridge = typeof rawBridge === "string" ? sgdbNormalizeBridgeURL(rawBridge) : null;
       if (bridge === null) bridge = null;
     }
-    return { selected: srt(d.selected), saved: srt(d.saved), played: srt(d.played), hidden: srt(d.hidden), spinPools: cleanSpinPools(d.spinPools),
+    return { selected: srt(d.selected), saved: srt(d.saved), played: srt(d.played), hidden: srt(d.hidden), spinPools: cleanSpinPools(d.spinPools), packData: cleanPackData(d.packData),
       recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), sgdbBridge: bridge };
   }
   function syState() { return syNorm(backupObject()); }
@@ -5745,7 +5926,7 @@ body::before, body::after { content:none !important; display:none !important; }
     d = syNorm(d);
     var hasRax = Object.keys(d.rax.map).length || Object.keys(d.rax.noset).length || Object.keys(d.rax.skip).length;
     return !d.selected.length && !d.saved.length && !d.played.length && !d.hidden.length && !d.spinPools.length && !d.recent.length &&
-      !d.log.length && !d.challenge && !d.trash.length && !hasRax && d.sgdbBridge === null;
+      !d.log.length && !d.challenge && !d.trash.length && !d.packData.packs.length && !d.packData.badges.length && !hasRax && d.sgdbBridge === null;
   }
   function syDirty() { return !SY.base || syStr(syState()) !== syStr(SY.base); }
   function sySummary(d) {
@@ -5962,7 +6143,7 @@ body::before, body::after { content:none !important; display:none !important; }
     return syNorm({ selected: mergeSelection(B.selected, L.selected, R.selected), saved: mergeSet(B.saved, L.saved, R.saved), played: mergeSet(B.played, L.played, R.played),
       hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, challenge: ch, log: log.slice(0, 300), trash: trash.slice(0, 100),
       rax: { map: mergeMap(B.rax.map, L.rax.map, R.rax.map), noset: mergeMap(B.rax.noset, L.rax.noset, R.rax.noset), skip: mergeMap(B.rax.skip, L.rax.skip, R.rax.skip) },
-      spinPools: mergeSpinPools(B.spinPools, L.spinPools, R.spinPools),
+      spinPools: mergeSpinPools(B.spinPools, L.spinPools, R.spinPools), packData: mergePackData(L.packData, R.packData),
       sgdbBridge: pick(B.sgdbBridge, L.sgdbBridge, R.sgdbBridge) });
   }
   function raxApply(r) {
@@ -5981,7 +6162,7 @@ body::before, body::after { content:none !important; display:none !important; }
       S.trash = trashLoad(d.trash);
       S.saved = new Set(toIdx(d.saved)); S.played = new Set(toIdx(d.played)); S.hidden = new Set(toIdx(d.hidden)); S.recent = toIdx(d.recent);
       var activeBeforeSync = activeSpinPool;
-      S.spinPools = cleanSpinPools(d.spinPools);
+      S.spinPools = cleanSpinPools(d.spinPools); S.packData = cleanPackData(d.packData);
       if (activeBeforeSync && activeBeforeSync.id) {
         var refreshedActivePool = S.spinPools.find(function (p) { return p.id === activeBeforeSync.id; });
         activeSpinPool = refreshedActivePool ? { id: refreshedActivePool.id, name: refreshedActivePool.name, keys: refreshedActivePool.games.slice() } : null;
@@ -6208,6 +6389,289 @@ body::before, body::after { content:none !important; display:none !important; }
       if (b && b.ra && b.ra.u && b.ra.k && !raLinked()) { RA = { u: String(b.ra.u), k: String(b.ra.k) }; raMem = {}; try { localStorage.setItem(RA_KEY, JSON.stringify(RA)); } catch (e) {} renderRA(); renderChallenge(); }
     }).catch(function () {});
   }
+  // ---- Spin Saga username/password account service and private D1 cloud save
+  function accountNormalizeURL(value) {
+    var raw = String(value || "").trim(); if (!raw) return "";
+    var u; try { u = new URL(raw); } catch (e) { throw new Error("Enter the full HTTPS URL of the Spin Saga account Worker."); }
+    if ((u.protocol !== "https:" && !(u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1"))) || u.username || u.password || u.search || u.hash || (u.pathname && u.pathname !== "/")) {
+      throw new Error("Use the Worker’s HTTPS origin only, without a path, query, or fragment.");
+    }
+    return u.origin;
+  }
+  function accountSaveLocal() {
+    try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ token: AC.token, profile: AC.profile, revision: AC.revision, base: AC.base, at: AC.at })); } catch (e) {}
+  }
+  function accountClearLocal() {
+    if (accountSyncTimer) clearTimeout(accountSyncTimer); if (accountProfileTimer) clearTimeout(accountProfileTimer);
+    accountSyncTimer = 0; accountProfileTimer = 0;
+    AC = { token: "", profile: null, revision: 0, base: null, at: 0 };
+    accountPendingRecoveryCode = ""; accountViewedProfile = null;
+    try { localStorage.removeItem(ACCOUNT_KEY); } catch (e) {}
+  }
+  function accountRequest(path, method, body, extraHeaders, allowConflict) {
+    if (!accountServiceURL) return Promise.reject(new Error("Set the Spin Saga account Worker URL in More first."));
+    var headers = { "Accept": "application/json" };
+    if (body !== undefined && body !== null) headers["Content-Type"] = "application/json";
+    if (AC.token) headers.Authorization = "Bearer " + AC.token;
+    Object.keys(extraHeaders || {}).forEach(function (k) { headers[k] = extraHeaders[k]; });
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, timer = 0, expired = false;
+    var options = { method: method || "GET", headers: headers, cache: "no-store" };
+    if (body !== undefined && body !== null) options.body = JSON.stringify(body);
+    if (ctl) options.signal = ctl.signal;
+    var timeout = new Promise(function (_, reject) { timer = setTimeout(function () { expired = true; if (ctl) ctl.abort(); reject(new Error("timeout")); }, 15000); });
+    var request = fetch(accountServiceURL + path, options).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (allowConflict && response.status === 409) return { status: response.status, data: data };
+        if (!response.ok) { var error = new Error(data.error || "The account service rejected the request."); error.status = response.status; throw error; }
+        return { status: response.status, data: data };
+      });
+    });
+    return Promise.race([request, timeout]).then(function (result) { clearTimeout(timer); return result; }, function (error) {
+      clearTimeout(timer); if (expired || (error && error.name === "AbortError")) throw new Error("timeout"); throw error;
+    });
+  }
+  function accountMessage(error) {
+    if (!accountServiceURL) return "Set the Spin Saga account Worker URL in More → Spin Saga account service first.";
+    if (error && error.status === 409) return error.message || "That username is already taken.";
+    if (error && error.status === 401) return error.message || "Your sign-in details were not accepted.";
+    if (error && error.status === 429) return error.message || "Too many attempts. Try again later.";
+    if (error && error.message === "timeout") return "The account service took too long to respond. Your on-device save remains available.";
+    return error && error.message ? error.message : "The account service could not be reached. Your on-device save remains available.";
+  }
+  function accountSetStatus(message, isError) {
+    accountStatusMessage = message || "";
+    var el = $("account-service-status");
+    if (el) { el.textContent = accountStatusMessage || (accountServiceURL ? "Account service URL saved on this device." : "Account service is not configured on this device."); el.classList.toggle("account-error", !!isError); }
+  }
+  function accountRefreshServiceField() {
+    var input = $("account-service-url"); if (input) input.value = accountServiceURL;
+    accountSetStatus(accountStatusMessage, false);
+  }
+  function accountProfileBadges() {
+    S.packData = cleanPackData(S.packData);
+    return S.packData.equipped.slice(0, 3).map(function (id) {
+      var badge = S.packData.badges.find(function (b) { return b.id === id; }); if (!badge) return null;
+      return { id: badge.id, k: badge.k, title: badge.title, platform: badge.platform, rarity: badge.rarity };
+    }).filter(Boolean);
+  }
+  function accountSaveBadgesToProfile() {
+    if (!AC.token || !AC.profile) return Promise.resolve();
+    var badges = accountProfileBadges();
+    if (JSON.stringify(badges) === JSON.stringify(AC.profile.badges || [])) return Promise.resolve();
+    return accountRequest("/api/profile", "PATCH", { displayName: AC.profile.displayName, bio: AC.profile.bio, visibility: AC.profile.visibility, badges: badges })
+      .then(function (result) { AC.profile = result.data.profile; accountSaveLocal(); if (curView() === "profile") renderAccountPage(); })
+      .catch(function () {});
+  }
+  function accountWriteState(state, retry) {
+    retry = Number(retry) || 0;
+    var normalized = syNorm(state);
+    return accountRequest("/api/state", "PUT", { expectedRevision: AC.revision, state: normalized }, null, true).then(function (result) {
+      var data = result.data;
+      if (result.status === 409 && retry < 3) {
+        var remote = syNorm(data.state || {}), merged = merge3(AC.base || {}, normalized, remote);
+        if (syStr(merged) !== syStr(normalized)) syApply(merged, "Before resolving an account sync conflict");
+        AC.revision = Number(data.revision) || 0; AC.base = remote; accountSaveLocal();
+        return accountWriteState(merged, retry + 1);
+      }
+      if (result.status === 409) throw new Error("Another device is changing this save. Your local data is safe; sync again in a moment.");
+      AC.revision = Number(data.revision) || AC.revision + 1; AC.base = normalized; AC.at = Number(data.updatedAt) || Date.now(); accountSaveLocal();
+      return normalized;
+    });
+  }
+  function accountLoadCloud() {
+    return accountRequest("/api/state", "GET").then(function (result) {
+      var data = result.data, local = syState(), remote = data.state ? syNorm(data.state) : syNorm({}), merged;
+      if (!data.state) merged = local;
+      else if (AC.base) merged = merge3(AC.base, local, remote);
+      else if (syEmpty(local)) merged = remote;
+      else if (syEmpty(remote)) merged = local;
+      else merged = merge3({}, local, remote);
+      if (data.state && syEmpty(local) && !syEmpty(remote)) syApply(remote, "Before restoring your Spin Saga account save");
+      else if (syStr(merged) !== syStr(local)) syApply(merged, "Before merging this device with your Spin Saga account");
+      AC.revision = Number(data.revision) || 0; AC.base = remote; AC.at = Number(data.updatedAt) || 0; accountSaveLocal();
+      if (syStr(syState()) !== syStr(remote)) return accountWriteState(syState(), 0);
+      return remote;
+    });
+  }
+  function accountActivate(data, hasRecoveryCode) {
+    AC.token = String(data.token || ""); AC.profile = data.profile || null; AC.revision = 0; AC.base = null; AC.at = 0;
+    if (!AC.token) throw new Error("The account service did not return a sign-in session.");
+    // Keep a newly issued recovery code visible until the user explicitly dismisses it,
+    // including when they sign in after using the recovery form.
+    if (hasRecoveryCode && data.recoveryCode) accountPendingRecoveryCode = String(data.recoveryCode);
+    accountError = ""; accountViewError = ""; accountSaveLocal();
+    accountBusy = true; renderAccountPage();
+    return accountLoadCloud().then(function () {
+      accountStatusMessage = "Signed in. Changes to your Spin Saga save sync to this account.";
+      return accountSaveBadgesToProfile();
+    }).catch(function (error) {
+      // Authentication remains valid even if the initial save download is interrupted.
+      accountStatusMessage = "Signed in, but cloud-save sync could not finish: " + accountMessage(error);
+    }).then(function () {
+      accountBusy = false; accountSaveLocal(); renderAccountPage(); renderSync(); renderChallenge();
+      var follow = WZ && WZ.then, returnView = WZ && WZ.returnView;
+      if (WZ) { WZ.then = null; WZ.returnView = ""; }
+      if (follow) { setupMark("done"); setView(returnView || "challenge"); follow(); }
+      return true;
+    });
+  }
+  function accountRegister() {
+    var user = $("account-register-user") ? $("account-register-user").value.trim() : "";
+    var pass = $("account-register-pass") ? $("account-register-pass").value : "";
+    var confirmPass = $("account-register-confirm") ? $("account-register-confirm").value : "";
+    if (!/^[a-z0-9_]{3,20}$/i.test(user.replace(/^@/, ""))) { accountError = "Use a username of 3–20 letters, numbers, or underscores."; renderAccountPage(); return; }
+    if (pass.length < 10 || pass.length > 128) { accountError = "Use a password or passphrase between 10 and 128 characters."; renderAccountPage(); return; }
+    if (pass !== confirmPass) { accountError = "Those passwords do not match."; renderAccountPage(); return; }
+    accountBusy = true; accountError = ""; renderAccountPage();
+    accountRequest("/api/register", "POST", { username: user, password: pass }).then(function (result) { return accountActivate(result.data, true); })
+      .catch(function (error) { accountBusy = false; accountError = accountMessage(error); renderAccountPage(); });
+  }
+  function accountLogin() {
+    var user = $("account-login-user") ? $("account-login-user").value.trim() : "";
+    var pass = $("account-login-pass") ? $("account-login-pass").value : "";
+    if (!user || !pass) { accountError = "Enter your username and password."; renderAccountPage(); return; }
+    accountBusy = true; accountError = ""; renderAccountPage();
+    accountRequest("/api/login", "POST", { username: user, password: pass }).then(function (result) { return accountActivate(result.data, false); })
+      .catch(function (error) { accountBusy = false; accountError = accountMessage(error); renderAccountPage(); });
+  }
+  function accountRecover() {
+    var user = $("account-recover-user") ? $("account-recover-user").value.trim() : "";
+    var code = $("account-recover-code") ? $("account-recover-code").value.trim() : "";
+    var pass = $("account-recover-pass") ? $("account-recover-pass").value : "";
+    var confirmPass = $("account-recover-confirm") ? $("account-recover-confirm").value : "";
+    if (!user || !code || pass.length < 10 || pass.length > 128 || pass !== confirmPass) { accountError = "Enter your username, recovery code, and matching new password (10–128 characters)."; renderAccountPage(); return; }
+    accountBusy = true; accountError = ""; renderAccountPage();
+    accountRequest("/api/recovery/use", "POST", { username: user, recoveryCode: code, newPassword: pass }).then(function (result) {
+      accountPendingRecoveryCode = result.data.recoveryCode || ""; accountMode = "login"; accountError = "Password reset. Sign in with your new password. Save the replacement recovery code below.";
+      accountBusy = false; renderAccountPage();
+    }).catch(function (error) { accountBusy = false; accountError = accountMessage(error); renderAccountPage(); });
+  }
+  function accountSaveProfile() {
+    if (!AC.token) return;
+    var displayName = $("account-display-name") ? $("account-display-name").value.trim() : "";
+    var bio = $("account-bio") ? $("account-bio").value.trim() : "";
+    var visibility = $("account-visibility") ? $("account-visibility").value : "private";
+    if (displayName.length > 28 || bio.length > 160) { accountError = "Display names are limited to 28 characters and bios to 160."; renderAccountPage(); return; }
+    accountBusy = true; accountError = ""; renderAccountPage();
+    accountRequest("/api/profile", "PATCH", { displayName: displayName, bio: bio, visibility: visibility, badges: accountProfileBadges() })
+      .then(function (result) { AC.profile = result.data.profile; accountSaveLocal(); accountBusy = false; accountStatusMessage = "Profile saved."; renderAccountPage(); })
+      .catch(function (error) { accountBusy = false; accountError = accountMessage(error); renderAccountPage(); });
+  }
+  function accountChangePassword() {
+    var current = $("account-current-password") ? $("account-current-password").value : "";
+    var next = $("account-new-password") ? $("account-new-password").value : "";
+    var confirmNext = $("account-new-password-confirm") ? $("account-new-password-confirm").value : "";
+    if (next.length < 10 || next.length > 128 || next !== confirmNext) { accountError = "Enter a matching new password between 10 and 128 characters."; renderAccountPage(); return; }
+    accountBusy = true; accountError = ""; renderAccountPage();
+    accountRequest("/api/password", "POST", { currentPassword: current, newPassword: next }).then(function () {
+      accountBusy = false; accountStatusMessage = "Password updated. Other signed-in devices were signed out."; renderAccountPage(); toast("Password updated");
+    }).catch(function (error) { accountBusy = false; accountError = accountMessage(error); renderAccountPage(); });
+  }
+  function accountRotateRecovery() {
+    var current = $("account-recovery-current-password") ? $("account-recovery-current-password").value : "";
+    if (!current) { accountError = "Enter your current password to create a new recovery code."; renderAccountPage(); return; }
+    accountBusy = true; accountError = ""; renderAccountPage();
+    accountRequest("/api/recovery/rotate", "POST", { currentPassword: current }).then(function (result) {
+      accountPendingRecoveryCode = result.data.recoveryCode || ""; accountBusy = false; accountError = "Your previous recovery code has been invalidated. Save this replacement code."; renderAccountPage();
+    }).catch(function (error) { accountBusy = false; accountError = accountMessage(error); renderAccountPage(); });
+  }
+  function accountLogout() {
+    if (!AC.token) return;
+    accountBusy = true; renderAccountPage();
+    accountRequest("/api/logout", "POST", {}).catch(function () {}).then(function () {
+      accountClearLocal(); accountBusy = false; accountStatusMessage = "Signed out of this device."; accountError = ""; renderAccountPage(); renderSync(); renderChallenge(); toast("Signed out");
+    });
+  }
+  function accountLookup() {
+    var user = $("account-lookup-user") ? $("account-lookup-user").value.trim().replace(/^@/, "") : "";
+    if (!user) { accountViewError = "Enter a username to look up."; renderAccountPage(); return; }
+    accountViewError = "Looking up profile…"; accountViewedProfile = null; renderAccountPage();
+    accountRequest("/api/profile/" + encodeURIComponent(user), "GET").then(function (result) {
+      accountViewedProfile = result.data.profile; accountViewError = ""; renderAccountPage();
+    }).catch(function (error) { accountViewError = error.message || "That profile could not be found or is private."; renderAccountPage(); });
+  }
+  function accountPublicProfileHTML(profile) {
+    if (!profile) return "";
+    var initial = esc((profile.displayName || profile.username || "?").slice(0, 1).toUpperCase());
+    var badges = (profile.badges || []).slice(0, 3).map(function (b) { return '<div class="account-badge-item">' + badgeArtHTML(b, false) + '<strong>' + esc(b.title) + '</strong></div>'; }).join("");
+    return '<section class="account-panel"><div class="account-profile-head"><div class="account-avatar">' + initial + '</div><div class="account-profile-copy"><strong>' + esc(profile.displayName || profile.username) + '</strong><small>@' + esc(profile.username) + '</small></div></div>' + (profile.bio ? '<p>' + esc(profile.bio) + '</p>' : '') + '<div class="account-badge-display">' + (badges || '<p class="account-public-note">No profile badges displayed.</p>') + '</div><p class="account-public-note">Public Spin Saga profile</p></section>';
+  }
+  function renderAccountPage() {
+    var root = $("account-profile-body"); if (!root) return;
+    var html = "";
+    if (accountPendingRecoveryCode) {
+      html += '<section class="account-panel"><span class="account-eyebrow">SAVE THIS ONE-TIME CODE</span><h2>Your recovery code</h2><p class="account-warning">This code is shown only now. Store it somewhere private and separate from your password. Using it will invalidate it and create a replacement.</p><code class="account-recovery-code" id="account-recovery-code-value">' + esc(accountPendingRecoveryCode) + '</code><div class="account-actions"><button type="button" class="btn-gold" data-act="account-copy-recovery">Copy recovery code</button><button type="button" class="btn-soft" data-act="account-recovery-saved">I saved it</button></div></section>';
+    }
+    if (!AC.token || !AC.profile) {
+      var err = accountError ? '<p class="account-error" role="alert">' + esc(accountError) + '</p>' : "";
+      if (!accountServiceURL) html += '<section class="account-panel"><span class="account-eyebrow">ACCOUNT SERVICE REQUIRED</span><h2>Connect Spin Saga accounts</h2><p>First, deploy the included <strong>account-worker</strong> service to Cloudflare, create its D1 database, and paste its Worker URL under <strong>More → Spin Saga account service</strong>. No GitHub or email account is required.</p><button type="button" class="btn-soft" data-go="more">Open account service settings</button></section>';
+      html += '<section class="account-panel"><span class="account-eyebrow">SPIN SAGA ACCOUNT</span><h2>' + (accountMode === "register" ? "Create your account" : accountMode === "recover" ? "Recover your account" : "Welcome back") + '</h2><p>Use a unique username and your own password. Your account holds your profile and private Spin Saga cloud save; no email address is collected.</p>' + err;
+      if (accountBusy) html += '<p>Contacting the account service…</p>';
+      if (accountMode === "register") {
+        html += '<p class="account-public-note">Already using Legacy GitHub Gist sync? Sync it on this device first. The new account imports the state available locally; it does not automatically pull an older Gist from another device.</p>';
+        html += '<div class="account-field"><label for="account-register-user">Username</label><input id="account-register-user" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="Your unique username"></div><div class="account-field"><label for="account-register-pass">Password or passphrase (10–128 characters)</label><input id="account-register-pass" type="password" autocomplete="new-password" maxlength="128"></div><div class="account-field"><label for="account-register-confirm">Confirm password</label><input id="account-register-confirm" type="password" autocomplete="new-password" maxlength="128"></div><div class="account-actions"><button type="button" class="btn-gold" data-act="account-register"' + (accountBusy ? ' disabled' : '') + '>Create account</button></div><div class="account-switch"><button class="account-link" type="button" data-act="account-mode-login">Already have an account? Sign in</button></div>';
+      } else if (accountMode === "recover") {
+        html += '<div class="account-field"><label for="account-recover-user">Username</label><input id="account-recover-user" autocomplete="username" autocapitalize="off" spellcheck="false"></div><div class="account-field"><label for="account-recover-code">One-time recovery code</label><input id="account-recover-code" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><div class="account-field"><label for="account-recover-pass">New password (10–128 characters)</label><input id="account-recover-pass" type="password" autocomplete="new-password"></div><div class="account-field"><label for="account-recover-confirm">Confirm new password</label><input id="account-recover-confirm" type="password" autocomplete="new-password"></div><div class="account-actions"><button type="button" class="btn-gold" data-act="account-recover"' + (accountBusy ? ' disabled' : '') + '>Reset password</button></div><div class="account-switch"><button class="account-link" type="button" data-act="account-mode-login">Back to sign in</button></div>';
+      } else {
+        html += '<div class="account-field"><label for="account-login-user">Username</label><input id="account-login-user" autocomplete="username" autocapitalize="off" spellcheck="false"></div><div class="account-field"><label for="account-login-pass">Password</label><input id="account-login-pass" type="password" autocomplete="current-password"></div><div class="account-actions"><button type="button" class="btn-gold" data-act="account-login"' + (accountBusy ? ' disabled' : '') + '>Sign in</button></div><div class="account-switch"><button class="account-link" type="button" data-act="account-mode-register">Create an account</button><button class="account-link" type="button" data-act="account-mode-recover">Forgot your password?</button></div>';
+      }
+      html += '</section>';
+    } else {
+      var profile = AC.profile, initial = esc((profile.displayName || profile.username || "?").slice(0, 1).toUpperCase());
+      var ownBadges = accountProfileBadges().map(function (b) { return '<div class="account-badge-item">' + badgeArtHTML(b, false) + '<strong>' + esc(b.title) + '</strong></div>'; }).join("");
+      html += '<section class="account-panel"><div class="account-profile-head"><div class="account-avatar">' + initial + '</div><div class="account-profile-copy"><strong>' + esc(profile.displayName || profile.username) + '</strong><small>@' + esc(profile.username) + '</small><span class="account-status-pill">Signed in</span></div></div><p>Your profile and private cloud save are connected to this Spin Saga account. ' + (AC.at ? 'Last cloud save: ' + esc(fmtWhen(AC.at)) + '.' : 'Your cloud save is ready to sync.') + '</p><div class="account-actions"><button type="button" class="btn-soft" data-act="account-sync-now"' + (accountSyncBusy ? ' disabled' : '') + '>Sync cloud save now</button></div><div class="account-badge-display">' + (ownBadges || '<p class="account-public-note">Your equipped Challenge badges will appear here.</p>') + '</div><p class="account-public-note">Your badges are managed from Achievements. A public profile only displays badges you have equipped.</p></section>';
+      html += '<section class="account-panel"><span class="account-eyebrow">PROFILE DETAILS</span><h2>Make it yours</h2><div class="account-field"><label for="account-display-name">Display name</label><input id="account-display-name" maxlength="28" value="' + esc(profile.displayName || profile.username) + '"></div><div class="account-field"><label for="account-bio">Bio (160 characters max)</label><textarea id="account-bio" maxlength="160" placeholder="A little about your gaming tastes…">' + esc(profile.bio || "") + '</textarea></div><div class="account-field"><label for="account-visibility">Profile visibility</label><select id="account-visibility"><option value="private"' + (profile.visibility !== "public" ? ' selected' : '') + '>Private — only you can view it</option><option value="public"' + (profile.visibility === "public" ? ' selected' : '') + '>Public — anyone with your username can view it</option></select></div><div class="account-actions"><button type="button" class="btn-gold" data-act="account-save-profile"' + (accountBusy ? ' disabled' : '') + '>Save profile</button><button type="button" class="btn-soft" data-act="account-logout">Sign out</button></div></section>';
+      html += '<section class="account-panel"><span class="account-eyebrow">ACCOUNT SECURITY</span><h2>Change password</h2><div class="account-field"><label for="account-current-password">Current password</label><input id="account-current-password" type="password" autocomplete="current-password"></div><div class="account-field"><label for="account-new-password">New password (10–128 characters)</label><input id="account-new-password" type="password" autocomplete="new-password"></div><div class="account-field"><label for="account-new-password-confirm">Confirm new password</label><input id="account-new-password-confirm" type="password" autocomplete="new-password"></div><div class="account-actions"><button type="button" class="btn-soft" data-act="account-change-password"' + (accountBusy ? ' disabled' : '') + '>Update password</button></div><div class="account-field"><label for="account-recovery-current-password">Current password to replace your recovery code</label><input id="account-recovery-current-password" type="password" autocomplete="current-password"></div><div class="account-actions"><button type="button" class="btn-soft" data-act="account-rotate-recovery"' + (accountBusy ? ' disabled' : '') + '>Generate a new recovery code</button></div><p class="account-warning">Your recovery code is one-time use. Keep it somewhere safe. There is no email-based reset.</p></section>';
+      if (accountStatusMessage) html += '<p class="account-service-note" role="status">' + esc(accountStatusMessage) + '</p>';
+      if (accountError) html += '<p class="account-error" role="alert">' + esc(accountError) + '</p>';
+    }
+    html += '<section class="account-panel"><span class="account-eyebrow">COMMUNITY PROFILES</span><h2>Look up a player</h2><p>Only profiles set to Public can be found by username. Private profiles are not exposed in search.</p><div class="account-field"><label for="account-lookup-user">Username</label><input id="account-lookup-user" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter a Spin Saga username"></div><div class="account-actions"><button type="button" class="btn-soft" data-act="account-profile-lookup">View public profile</button></div>' + (accountViewError ? '<p class="account-error" role="status">' + esc(accountViewError) + '</p>' : '') + (accountViewedProfile ? accountPublicProfileHTML(accountViewedProfile) : '') + '</section>';
+    root.innerHTML = html;
+  }
+  function accountTestService() {
+    if (!accountServiceURL) { accountSetStatus("Enter the account Worker URL first.", true); return; }
+    accountRequest("/health", "GET").then(function (result) {
+      if (!result.data || result.data.service !== "spin-saga-accounts") throw new Error("This URL did not identify itself as a Spin Saga account service.");
+      accountSetStatus("Connected. The Spin Saga account Worker responded successfully.", false);
+    }).catch(function (error) { accountSetStatus(accountMessage(error), true); });
+  }
+  function accountSetService() {
+    try {
+      var field = $("account-service-url"), normalized = accountNormalizeURL(field ? field.value : "");
+      accountServiceURL = normalized; if (normalized) localStorage.setItem(ACCOUNT_URL_KEY, normalized); else localStorage.removeItem(ACCOUNT_URL_KEY);
+      accountSetStatus(normalized ? "Account service URL saved on this device. Test the connection before creating an account." : "Account service URL cleared.", false);
+      if (AC.token && normalized) accountCheckSession();
+    } catch (error) { accountSetStatus(error.message, true); }
+  }
+  function accountCheckSession() {
+    if (!AC.token) return;
+    if (!accountServiceURL) {
+      accountStatusMessage = "Your saved session is stored on this device, but the account Worker URL is missing. Reconnect it under More to verify your account and sync.";
+      renderAccountPage(); return;
+    }
+    accountRequest("/api/me", "GET").then(function (result) {
+      AC.profile = result.data.profile || AC.profile; accountSaveLocal(); return accountLoadCloud();
+    }).then(function () { accountSaveBadgesToProfile(); renderAccountPage(); renderSync(); })
+      .catch(function (error) { if (error && error.status === 401) { accountClearLocal(); accountError = "Your Spin Saga session expired. Sign in again."; } else accountStatusMessage = accountMessage(error); renderAccountPage(); });
+  }
+  function accountTouch() {
+    if (!AC.token || !AC.base || syApplying) return;
+    if (accountSyncTimer) clearTimeout(accountSyncTimer);
+    accountSyncTimer = setTimeout(function () { accountSyncTimer = 0; accountSyncNow(false); }, 2600);
+  }
+  function accountSyncNow(manual) {
+    if (!AC.token || accountSyncBusy || !accountServiceURL) return;
+    if (accountSyncTimer) clearTimeout(accountSyncTimer); accountSyncTimer = 0;
+    if (!AC.base) { accountSyncBusy = true; accountLoadCloud().then(function () { accountSyncBusy = false; if (manual) toast("Account save checked"); renderAccountPage(); }, function (error) { accountSyncBusy = false; accountStatusMessage = accountMessage(error); renderAccountPage(); }); return; }
+    var current = syState();
+    if (syStr(current) === syStr(AC.base)) { if (manual) toast("Your account save is up to date"); return; }
+    accountSyncBusy = true; accountStatusMessage = "Syncing your Spin Saga save…"; if (curView() === "profile") renderAccountPage();
+    accountWriteState(current, 0).then(function () {
+      accountStatusMessage = "Your cloud save is up to date."; accountSaveBadgesToProfile(); if (manual) toast("Account save synced");
+    }).catch(function (error) { accountStatusMessage = accountMessage(error); if (manual) toast("Sync could not be confirmed. Your local save is safe."); })
+      .then(function () { accountSyncBusy = false; accountSaveLocal(); if (curView() === "profile") renderAccountPage(); });
+  }
+
   function renderSync() {
     renderBackupRestorePoints();
     var el = $("sync-body"); if (!el) return;
@@ -6283,6 +6747,7 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible" && SY.t && SY.g && SY.base && Date.now() - SY.at > 20000) syncNow(false);
+    if (document.visibilityState === "visible" && AC.token && (!AC.at || Date.now() - AC.at > 20000)) accountSyncNow(false);
   });
   // When connectivity returns, make one safe read-before-write sync attempt for
   // any changes still pending on this device. syncNow always re-reads the cloud
@@ -6292,6 +6757,7 @@ body::before, body::after { content:none !important; display:none !important; }
       if (syRetryTimer) clearTimeout(syRetryTimer);
       syRetryTimer = 0; syRetryCount = 0; syncNow(false);
     }
+    if (AC.token) accountSyncNow(false);
   });
   // Bring any locally saved artwork bridge setting into the account save automatically.
   if (SY.t && SY.g && SY.base && syDirty()) syTouch();
@@ -6305,14 +6771,15 @@ body::before, body::after { content:none !important; display:none !important; }
   var WZ_STEPS = ["welcome", "token", "ra", "pass", "done"];
   function setupFlag() { try { return localStorage.getItem(SETUP_KEY) || ""; } catch (e) { return ""; } }
   function setupMark(v) { try { localStorage.setItem(SETUP_KEY, v); } catch (e) {} }
-  function setupNeeded() { return !devChallengeBypass() && (!SY.t || setupFlag() === "pending"); } // local developer override allows challenges without cloud sign-in
+  function setupNeeded() { return !devChallengeBypass() && !AC.token && (!SY.t || setupFlag() === "pending"); } // legacy GitHub sync remains accepted for existing users
   function wzOpen(then) {
-    var d = $("wz-dlg"); if (!d) { if (then) then(); return; }
-    WZ = { step: SY.t ? "ra" : "welcome", err: "", busy: false, then: then || null, user: "" }; // resume after the token step if it was interrupted
-    wzRender(); if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } }
+    // New users are sent to the native Spin Saga Profile page rather than the old GitHub-token wizard.
+    WZ = { step: "account", err: "", busy: false, then: then || null, returnView: curView(), user: "" };
+    accountMode = "register"; accountError = ""; setView("profile"); renderAccountPage();
+    toast("Create or sign in to a Spin Saga account to continue.");
   }
   function wzClose() { var d = $("wz-dlg"); if (d && d.open) { try { d.close(); } catch (e) { d.removeAttribute("open"); } } }
-  function wzFinish() { // account is ready: remember it, close, then do what the person originally tried to do
+  function wzFinish() { // legacy GitHub setup completion
     if (!SY.t) { wzClose(); return; } setupMark("done"); wzClose();
     var fn = WZ.then; WZ.then = null; renderSync(); renderRA(); renderChallenge();
     if (fn) fn();
@@ -6415,7 +6882,7 @@ body::before, body::after { content:none !important; display:none !important; }
       app: "game-roullete", version: 1, exported: new Date().toISOString(),
       selected: S.selected,
       saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
-      hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools),
+      hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools), packData: cleanPackData(S.packData),
       challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean),
       rax: raxNorm({ map: raManual, noset: raNoSet, skip: raSkip }),
       sgdbBridge: sgdbBridgeSyncValue
@@ -6471,7 +6938,7 @@ body::before, body::after { content:none !important; display:none !important; }
       var ch = challengeIn(d.challenge);
       S.challenge = ch && !ch.s ? ch : null;
       S.log = (Array.isArray(d.log) ? d.log : []).map(challengeIn).filter(function (c) { return c && c.s; }).slice(0, 300);
-      S.trash = trashLoad(d.trash);
+      S.trash = trashLoad(d.trash); S.packData = cleanPackData(d.packData);
     }
     S.saved = new Set(next.saved); S.played = new Set(next.played); S.hidden = new Set(next.hidden); S.recent = next.recent;
     S.spinPools = cleanSpinPools(d.spinPools); activeSpinPool = null;
@@ -6479,7 +6946,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (d.rax) raxApply(d.rax);
     if (Object.prototype.hasOwnProperty.call(d, "sgdbBridge")) sgdbApplyAccountSetting(d.sgdbBridge, false);
     picked = null; $("backup-text").value = "";
-    renderCard(); refresh(); renderLists(); renderChallenge(); renderChallengeSwitch(); persist();
+    renderCard(); refresh(); renderLists(); renderChallenge(); renderChallengeSwitch(); renderRA(); persist();
     toast("Restored " + total + (total === 1 ? " game" : " games") + (S.spinPools.length ? " and " + S.spinPools.length + (S.spinPools.length === 1 ? " custom pool" : " custom pools") : "") + (skipped ? " (" + skipped + " not found)" : ""));
   }
 
@@ -6520,6 +6987,51 @@ body::before, body::after { content:none !important; display:none !important; }
       return;
     }
     var act = el.getAttribute("data-act");
+    if (act === "account-mode-register") { accountMode = "register"; accountError = ""; renderAccountPage(); return; }
+    if (act === "account-mode-login") { accountMode = "login"; accountError = ""; renderAccountPage(); return; }
+    if (act === "account-mode-recover") { accountMode = "recover"; accountError = ""; renderAccountPage(); return; }
+    if (act === "account-register") { accountRegister(); return; }
+    if (act === "account-login") { accountLogin(); return; }
+    if (act === "account-recover") { accountRecover(); return; }
+    if (act === "account-save-profile") { accountSaveProfile(); return; }
+    if (act === "account-sync-now") { accountSyncNow(true); return; }
+    if (act === "account-change-password") { accountChangePassword(); return; }
+    if (act === "account-rotate-recovery") { accountRotateRecovery(); return; }
+    if (act === "account-logout") { accountLogout(); return; }
+    if (act === "account-profile-lookup") { accountLookup(); return; }
+    if (act === "account-recovery-saved") { accountPendingRecoveryCode = ""; accountError = ""; renderAccountPage(); toast("Recovery code hidden. Keep your saved copy safe."); return; }
+    if (act === "account-copy-recovery") {
+      var code = accountPendingRecoveryCode;
+      if (code && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(function () { toast("Recovery code copied"); }, function () { toast("Select the recovery code and copy it manually"); });
+      else toast("Select the recovery code and copy it manually");
+      return;
+    }
+    if (act === "account-service-save") { accountSetService(); return; }
+    if (act === "account-service-test") { accountSetService(); accountTestService(); return; }
+    if (act === "dev-admin-recover") {
+      var adminUser = $("dev-admin-user") ? $("dev-admin-user").value.trim() : "";
+      var adminPass = $("dev-admin-pass") ? $("dev-admin-pass").value : "";
+      var adminKey = $("dev-admin-key") ? $("dev-admin-key").value : "";
+      var adminStatus = $("dev-admin-status");
+      if (!adminUser || adminPass.length < 10 || !adminKey) { if (adminStatus) adminStatus.textContent = "Enter the target username, a temporary password of at least 10 characters, and the owner recovery key."; return; }
+      if (adminStatus) adminStatus.textContent = "Requesting owner-authorized recovery…";
+      accountRequest("/api/admin/recovery", "POST", { username: adminUser, temporaryPassword: adminPass }, { "X-Owner-Recovery-Key": adminKey }).then(function (result) {
+        if ($("dev-admin-pass")) $("dev-admin-pass").value = ""; if ($("dev-admin-key")) $("dev-admin-key").value = "";
+        if (adminStatus) adminStatus.textContent = "Access reset. Give the account holder their temporary password and this replacement one-time recovery code: " + result.data.recoveryCode + " — the previous password was not viewed or retrieved.";
+      }).catch(function (error) { if (adminStatus) adminStatus.textContent = accountMessage(error); });
+      return;
+    }
+    if (act === "pack-open") { showPackOpening(el.getAttribute("data-id")); return; }
+    if (act === "pack-tear") { tearOpenPack(); return; }
+    if (act === "pack-close") { closePackModal(); return; }
+    if (act === "badge-equip") {
+      var badgeId = el.getAttribute("data-id"); S.packData = cleanPackData(S.packData);
+      if (S.packData.badges.some(function (b) { return b.id === badgeId; }) && S.packData.equipped.indexOf(badgeId) < 0) {
+        if (S.packData.equipped.length >= 3) { toast("Your profile has three badge slots. Remove one first."); return; }
+        S.packData.equipped.push(badgeId); S.packData.equippedAt = Date.now(); persist(); renderRA(); if (AC.token) accountSaveBadgesToProfile();
+      } return;
+    }
+    if (act === "badge-unequip") { S.packData.equipped = S.packData.equipped.filter(function (id) { return id !== el.getAttribute("data-id"); }); S.packData.equippedAt = Date.now(); persist(); renderRA(); if (AC.token) accountSaveBadgesToProfile(); return; }
     if (act === "search-spin") { startSearchSpin(); return; }
     if (act === "pool-create") { openPoolBuilder(null); return; }
     if (act === "pool-builder-cancel") { poolBuilderOpen = false; poolBuilderId = ""; poolDraftKeys = []; poolBuilderQuery = ""; renderRows(); return; }
@@ -6717,7 +7229,7 @@ body::before, body::after { content:none !important; display:none !important; }
     }
     if (act === "ch-done") { doneArm = true; clearTimeout(doneT); doneT = setTimeout(function () { doneArm = false; renderChallenge(); }, 10000); renderChallenge(); return; }
     if (act === "ch-done-no") { clearTimeout(doneT); doneArm = false; renderChallenge(); return; }
-    if (act === "ch-done-yes") { clearTimeout(doneT); doneArm = false; chOpenLog = true; chF.s = "all"; chF.p = ""; chF.sort = "new"; endChallenge("done"); toast("100% complete! Add your in-game time and rating in your Log."); return; }
+    if (act === "ch-done-yes") { clearTimeout(doneT); doneArm = false; chOpenLog = true; chF.s = "all"; chF.p = ""; chF.sort = "new"; endChallenge("done"); toast("Challenge complete! You earned a Badge Pack. Open it in Achievements."); return; }
     if (act === "ch-quit") { if (confirm("Mark this challenge as given up?")) endChallenge("gave-up"); return; }
     if (act === "sync-connect") {
       var tk = ($("sy-token") ? $("sy-token").value : "").trim();
@@ -6919,7 +7431,8 @@ body::before, body::after { content:none !important; display:none !important; }
     localStorage.removeItem("spin-saga:site-color:v1");
     localStorage.removeItem("spin-saga:dynamic-colors:challenge:v1");
   } catch (e) {}
-  renderCard(); renderTabs(); animRows = true; renderRows(); animRows = false; refresh(); renderChallenge(); renderChallengeSwitch(); renderSync(); renderRA(); setView(view, true);
+  renderCard(); renderTabs(); animRows = true; renderRows(); animRows = false; refresh(); renderChallenge(); renderChallengeSwitch(); renderSync(); renderRA();
+  accountRefreshServiceField(); renderAccountPage(); setView(view, true); if (AC.token) accountCheckSession();
   function checkHash() {
     var m = /[#&]c=([A-Za-z0-9_-]+)/.exec(location.hash || ""); if (!m) return;
     var i = chFromText(location.hash); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
@@ -6968,7 +7481,7 @@ body::before, body::after { content:none !important; display:none !important; }
   fab.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }); setTimeout(doSpinKey, calm() ? 0 : 350); });
   window.addEventListener("scroll", function () { fabUpdate(); }, { passive: true });
   // ---- keyboard and game controller (handy on a handheld)
-  var VIEW_ORDER = ["spin", "challenge", "achievements", "games", "more"];
+  var VIEW_ORDER = ["spin", "challenge", "achievements", "profile", "games", "more"];
   function curView() { var v = document.querySelector("section.view:not([hidden])"); return v ? v.getAttribute("data-view") : "spin"; }
   function stepView(d) { var n = (VIEW_ORDER.indexOf(curView()) + d + VIEW_ORDER.length) % VIEW_ORDER.length; setView(VIEW_ORDER[n]); }
   function doSpinKey() { var b = $("spin"); if (b && !b.disabled && curView() === "spin") runSpinAction(); }
@@ -6976,7 +7489,7 @@ body::before, body::after { content:none !important; display:none !important; }
     var t = ev.target, tag = t && t.tagName;
     if (ev.ctrlKey || ev.metaKey || ev.altKey || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
     if ((ev.key === " " || ev.key === "Enter") && (t === document.body || !t || tag === "HTML")) { if (curView() === "spin") { ev.preventDefault(); doSpinKey(); } return; }
-    if (/^[1-5]$/.test(ev.key) && !(t && (tag === "BUTTON" || tag === "A"))) setView(VIEW_ORDER[Number(ev.key) - 1]);
+    if (/^[1-6]$/.test(ev.key) && !(t && (tag === "BUTTON" || tag === "A"))) setView(VIEW_ORDER[Number(ev.key) - 1]);
   });
   var CONTROLLER_CONTROLS_KEY = "spin-saga:controller-controls:enabled:v1";
   var controllerControlsEnabled = true, padOn = false, padPrev = {}, padFrame = 0;
@@ -12659,6 +13172,43 @@ body { overscroll-behavior:none !important; }
   aspect-ratio:1324 / 1188 !important; object-fit:contain !important;
   image-rendering:auto !important; transform:translateZ(0);
 }
+
+/* Spin Saga accounts and profile surface — V1.2.0 preview */
+.profile-hero { margin-bottom: 8px; }
+#account-profile-body { display:grid; gap:14px; }
+.account-panel { margin-top:0; padding:clamp(16px,3vw,24px); border-radius:22px; background:linear-gradient(160deg,rgba(42,27,62,.96),rgba(19,13,31,.98)); border:1px solid rgba(190,145,238,.17); box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 14px 38px rgba(0,0,0,.13); }
+.account-panel h2 { margin:4px 0 7px; color:#f4eaff; font-size:20px; }
+.account-panel p { color:#b7a8c8; font-size:12px; line-height:1.6; }
+.account-eyebrow { color:#c8a3f3; font-size:9px; font-weight:850; letter-spacing:.17em; text-transform:uppercase; }
+.account-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+.account-form-grid .account-field { min-width:0; }
+.account-field { display:flex; flex-direction:column; gap:6px; margin-top:11px; }
+.account-field label { color:#c8b9d8; font-size:11px; font-weight:700; }
+.account-field input,.account-field textarea,.account-field select { width:100%; min-width:0; box-sizing:border-box; border:1px solid rgba(193,157,226,.2); border-radius:11px; padding:12px 13px; color:#f3eaff; background:rgba(10,7,18,.66); font:500 13px/1.4 'DM Sans',system-ui,sans-serif; outline:none; }
+.account-field input:focus,.account-field textarea:focus,.account-field select:focus { border-color:rgba(199,152,255,.66); box-shadow:0 0 0 3px rgba(162,100,226,.13); }
+.account-field textarea { min-height:74px; resize:vertical; }
+.account-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; }
+.account-switch { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.account-link { border:0; padding:5px 0; background:transparent; color:#d6b5ff; font:700 11px 'DM Sans',system-ui,sans-serif; cursor:pointer; }
+.account-error { color:#ffb8c1!important; }
+.account-success { color:#b6f1d0!important; }
+.account-recovery-code { display:block; margin:12px 0; padding:14px; border:1px dashed rgba(229,197,255,.45); border-radius:12px; color:#fff2c9; background:rgba(7,5,12,.55); font:800 14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.08em; overflow-wrap:anywhere; text-align:center; user-select:all; }
+.account-warning { padding:12px 13px; border:1px solid rgba(239,184,103,.22); border-radius:12px; background:rgba(117,75,21,.1); color:#e8d3ae!important; }
+.account-profile-head { display:flex; align-items:center; gap:14px; min-width:0; }
+.account-avatar { width:62px; height:62px; flex:none; display:grid; place-items:center; border-radius:19px; border:1px solid rgba(214,174,255,.35); background:linear-gradient(145deg,#9b68cf,#503071); color:#fff; font:850 23px 'DM Sans',system-ui,sans-serif; box-shadow:0 8px 22px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.24); }
+.account-profile-copy { min-width:0; }
+.account-profile-copy strong { display:block; color:#f5eaff; font-size:19px; overflow-wrap:anywhere; }
+.account-profile-copy small { display:block; margin-top:3px; color:#aa9abc; font-size:11px; }
+.account-status-pill { display:inline-flex; align-items:center; gap:6px; margin-top:8px; padding:5px 9px; border:1px solid rgba(149,222,179,.2); border-radius:99px; color:#b8edcb; background:rgba(70,150,103,.09); font-size:9px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+.account-badge-display { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:13px; }
+.account-badge-item { display:flex; min-width:0; flex-direction:column; align-items:center; gap:6px; padding:11px 6px; border:1px solid rgba(198,156,244,.12); border-radius:13px; background:rgba(255,255,255,.025); }
+.account-badge-item .pack-badge-art { width:62px; height:62px; }
+.account-badge-item strong { max-width:100%; color:#ded0ee; font-size:9px; text-align:center; overflow-wrap:anywhere; }
+.account-public-note { margin-top:10px; color:#9988ad!important; font-size:10px!important; }
+.account-service-note { margin-top:8px; color:#a999bc; font-size:10px; line-height:1.5; }
+.owner-recovery-tool { margin-top:17px; padding:14px; border:1px solid rgba(212,148,114,.22); border-radius:14px; background:rgba(105,56,36,.08); }
+.owner-recovery-tool .ra-eyebrow { color:#e3ad8e; }
+@media(max-width:560px) { .account-form-grid { grid-template-columns:1fr; gap:0; } .account-profile-head { align-items:flex-start; } .account-avatar { width:54px; height:54px; border-radius:16px; } .account-profile-copy strong { font-size:16px; } }
 </style>
 </body>
 </html>

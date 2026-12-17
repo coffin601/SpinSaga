@@ -1,0 +1,11 @@
+name = "spin-saga-accounts"
+main = "worker.js"
+compatibility_date = "2026-12-17"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "spin-saga-accounts"
+database_id = "71dd559c-f4e3-4bd4-a43a-2212113d2203"
+
+[vars]
+ALLOWED_ORIGINS = "https://coffin601.github.io"
