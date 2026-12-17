@@ -56,7 +56,7 @@ FRESH DEPLOYMENT
    npx wrangler deploy
    Wrangler prints the Worker URL, usually https://spin-saga-accounts.YOUR-SUBDOMAIN.workers.dev.
 
-6. In Spin Saga, open More → Spin Saga account service. Paste the Worker URL, choose Save account service, then Test connection. The status should confirm that the Spin Saga account Worker responded successfully.
+6. The official Spin Saga GitHub Pages site has its account Worker URL preconfigured. Users can open Profile and create an account or sign in directly. If you are self-hosting the site or deploying a different Worker, open More → Spin Saga account service, paste your Worker URL, choose Save account service, then Test connection.
 
 7. Open the Profile tab and create your account. Save the recovery code shown immediately after registration. It is not emailed, stored in the browser, or shown again automatically.
 

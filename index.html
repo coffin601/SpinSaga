@@ -5886,7 +5886,10 @@ body::before, body::after { content:none !important; display:none !important; }
   var accountServiceURL = "https://spin-saga-accounts.clayaidyn601.workers.dev", accountMode = "register", accountBusy = false, accountError = "";
   var accountPendingRecoveryCode = "", accountViewedProfile = null, accountViewError = "";
   var accountSyncTimer = 0, accountSyncBusy = false, accountProfileTimer = 0, accountStatusMessage = "";
-  try { accountServiceURL = String(localStorage.getItem(ACCOUNT_URL_KEY) || "").replace(/\/$/, ""); } catch (e) {}
+  try {
+    var savedAccountServiceURL = String(localStorage.getItem(ACCOUNT_URL_KEY) || "").trim();
+    if (savedAccountServiceURL) accountServiceURL = savedAccountServiceURL.replace(/\/$/, "");
+  } catch (e) {}
   try {
     var acj = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null");
     if (acj && typeof acj.token === "string") AC = { token: acj.token, profile: acj.profile && typeof acj.profile === "object" ? acj.profile : null,
@@ -6441,7 +6444,7 @@ body::before, body::after { content:none !important; display:none !important; }
   function accountSetStatus(message, isError) {
     accountStatusMessage = message || "";
     var el = $("account-service-status");
-    if (el) { el.textContent = accountStatusMessage || (accountServiceURL ? "Account service URL saved on this device." : "Account service is not configured on this device."); el.classList.toggle("account-error", !!isError); }
+    if (el) { el.textContent = accountStatusMessage || (accountServiceURL ? "Spin Saga accounts are ready to use." : "Account service is not configured on this device."); el.classList.toggle("account-error", !!isError); }
   }
   function accountRefreshServiceField() {
     var input = $("account-service-url"); if (input) input.value = accountServiceURL;
