@@ -7,7 +7,7 @@ WHAT IT PROVIDES
 ----------------
 - Unique usernames (3–20 letters, numbers, or underscores; case-insensitive).
 - Password or passphrase sign-up and sign-in. No email address or GitHub account is required.
-- Random per-user salts and PBKDF2-HMAC-SHA-256 password hashes (600,000 iterations).
+- Random per-user salts and PBKDF2-HMAC-SHA-256 password hashes (600,000 iterations total, split into six 100,000-iteration calls for Cloudflare Workers compatibility).
 - A one-time recovery code shown only when an account is created, a recovery code is rotated, a recovery code is used, or the owner resets the account.
 - Password reset using username + recovery code. A successful reset invalidates the old code and issues a replacement.
 - Owner-only recovery using a separate Cloudflare Worker secret. It resets the password to a temporary password supplied by the owner, rotates the recovery code, and revokes all current sessions. It does not retrieve or display the user's previous password.

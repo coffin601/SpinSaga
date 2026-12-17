@@ -1,5 +1,8 @@
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const PASSWORD_ITERATIONS = 600000;
+// Cloudflare Workers caps a single Web Crypto PBKDF2 operation at 100,000 rounds.
+// Chain six domain-separated derivations to retain the intended 600,000-round work factor.
+const PASSWORD_ITERATIONS_PER_ROUND = 100000;
+const PASSWORD_HASH_ROUNDS = 6;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const MAX_STATE_BYTES = 1500 * 1024;
 const encoder = new TextEncoder();
@@ -52,9 +55,16 @@ function equalBytes(a, b) {
 }
 async function passwordHash(password, saltB64) {
   const salt = saltB64 ? b64ToBytes(saltB64) : randomBytes(16);
-  const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: PASSWORD_ITERATIONS, hash: "SHA-256" }, material, 256);
-  return { salt: bytesToB64(salt), hash: bytesToB64(new Uint8Array(bits)) };
+  let input = encoder.encode(password);
+  for (let round = 0; round < PASSWORD_HASH_ROUNDS; round++) {
+    const roundSalt = new Uint8Array(salt.length + 1);
+    roundSalt.set(salt);
+    roundSalt[salt.length] = round;
+    const material = await crypto.subtle.importKey("raw", input, "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: roundSalt, iterations: PASSWORD_ITERATIONS_PER_ROUND, hash: "SHA-256" }, material, 256);
+    input = new Uint8Array(bits);
+  }
+  return { salt: bytesToB64(salt), hash: bytesToB64(input) };
 }
 async function verifyPassword(password, salt, expected) {
   const actual = await passwordHash(password, salt);
