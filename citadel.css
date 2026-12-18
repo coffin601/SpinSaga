@@ -1,6 +1,6 @@
 /* Citadel scenery and illustrated chapter marks */
 :root{--scenery:.87;--detail:color-mix(in srgb,var(--accent) 25%,var(--silver));--glow:color-mix(in srgb,var(--accent) 32%,transparent)}
-.citadel{position:fixed;pointer-events:none;z-index:0;inset:75px 0 0;opacity:var(--scenery);background:linear-gradient(0deg,var(--ground) 0%,transparent 40%),linear-gradient(90deg,transparent 0%,#0705114d 27%,#09071155 74%,transparent),url(citadel.png) top center/100% auto no-repeat;mask-image:linear-gradient(#000 0,min(29vw,62%),transparent min(42vw,100%))}
+
 body .app{z-index:1!important;background:transparent!important}
 #spin-saga-starfield{pointer-events:none;z-index:0!important}
 body .top{background:linear-gradient(90deg,var(--ground),color-mix(in srgb,var(--accent) 6%,var(--ground)),var(--ground));border-bottom:1px solid var(--edge);box-shadow:0 4px 22px #05040e55}
@@ -14,8 +14,8 @@ body .top{background:linear-gradient(90deg,var(--ground),color-mix(in srgb,var(-
 #main-content .view-head h1:after,#main-content .view-head h1:before,#page-title:after,#page-title:before{filter:drop-shadow(0 2px 2px #000);width:min(14%,180px)!important}
 #main-content section.view .view-head .hero-sub,#main-content #hero-sub{color:color-mix(in srgb,var(--ink) 86%,var(--silver))!important;text-shadow:0 1px 6px #05040c,0 1px 10px #05040c}
 #main-content section.view:not(#view-spin) header.view-head{padding-bottom:24px!important}
-.relic{display:block;width:64px;aspect-ratio:1;flex:none;background:url(relics.png) no-repeat;background-size:300% 300%;pointer-events:none;filter:drop-shadow(0 4px 6px #02010b77) drop-shadow(0 0 9px var(--glow))}
-.swords{background-position:0 0}.cup{background-position:50% 0}.knight{background-position:100% 0}.book{background-position:0 50%}.cog{background-position:50% 50%}.dice{background-position:100% 50%}.glass{background-position:0 100%}.treasure{background-position:50% 100%}.shield{background-position:100% 100%}
+.relic{display:block;width:64px;aspect-ratio:1;flex:none;background:url(heraldry.svg) no-repeat;background-size:400% 300%;pointer-events:none;filter:drop-shadow(0 4px 6px #02010b77) drop-shadow(0 0 9px var(--glow))}
+.swords{background-position:0 0}.cup{background-position:33.33333% 0}.knight{background-position:66.66667% 0}.book{background-position:0 50%}.cog{background-position:33.33333% 50%}.dice{background-position:66.66667% 50%}.glass{background-position:0 100%}.treasure{background-position:33.33333% 100%}.shield{background-position:66.66667% 100%}
 .relic.crest{margin:0 auto 8px;width:clamp(54px,5vw,80px)}
 #main-content .view .view-head .crest{display:block!important}
 #main-content .view :is(.panel,.account-panel,.scorecard,.ch-start,.home-recent-strip,#pool-side-panel,.spin-pool-builder,.spin-pool-card,.ra-game,.ch-active):not(.challenge-panel){
@@ -95,16 +95,16 @@ body .top{background:linear-gradient(90deg,var(--ground),color-mix(in srgb,var(-
  #main-content #view-games #rows .row-actions{flex-shrink:0}
 }
 @media(min-width:821px) and (max-height:780px){
- .citadel{top:65px}
+
  #main-content #view-spin .actions{margin-top:32px}
  #main-content section.view:not(#view-spin):not([hidden]){padding-top:16px!important}
  #main-content .view .crest{width:50px;margin-bottom:4px}
 }
 @media(max-width:1040px){
- .citadel{background-size:100% 100%,100% 100%,118% auto;background-position:top center;mask-image:linear-gradient(#000 0,transparent 49vw)}
+
 }
 @media(max-width:820px){
- .citadel{top:64px;background-position:top left;background-size:100% 100%,100% 100%,auto 410px;mask-image:linear-gradient(#000 0,transparent 410px);opacity:calc(var(--scenery)*.73)}
+
  #nav.tabs .nav-btn[aria-current]:after{top:0!important}
  #main-content #view-spin .workbench{gap:28px}
  #main-content #view-spin .actions{margin-top:34px}
@@ -122,7 +122,7 @@ body .top{background:linear-gradient(90deg,var(--ground),color-mix(in srgb,var(-
  #main-content #view-more .atelier button{flex:auto}
 }
 @media(max-width:520px){
- .citadel{background-size:100% 100%,100% 100%,auto 330px;background-position:top right;mask-image:linear-gradient(#000 0,transparent 330px)}
+
  #main-content .view .view-head h1:before,#main-content .view .view-head h1:after{width:12%!important}
  #main-content #view-achievements .pack-cabinet-head>div{flex-basis:100%;order:3}
  #main-content #view-achievements .pack-cabinet-head .pack-count{margin-left:auto}
@@ -134,7 +134,7 @@ body .top{background:linear-gradient(90deg,var(--ground),color-mix(in srgb,var(-
 #main-content #view-spin #card .reveal-controls .return-wheel{margin:0!important;min-height:46px!important;padding-inline:20px!important}
 #main-content #view-spin #card .reveal-controls .reroll{display:inline-flex;gap:10px;align-items:center;justify-content:center;min-height:46px!important}
 #main-content #view-spin #card .reroll svg{width:17px;height:17px}
-#main-content #view-spin #card .game-artwork-stage.is-box-fallback{background:linear-gradient(90deg,#070614aa,#0d0a1cc9),url(citadel.png) center/cover!important}
+#main-content #view-spin #card .game-artwork-stage.is-box-fallback{background:linear-gradient(90deg,#070614aa,#0d0a1cc9),url(aether.webp) center/cover!important}
 #main-content #view-spin #card .game-artwork-stage .game-artwork-topline{z-index:3}
 #main-content #view-spin #card .game-artwork-poster .cover{box-shadow:0 10px 25px #000a,0 0 0 2px var(--ground),0 0 0 3px var(--edge)!important;border-radius:var(--curve)!important}
 #main-content #view-spin #card .game-artwork-poster .cover-mono{font-size:clamp(22px,3.8vw,52px)!important}
@@ -155,7 +155,7 @@ body .top{background:linear-gradient(90deg,var(--ground),color-mix(in srgb,var(-
 }
 #main-content #view-spin #spin-grid #card:not([hidden]){top:0!important}
 #main-content #view-spin #card .is-box-fallback .game-artwork-backdrop-wrap{background:transparent!important;opacity:.25!important}
-#main-content #view-spin #card .game-artwork-stage.is-box-fallback{background:linear-gradient(90deg,#0d081add 0%,#0d081aa6 48%,#0d081a22 100%),url(citadel.png) center/cover!important}
+#main-content #view-spin #card .game-artwork-stage.is-box-fallback{background:linear-gradient(90deg,#0d081add 0%,#0d081aa6 48%,#0d081a22 100%),url(aether.webp) center/cover!important}
 #main-content #view-spin #card .game-result-subline:empty{display:none!important}
 #main-content #view-spin #card .game-artwork-stage.is-box-fallback .game-artwork-copy{align-self:center!important}
 #main-content #view-spin #card .game-artwork-stage.is-box-fallback .game-artwork-poster{align-self:center!important}
@@ -168,7 +168,7 @@ body .top{
 }
 body .top:before{
  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
- background:linear-gradient(90deg,var(--ground),transparent 36%,transparent 64%,var(--ground)),url(citadel.png) center 30%/155% auto;
+ background:linear-gradient(90deg,var(--ground),transparent 36%,transparent 64%,var(--ground)),url(aether.webp) center 30%/155% auto;
  opacity:calc(.68 * var(--scenery))
 }
 body .top:after{
@@ -195,7 +195,7 @@ body .top #nav.tabs .nav-btn{
  letter-spacing:.015em!important;text-shadow:0 1px 4px #000;white-space:nowrap;
 }
 body .top #nav.tabs .nav-btn .tab-icon{
- display:block!important;flex:none;width:30px;height:30px;background:url(relics.png) var(--sigil) / 300% 300% no-repeat;
+ display:block!important;flex:none;width:30px;height:30px;background:url(heraldry.svg) var(--sigil) / 300% 300% no-repeat;
  filter:grayscale(.65) brightness(1.16) drop-shadow(0 1px 2px #020107);
  transition:filter .2s,transform .2s
 }
@@ -299,14 +299,14 @@ body .top .bar .brand-logo span i{font:inherit;font-size:1.25em;letter-spacing:-
 body .top #nav.tabs .nav-btn{gap:5px!important;font-weight:650!important;letter-spacing:.025em!important;color:#dcd6eb!important}
 body .top #nav.tabs .nav-btn .tab-icon,body .top #nav.tabs .nav-btn[data-go=spin] .tab-icon{
  width:28px;height:28px;position:relative;border:none;border-radius:0;
- background:url(navigation.svg?v=crest3) var(--mark) center/500% 100% no-repeat;
+ background:url(heraldry.svg) var(--mark)/400% 300% no-repeat;
  filter:drop-shadow(0 2px 2px #05020d)
 }
-#nav [data-go=spin]{--mark:0%}
-#nav [data-go=challenge]{--mark:25%}
-#nav [data-go=achievements]{--mark:50%}
-#nav [data-go=games]{--mark:75%}
-#nav [data-go=more]{--mark:100%}
+#nav [data-go=spin]{--mark:100% 0}
+#nav [data-go=challenge]{--mark:0 0}
+#nav [data-go=achievements]{--mark:33.33333% 0}
+#nav [data-go=games]{--mark:0 50%}
+#nav [data-go=more]{--mark:33.33333% 50%}
 body .top #nav.tabs .nav-btn:is(:hover,[aria-current]) .tab-icon{filter:brightness(1.2) drop-shadow(0 0 6px #b47aff8c)}
 body .top #nav.tabs .nav-btn[aria-current]:after{
  width:9px!important;height:9px!important;border:1px solid #ebe6ff!important;
@@ -359,4 +359,50 @@ body .top .bar button.brand-logo:hover img{filter:drop-shadow(0 0 7px #9952ff64)
 }
 @media(max-width:820px){
  body .top .bar button.brand-logo{width:clamp(145px,49vw,208px)!important}
+}
+
+/* Aether */
+:root{
+ --ground:#090f24;--surface:#151f40;--raised:#273863;--silver:#d7e5ff;--ink:#f4f8ff;
+ --accent:#ffda95;--edge:#657ba7;--glow:#76aaff3d;--tint:#709eff20;
+ --slice-a:#5055a0;--slice-b:#17234c;--slice-c:#293768;
+}
+.citadel{position:fixed;inset:81px 0 0;pointer-events:none;z-index:0;
+ background:linear-gradient(180deg,#0a164228,#101d5212 32%,#0b144297 75%,#080e24 100%),url(aether.webp) left top/100% 100% no-repeat,#090f24}
+body #spin-saga-starfield{display:none!important}
+body .top{background:linear-gradient(180deg,#192852,#0c142f 85%)!important;--rail-metal:linear-gradient(90deg,#314b81,#ffe2aa,#788fc1 36%,#bedcff,#536ead 68%,#ffe2aa,#314b81)}
+body .top:before{background:linear-gradient(100deg,#4982dd33,transparent 40%,#0d1835)}
+body .top #nav.tabs .nav-btn{color:#dce6ff!important}
+body .top #nav.tabs .nav-btn[aria-current]{color:#fff0ce!important;background:radial-gradient(ellipse at bottom,#588eff80,transparent 78%)!important}
+body .top #nav.tabs .nav-btn[aria-current]:after{background:linear-gradient(125deg,#fff5cf,#ffd781 49%,#cb8048 51%,#ffedbd)!important;border-color:#f3ca99!important;box-shadow:0 0 0 2px #130817,0 0 9px #ffe59d!important}
+body .top .bar #save-open{background:linear-gradient(#2c4277,#172446) padding-box,linear-gradient(130deg,#fae3bb,#8797b8,#d8ae97) border-box;border-radius:3px;color:#ffe8ca}
+body .top .bar #save-open svg{color:#facaa7}
+body .top .bar button.brand-logo img{filter:drop-shadow(0 2px 3px #020109)}
+body .top #nav.tabs .nav-btn .tab-icon,body .top #nav.tabs .nav-btn[data-go=spin] .tab-icon{width:26px;height:26px;image-rendering:auto}
+body .top #nav.tabs .nav-btn:is(:hover,[aria-current]) .tab-icon{filter:brightness(0) saturate(100%) invert(90%) sepia(32%) saturate(701%) hue-rotate(319deg) drop-shadow(0 0 5px #ffe7a55c)}
+#main-content .view .relic{filter:drop-shadow(0 3px 1px #081135);width:48px;image-rendering:auto}
+#main-content .view .relic.crest{width:52px;margin:0 auto 8px}
+#main-content #view-challenge .ch-start-option .relic{width:48px}
+#main-content #view-games .library-blank .relic{width:54px}
+#main-content .view :is(.pool-empty-state,.home-recent-empty,.spin-pool-empty) .relic{width:36px}
+#main-content #view-spin #page-title,#main-content section.view header.view-head h1{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;text-shadow:0 2px #354888,0 4px #122249,0 0 14px black!important}
+#main-content section.view .view-head .hero-sub,#main-content #hero-sub{color:#fff4ec!important;text-shadow:0 2px 3px #0c0412,0 0 10px black!important}
+#main-content .view-head h1:after,#main-content .view-head h1:before,#page-title:after,#page-title:before{filter:sepia(.14) drop-shadow(0 2px 2px black)}
+#main-content .view :is(.panel,.account-panel,.scorecard,.ch-start,.home-recent-strip,#pool-side-panel,.spin-pool-builder,.spin-pool-card,.ra-game,.ch-active):not(.challenge-panel){
+ background:linear-gradient(145deg,#1c305bee,#0b1431f5 74%)!important;
+ border:1px solid #98afd6!important;border-radius:10px!important;box-shadow:inset 0 0 0 3px #0a1735,inset 0 0 0 4px #5479b297,0 5px 22px #09061599!important
+}
+#main-content #view-spin #library #platforms .platform-option{border-radius:7px!important}
+#main-content #view-spin #library #platforms .platform-option.is-selected{background:linear-gradient(160deg,#394e8c,#202d58 78%)!important;border-color:#91b6ff!important}
+#main-content #view-spin #spin{background:linear-gradient(#6188e7,#385ac2 50%,#253581)!important;border-color:#e5b989!important;color:#fff1d4!important;text-shadow:0 2px #17214a!important}
+#main-content #view-spin #draw .vortex-wrap.wheel-wrap{box-shadow:0 0 0 4px #142450,0 0 29px 11px #739cfe82,0 12px 32px 8px #05030a9c!important}
+@media(max-width:820px),(max-height:780px){.citadel{top:64px}}
+@media(max-width:820px){
+ .citadel{background-size:100% 100%,auto 100%;background-position:top left}
+ body .top #nav.tabs .nav-btn .tab-icon,body .top #nav.tabs .nav-btn[data-go=spin] .tab-icon{width:24px;height:24px}
+}
+@media(max-width:540px){
+ .citadel{background-size:100% 100%,auto 500px;background-position:0 0,0 0;background-image:linear-gradient(#071342b5,transparent 16%,#0b143553 38%,#090f24 495px),url(aether.webp)}
+ #main-content .view .relic.crest{width:38px}
+ #main-content #view-spin #page-title{font-size:5.8vw!important}
 }
