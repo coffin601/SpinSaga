@@ -32,7 +32,7 @@ body .top .bar .brand-logo{
  color:var(--ink)!important;font-weight:600!important;gap:clamp(9px,1.4vw,22px);text-align:center
 }
 #main-content .view-head h1:before,#main-content .view-head h1:after{
- display:block;content:"";width:min(18%,216px);height:48px;background:url(filigree.svg) center/contain no-repeat;opacity:var(--ornament)
+ display:block;content:"";width:min(18%,216px);height:48px;background:url(filigree.svg?v=steel1) center/contain no-repeat;opacity:var(--ornament)
 }
 #main-content .view-head h1:after{transform:scaleX(-1)}
 #main-content section.view .view-head .hero-sub,#main-content #hero-sub{

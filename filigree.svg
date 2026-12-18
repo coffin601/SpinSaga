@@ -1,7 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 48">
-<defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#797689"/><stop offset=".48" stop-color="#efedf6"/><stop offset="1" stop-color="#646073"/></linearGradient></defs>
-<g fill="url(#s)">
-<path d="M0 24Q91 21 139 24Q91 27 0 24M229 24l-10-4 4 4-4 4zM239 24l-4-3-4 3 4 3z"/>
-<path id="leaf" d="M48 24C97 24 112 13 140 16C155 17 156 24 175 24C150 26 149 17 129 18C99 19 88 26 48 24M119 16C156 9 175 25 193 21C178 22 171 12 176 8C181 4 185 10 181 12C182 7 175 10 180 15C190 25 204 14 208 10C207 18 196 23 184 23C161 23 153 10 119 16M139 13Q158 13 166 18Q155 9 156 4Q161 7 168 6Q166 12 174 20Q160 13 139 13M190 21Q203 18 215 13Q212 21 201 22L219 24H169Z"/>
-<use href="#leaf" transform="translate(0 48) scale(1 -1)"/>
-</g></svg>
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2=".19" y2="1">
+      <stop stop-color="#79748e"/>
+      <stop offset=".23" stop-color="#fff"/>
+      <stop offset=".39" stop-color="#c6c5d9"/>
+      <stop offset=".54" stop-color="#625f78"/>
+      <stop offset=".66" stop-color="#353047"/>
+      <stop offset=".84" stop-color="#aba7c3"/>
+      <stop offset="1" stop-color="#fafaff"/>
+    </linearGradient>
+    <linearGradient id="ridge">
+      <stop stop-color="#716e87"/>
+      <stop offset=".38" stop-color="#fff"/>
+      <stop offset=".56" stop-color="#9390ad"/>
+      <stop offset=".71" stop-color="#fff"/>
+      <stop offset=".88" stop-color="#b4accd"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <g id="scroll">
+      <path fill="url(#steel)" stroke="#1d172c" stroke-width="1.1" d="M51 24C91 22 108 12 139 12C161 12 172 23 187 23C162 26 157 17 136 17C111 17 93 25 51 24Z"/>
+      <path fill="url(#ridge)" d="M64 23C97 20 114 11 140 12C156 12 165 20 176 21C157 18 158 14 137 14C114 14 96 22 64 23"/>
+      <path fill="url(#steel)" stroke="#201a30" d="M114 11C137 5 155 7 170 15Q158 9 157 2L171 5C166 13 184 20 196 21C181 17 180 6 190 5C200 4 203 15 194 15C200 10 192 7 191 12C190 18 204 21 218 8Q215 18 204 21L223 24H186C161 21 155 5 114 11Z"/>
+      <path fill="url(#ridge)" d="M119 10Q150 2 174 18C153 8 139 8 119 10M158 3L170 5L165 8Q169 16 181 19Q167 16 158 3M186 11C186 4 198 3 199 11C196 6 190 5 186 11M198 20Q210 17 217 10Q212 19 198 20"/>
+      <path fill="#565069" d="M165 8L170 5Q166 12 179 18Q167 15 165 8M195 21L214 15Q210 22 195 21"/>
+    </g>
+  </defs>
+  <use href="#scroll"/>
+  <use href="#scroll" transform="translate(0 48) scale(1 -1)"/>
+  <path fill="url(#steel)" stroke="#2b243c" stroke-width=".65" d="M1 24L92 21.7L117 24L92 26.3ZM125 24L175 21L205 24L175 27ZM212 24L220 16L228 24L220 32ZM232 24L236 20L240 24L236 28Z"/>
+  <path fill="url(#ridge)" d="M1 24L92 21.7L117 24ZM125 24L175 21L205 24ZM212 24L220 16L228 24L220 20ZM232 24L236 20L240 24Z"/>
+  <path fill="#663e99" stroke="#261c41" d="M215 24L220 19L225 24L220 29Z"/>
+  <path fill="#e1ccff" d="M215 24L220 19L220 24Z"/>
+  <path fill="#bc8ffa" d="M220 24L225 24L220 29Z"/>
+</svg>

@@ -1,6 +1,6 @@
 /* Spin Saga V1.2.0 Preview desktop home refinement service worker. */
-const CACHE = "spin-saga-private2-nocabinet-spin-saga-v1.2.0-desktop-redesign-r17";
-const FILES = ["pins.js","pins.css","demo.js","citadel.css", "relics.png", "citadel.png", "astrolabe.svg", "court.css", "badge-shield.svg", "cinzel.ttf", "filigree.svg", "saga.css", "cloud-config.js","supabase.js","cloud.js","cloud.css", "brand-logo.webp",
+const CACHE = "spin-saga-private10-nocabinet-spin-saga-v1.2.0-desktop-redesign-r17";
+const FILES = ["spin-saga-logo.webp","navigation.svg","pins.js","pins.css","demo.js","citadel.css", "relics.png", "citadel.png", "astrolabe.svg", "court.css", "badge-shield.svg", "cinzel.ttf", "filigree.svg", "saga.css", "cloud-config.js","supabase.js","cloud.js","cloud.css", "brand-logo.webp",
   "./",
   "manifest.webmanifest",
   "wheel-center-logo.png",
@@ -14,7 +14,7 @@ const FILES = ["pins.js","pins.css","demo.js","citadel.css", "relics.png", "cita
 self.addEventListener("install", (event) => {
   // Fetch a fresh app shell for each versioned install, bypassing stale HTTP cache entries.
   event.waitUntil(caches.open(CACHE).then((cache) => Promise.all(FILES.map((file) => {
-    const asset = ["court.css","citadel.css","cloud.css"].includes(file) ? file+"?v=plain2" : file;
+    const asset = file==="spin-saga-logo.webp" ? file+"?v=balance1" : ["filigree.svg","saga.css","court.css"].includes(file) ? file+"?v=steel1" : file==="citadel.css" ? file+"?v=signature1" : file==="navigation.svg" ? file+"?v=crest3" : file==="astrolabe.svg" ? file+"?v=rim1" : file==="cloud.css" ? file+"?v=plain2" : file;
     const target = new URL(asset, self.registration.scope).href;
     return fetch(new Request(target, { cache: "reload" })).then((response) => {
       if (!response.ok) throw new Error("Precache failed: " + file);

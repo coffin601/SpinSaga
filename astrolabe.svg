@@ -1,18 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-250 -250 500 500">
-<defs>
-<linearGradient id="silver" x1=".2" y1="0" x2=".76" y2="1">
-<stop stop-color="#817896"/><stop offset=".12" stop-color="#eee8ff"/><stop offset=".25" stop-color="#655e7e"/><stop offset=".48" stop-color="#f7f2ff"/><stop offset=".6" stop-color="#6f687e"/><stop offset=".8" stop-color="#d5cce9"/><stop offset="1" stop-color="#766887"/>
-</linearGradient>
-<linearGradient id="stone" x2=".4" y2="1"><stop stop-color="#fff"/><stop offset=".36" stop-color="#dcbbff"/><stop offset=".54" stop-color="#9854f3"/><stop offset="1" stop-color="#3b1b64"/></linearGradient>
-<g id="vine">
-<path stroke="#a39cba" fill="none" stroke-width="1" d="M0-230Q6-223 18-226Q27-228 32-228Q37-228 35-224Q33-222 31-225M11-230Q17-225 25-230"/>
-<path fill="#d9d2ed" d="M7-229Q16-237 21-230L14-231ZM20-224Q27-229 32-221Q26-224 20-224M34-230l4 2-3 2z"/>
-</g>
-<g id="stud"><use href="#vine"/><use href="#vine" transform="scale(-1 1)"/>
-<path d="M0-241L10-229 0-219-10-229Z" fill="#282038" stroke="#aca1bd"/>
-<path d="M0-238L6-229 0-222-6-229Z" fill="url(#stone)" stroke="#ece3ff" stroke-width=".65"/>
-<path d="M-2-231L0-236 2-231 0-227Z" fill="#fff" opacity=".8"/></g>
-</defs>
-<circle r="229" stroke="#100d1c" stroke-width="22" fill="none"/>
-<g stroke="url(#silver)" fill="none"><circle r="237" stroke-width="3"/><circle r="234.5" stroke-width=".7"/><circle r="221" stroke-width="2.5"/><circle r="218" stroke-width=".8"/><circle r="224" stroke-width=".8" stroke-dasharray="1 3"/></g>
-<use href="#stud" transform="rotate(0)"/><use href="#stud" transform="rotate(20)"/><use href="#stud" transform="rotate(40)"/><use href="#stud" transform="rotate(60)"/><use href="#stud" transform="rotate(80)"/><use href="#stud" transform="rotate(100)"/><use href="#stud" transform="rotate(120)"/><use href="#stud" transform="rotate(140)"/><use href="#stud" transform="rotate(160)"/><use href="#stud" transform="rotate(180)"/><use href="#stud" transform="rotate(200)"/><use href="#stud" transform="rotate(220)"/><use href="#stud" transform="rotate(240)"/><use href="#stud" transform="rotate(260)"/><use href="#stud" transform="rotate(280)"/><use href="#stud" transform="rotate(300)"/><use href="#stud" transform="rotate(320)"/><use href="#stud" transform="rotate(340)"/></svg>
+  <defs>
+    <linearGradient id="silver" x1=".1" y1="0" x2=".84" y2="1">
+      <stop stop-color="#777087"/><stop offset=".14" stop-color="#fffaff"/>
+      <stop offset=".28" stop-color="#938ba6"/><stop offset=".45" stop-color="#e2def3"/>
+      <stop offset=".56" stop-color="#716983"/><stop offset=".79" stop-color="#faf7ff"/>
+      <stop offset="1" stop-color="#888199"/>
+    </linearGradient>
+    <linearGradient id="bevel" x2=".27" y2="1">
+      <stop stop-color="#fff"/><stop offset=".32" stop-color="#bcb4d0"/>
+      <stop offset=".48" stop-color="#716881"/><stop offset=".64" stop-color="#fff"/>
+      <stop offset="1" stop-color="#9691ae"/>
+    </linearGradient>
+    <linearGradient id="amethyst" x2=".65" y2="1">
+      <stop stop-color="#efcfff"/><stop offset=".35" stop-color="#b26aff"/>
+      <stop offset=".72" stop-color="#5d18bb"/><stop offset="1" stop-color="#c78fff"/>
+    </linearGradient>
+    <g id="coffin" transform="translate(0 -229)">
+      <path d="M-5-13H5L9 5L5 13H-5L-9 5Z" fill="url(#bevel)" stroke="#0b0814" stroke-width="1.6"/>
+      <path d="M-3.7-10.8H3.7L6.7 4.8L3.7 10.8H-3.7L-6.7 4.8Z" fill="url(#amethyst)" stroke="#352447" stroke-width="1.2"/>
+      <path d="M-3.4-10.2H3.4L1.9-7H-1.9ZM-6 4.5L-3.4-10.2L-1.9-7L-3.5 3.8Z" fill="#ecd5ff"/>
+      <path d="M3.4-10.2L6 4.5L3.5 3.8L1.9-7ZM-6 4.5L-3.4 10L-2 7L-3.5 3.8Z" fill="#541188"/>
+      <path d="M6 4.5L3.4 10L2 7L3.5 3.8Z" fill="#eac6ff"/>
+      <path d="M-2 7H2L3.4 10H-3.4Z" fill="#a258ff"/>
+    </g>
+    <g id="inlay" transform="rotate(11.25)">
+      <path id="blade" d="M-34-226.5Q-20-228-7-229L-16-230.8Q-25-230-34-226.5Z" fill="url(#bevel)"/>
+      <use href="#blade" transform="scale(-1 1)"/>
+      <path d="M0-235L1.8-230.8L6-229L1.8-227.2L0-223L-1.8-227.2L-6-229L-1.8-230.8Z" fill="url(#bevel)"/>
+    </g>
+    <g id="pair">
+      <use href="#coffin"/><use href="#inlay"/>
+      <use href="#coffin" transform="rotate(22.5)"/><use href="#inlay" transform="rotate(22.5)"/>
+    </g>
+    <g id="quarter"><use href="#pair"/><use href="#pair" transform="rotate(45)"/></g>
+  </defs>
+  <g fill="none">
+    <circle r="229" stroke="#100d1d" stroke-width="23"/>
+    <circle r="237.5" stroke="url(#silver)" stroke-width="3.5"/>
+    <circle r="234.5" stroke="#8c849f" stroke-width=".85"/>
+    <circle r="223" stroke="#8c849f" stroke-width=".85"/>
+    <circle r="220" stroke="url(#silver)" stroke-width="3"/>
+  </g>
+  <use href="#quarter"/><use href="#quarter" transform="rotate(90)"/>
+  <use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/>
+</svg>

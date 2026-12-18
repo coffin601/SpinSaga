@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 296 76" role="img" aria-label="Spin Saga"><defs>
+    <linearGradient id="silver" x1="0" y1="4" x2="0" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b9add5"/><stop offset=".19" stop-color="#fff"/>
+      <stop offset=".43" stop-color="#f6f4ff"/><stop offset=".56" stop-color="#d3ccea"/>
+      <stop offset=".6" stop-color="#c3bada"/><stop offset=".79" stop-color="#ece9ff"/>
+      <stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#a49aba"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2=".25" y2="1">
+      <stop stop-color="#fff"/><stop offset=".38" stop-color="#f4efff"/><stop offset=".58" stop-color="#8e83ad"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#9283b8"/>
+    </linearGradient>
+    <linearGradient id="sweep">
+      <stop stop-color="#6823d9"/><stop offset=".15" stop-color="#be7bff"/><stop offset=".36" stop-color="#8e45e0"/><stop offset=".7" stop-color="#c7b2f2"/><stop offset="1" stop-color="#fffcff"/>
+    </linearGradient>
+    <linearGradient id="right"><stop stop-color="#fbf6ff"/><stop offset=".37" stop-color="#b998ed"/><stop offset="1" stop-color="#8131da"/></linearGradient>
+    <linearGradient id="stone" x2=".25" y2="1"><stop stop-color="#f9edff"/><stop offset=".36" stop-color="#d7adff"/><stop offset=".62" stop-color="#9247ef"/><stop offset="1" stop-color="#59249d"/></linearGradient>
+    <path id="star" d="M-17 0L-4.25-2.83L0-8.5L4.25-2.83L17 0L4.25 2.83L0 8.5L-4.25 2.83Z"/>
+    <path id="initial" d="M33 3L32 20H31C29 12 25 9 18 9C12 9 9 12 9 16C9 20 14 22 21 25C31 29 36 33 36 41C36 51 28 56 18 56C13 56 8 54 6 53L2 57L3 38H4C6 48 12 52 19 52C25 52 29 49 29 44C29 39 24 37 16 34C7 30 2 26 2 19C2 11 9 5 19 5C24 5 28 7 30 7Z"/>
+    <path id="a" fill-rule="evenodd" d="M0 49V48Q4 47 6 42L19 13H20L33 42Q35 47 39 48V49H22V48Q27 47 25 43L23 38H11L9 43Q7 47 12 48V49ZM12.5 34.5H21.5L17 23.5Z"/>
+    <g id="type">
+      <use xlink:href="#initial"/>
+      <path fill-rule="evenodd" d="M39 15H55C64 15 69 19 69 25C69 32 63 36 55 36H51V43Q51 47 56 48V49H39V48Q43.5 47 43.5 43V21Q43.5 17 39 16ZM51 18.5V32.5H54Q61.5 32.5 61.5 25Q61.5 18.5 54 18.5Z"/>
+      <path d="M71 15H88V16Q83.25 17 83.25 21V43Q83.25 47 88 48V49H71V48Q75.75 47 75.75 43V21Q75.75 17 71 16Z"/>
+      <path d="M91 15H102L124 37V21Q124 17 119 16V15H133V16Q128 17 128 21V51H127L100 24V43Q100 47 105 48V49H91V48Q96 47 96 43V21Q96 18 91 16Z"/>
+      <use xlink:href="#initial" x="144"/>
+      <use xlink:href="#a" x="181"/>
+      <path d="M250 14L249 25H248Q245 17.5 237 17.5C229 17.5 225 24 225 32C225 40 230 46.5 238 46.5Q242 46.5 244 45V37Q244 33 239 32V31H255V32Q251 33 251 37V47Q245 50 237 50C225 50 217 43 217 32C217 21 226 14 237 14Q243 14 247 16Z"/>
+      <use xlink:href="#a" x="256"/>
+    </g>
+  </defs><use xlink:href="#type" fill="#30223e" transform="translate(0 1.6)" stroke="#100a1e" stroke-width="2.2" stroke-linejoin="round"/>
+  <use xlink:href="#type" fill="#74609b" transform="translate(0 1.2)" stroke="#473269" stroke-width=".8" stroke-linejoin="round"/>
+  <use xlink:href="#type" fill="url(#silver)" stroke="url(#edge)" stroke-width=".65" stroke-linejoin="round"/><path fill="url(#sweep)" d="M4 64L107 62.5L116 64L107 65.5Z"/><g transform="translate(137.5 64)">
+    <use xlink:href="#star" stroke="#221538" stroke-width="2.8" stroke-linejoin="round"/>
+    <use xlink:href="#star" fill="url(#edge)" stroke="url(#edge)" stroke-width="1.1" stroke-linejoin="round"/>
+    <g transform="scale(.84)">
+      <use xlink:href="#star" fill="#58268e" stroke="#55406d" stroke-width=".8"/>
+      <path fill="#b377ff" d="M-17 0L-4.25-2.83L0 0ZM0 0L4.25 2.83L17 0Z"/>
+      <path fill="#f0daff" d="M-4.25-2.83L0-8.5V0Z"/>
+      <path fill="#b77aff" d="M0-8.5L4.25-2.83L0 0Z"/>
+      <path fill="#8f40ef" d="M0 0L4.25-2.83L17 0Z"/>
+      <path fill="#702dcc" d="M-17 0H0L-4.25 2.83ZM0 0L4.25 2.83L0 8.5Z"/>
+      <path fill="#c883ff" d="M-4.25 2.83L0 0V8.5Z"/>
+      <path fill="url(#stone)" d="M-6 0L0-4.6L6 0L0 4.6Z"/>
+      <path fill="#fff" d="M-6 0L0-4.6L-2-.9Z"/>
+    </g>
+  </g><path fill="url(#right)" d="M159 64L168 62.5L292 64L168 65.5Z"/></svg>
