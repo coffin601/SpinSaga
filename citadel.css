@@ -299,7 +299,7 @@ body .top .bar .brand-logo span i{font:inherit;font-size:1.25em;letter-spacing:-
 body .top #nav.tabs .nav-btn{gap:5px!important;font-weight:650!important;letter-spacing:.025em!important;color:#dcd6eb!important}
 body .top #nav.tabs .nav-btn .tab-icon,body .top #nav.tabs .nav-btn[data-go=spin] .tab-icon{
  width:28px;height:28px;position:relative;border:none;border-radius:0;
- background:url(sky-nav.svg?v=2) var(--mark)/500% 100% no-repeat;
+ background:url(sky-nav.svg?v=3) var(--mark)/500% 100% no-repeat;
  filter:drop-shadow(0 2px 2px #05020d)
 }
 #nav [data-go=spin]{--mark:0% 0}

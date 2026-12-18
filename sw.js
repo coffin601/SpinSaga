@@ -1,5 +1,5 @@
 /* Spin Saga V1.2.0 Preview desktop home refinement service worker. */
-const CACHE = "spin-saga-private16-nocabinet-spin-saga-v1.2.0-desktop-redesign-r17";
+const CACHE = "spin-saga-private17-nocabinet-spin-saga-v1.2.0-desktop-redesign-r17";
 const FILES = ["vesper-logo.webp","heraldry.svg","sky-nav.svg","pins.js","pins.css","demo.js","citadel.css", "aether.webp", "astrolabe.svg", "court.css", "badge-shield.svg", "cinzel.ttf", "filigree.svg", "saga.css", "cloud-config.js","supabase.js","cloud.js","cloud.css", "brand-logo.webp",
   "./",
   "manifest.webmanifest",
@@ -14,7 +14,7 @@ const FILES = ["vesper-logo.webp","heraldry.svg","sky-nav.svg","pins.js","pins.c
 self.addEventListener("install", (event) => {
   // Fetch a fresh app shell for each versioned install, bypassing stale HTTP cache entries.
   event.waitUntil(caches.open(CACHE).then((cache) => Promise.all(FILES.map((file) => {
-    const asset = ["filigree.svg","saga.css","court.css"].includes(file) ? file+"?v=steel1" : file==="sky-nav.svg" ? file+"?v=2" : file==="citadel.css" ? file+"?v=sky-nav2" : file==="astrolabe.svg" ? file+"?v=rim1" : file==="cloud.css" ? file+"?v=plain2" : file;
+    const asset = ["filigree.svg","saga.css","court.css"].includes(file) ? file+"?v=steel1" : file==="sky-nav.svg" ? file+"?v=3" : file==="citadel.css" ? file+"?v=sky-nav3" : file==="astrolabe.svg" ? file+"?v=rim1" : file==="cloud.css" ? file+"?v=plain2" : file;
     const target = new URL(asset, self.registration.scope).href;
     return fetch(new Request(target, { cache: "reload" })).then((response) => {
       if (!response.ok) throw new Error("Precache failed: " + file);

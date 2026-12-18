@@ -17,10 +17,11 @@
    <use href="#star" x="8" y="7" fill="#ffda8c"/>
    <use href="#star" transform="translate(25 21) scale(.7)" fill="#ffda8c"/>
   </g>
-  <!-- Crown -->
+  <!-- Star medal -->
   <g transform="translate(64)">
-   <path fill-rule="evenodd" d="M1 7l8.5 6L16 3l6.5 10L31 7l-4 15H5Zm15 5-3 4 3 4 3-4Z"/>
-   <path d="M5.5 24h21l-.5 3H6Z" fill="#ffdf9e"/>
+   <path d="M7 19Q10 22.5 15 23L11 31 8 26 2 27ZM25 19Q22 22.5 17 23L21 31 24 26 30 27Z"/>
+   <circle cx="16" cy="11" r="8.7" fill="none" stroke="url(#pearl)" stroke-width="3.2"/>
+   <path fill="#ffda8c" d="m16 4.7 1.9 4.1 4.5.5-3.3 3.1.9 4.5-4-2.3-4 2.3.9-4.5-3.3-3.1 4.5-.5Z"/>
   </g>
   <!-- Grimoire -->
   <g transform="translate(96)">
