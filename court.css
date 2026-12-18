@@ -51,9 +51,7 @@ body .top .bar .brand-logo{
 }
 #main-content .view :is(.panel,.account-panel,.scorecard,.ch-start,.home-recent-strip,#pool-side-panel):not(.challenge-panel):not(.library-panel):after,
 #view-spin #spin-grid #library:after{
- content:"";display:block!important;position:absolute!important;inset:1px!important;pointer-events:none!important;
- background: url(silver-frame.svg) top left/84px 84px no-repeat!important;
- opacity:calc(var(--ornament)*.87)!important;z-index:1;transform:none!important;width:auto!important;height:auto!important;
+ content:none!important;display:none!important;
 }
 #main-content section.view #library{margin:0!important;padding:23px!important;outline:none}
 #main-content section.view #pool-side-panel{margin-top:32px!important}

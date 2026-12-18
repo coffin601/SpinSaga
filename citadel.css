@@ -247,16 +247,6 @@ body .top #nav.tabs .nav-btn:is([aria-current],:hover) .tab-icon{filter:brightne
 @media(max-width:820px){
  body .top #nav.tabs{grid-template-columns:.66fr 1.29fr 1.57fr 1.17fr .87fr .63fr}
 }
-/* Mirrored inlaid silver corners */
-#main-content .view :is(.panel,.account-panel,.scorecard,.ch-start,.home-recent-strip,#pool-side-panel):not(.challenge-panel):not(.library-panel):after,
-#main-content #view-spin #spin-grid #library:after{
- inset:2px!important;background:url(silver-frame.svg) left top/66px 66px no-repeat,url(silver-right.svg) right top/66px 66px no-repeat!important;
- opacity:var(--ornament)!important;pointer-events:none!important
-}
-@media(max-width:820px){
- #main-content .view :is(.panel,.account-panel,.scorecard,.ch-start,.home-recent-strip,#pool-side-panel):not(.challenge-panel):not(.library-panel):after,
- #main-content #view-spin #spin-grid #library:after{background-size:45px 45px!important}
-}
 .demo-entry a,.demo-strip a{text-decoration:none}
 .demo-strip,.demo-buttons{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 .demo-buttons{justify-content:start}
