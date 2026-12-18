@@ -34,15 +34,15 @@ function installDemoControls() {
   const entry=document.createElement("section");
   entry.className="panel demo-entry";
   entry.innerHTML=sagaDemo
-    ? '<h2>Demo mode</h2><p>Test challenges, packs, and saves in this tab. Achievements and cloud saves are simulated. Your regular save stays separate.</p><div class="demo-buttons"><button class="btn-soft" id="reset-demo">Reset demo</button><a class="btn-soft">Exit demo</a></div>'
-    : '<h2>Try demo mode</h2><p>Test challenges, unlock achievements, and open packs with sample progress. No account or linked services needed.</p><a class="btn-soft">Enter demo</a>';
+    ? '<h2>Demo mode</h2><p>Test challenges and saves in this tab. Achievements and cloud saves are simulated. Your regular save stays separate.</p><div class="demo-buttons"><button class="btn-soft" id="reset-demo">Reset demo</button><a class="btn-soft">Exit demo</a></div>'
+    : '<h2>Try demo mode</h2><p>Test challenges and unlock achievements with sample progress. No account or linked services needed.</p><a class="btn-soft">Enter demo</a>';
   entry.querySelector("a").href=dest.href;
   document.querySelector("#view-more .view-head").after(entry);
   if (!sagaDemo) return;
   document.title="Spin Saga · Demo";
   const bar=document.createElement("div");
   bar.className="demo-strip";
-  bar.innerHTML='<strong>Demo mode</strong><span>Local test data</span><button type="button" data-go="achievements">Packs</button><a>Exit demo</a>';
+  bar.innerHTML='<strong>Demo mode</strong><span>Local test data</span><a>Exit demo</a>';
   bar.querySelector("a").href=dest.href;
   document.querySelector(".top").after(bar);
   document.querySelector("#reset-demo").onclick=()=>{

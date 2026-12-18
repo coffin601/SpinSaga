@@ -1,5 +1,5 @@
 /* Spin Saga V1.2.0 Preview desktop home refinement service worker. */
-const CACHE = "spin-saga-private2-spin-saga-v1.2.0-desktop-redesign-r17";
+const CACHE = "spin-saga-private2-nocabinet-spin-saga-v1.2.0-desktop-redesign-r17";
 const FILES = ["pins.js","pins.css","demo.js","citadel.css", "relics.png", "citadel.png", "astrolabe.svg", "court.css", "badge-shield.svg", "cinzel.ttf", "filigree.svg", "saga.css", "cloud-config.js","supabase.js","cloud.js","cloud.css", "brand-logo.webp",
   "./",
   "manifest.webmanifest",

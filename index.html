@@ -5538,9 +5538,7 @@ body::before, body::after { content:none !important; display:none !important; }
       }
       if (!sagaDemo) h += '<div class="panel ra-connection-panel"><details class="backup ch-details ra-settings"><summary>Connection &amp; account <span class="ra-settings-meta">' + esc(RA.u) + '</span></summary>' + raSettings(false, "").replace(/^<details[^>]*><summary>RetroAchievements[^<]*<\/summary>/, '').replace(/<\/details>$/, '') + '</details></div>';
     }
-    /* The Badge Cabinet remains available even before a RetroAchievements account is connected. */
     if(sagaDemo) h=h.replace("linked achievement sets","simulated achievement sets").replace("Only linked achievement sets are included in the combined progress. Unsupported games and games without an official set remain visible in your challenge history.","Use Unlock next or Unlock all on an active challenge to simulate progress.").replace("RETROACHIEVEMENTS ACCOUNT","SAMPLE ACHIEVEMENTS").replace("Connection verified","Simulated progress").replace(">CONNECTED<",">DEMO<");
-    h = renderPackCabinet() + h;
     if (window.SpinSagaDrawerState) window.SpinSagaDrawerState.save(el);
     el.innerHTML = h;
     if (window.SpinSagaDrawerState) window.SpinSagaDrawerState.restore(el);
@@ -5887,7 +5885,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (m.selected) out.push(m.selected + " consoles selected");
     if (m.ra) out.push(m.ra + " achievement settings");
     if (d.sgdbBridge !== null) out.push(d.sgdbBridge ? "artwork bridge saved" : "artwork bridge disconnected");
-    out.push(d.packData.badges.length+" pins",d.packData.packs.length+" packs");return out.join(" · ");
+    return out.join(" · ");
   }
 
   // ---- local restore points
@@ -6386,7 +6384,7 @@ body::before, body::after { content:none !important; display:none !important; }
     }
     if (act === "ch-done") { doneArm = true; clearTimeout(doneT); doneT = setTimeout(function () { doneArm = false; renderChallenge(); }, 10000); renderChallenge(); return; }
     if (act === "ch-done-no") { clearTimeout(doneT); doneArm = false; renderChallenge(); return; }
-    if (act === "ch-done-yes") { clearTimeout(doneT); doneArm = false; chOpenLog = true; chF.s = "all"; chF.p = ""; chF.sort = "new"; endChallenge("done"); toast("Challenge complete! You earned a Badge Pack. Open it in Achievements."); return; }
+    if (act === "ch-done-yes") { clearTimeout(doneT); doneArm = false; chOpenLog = true; chF.s = "all"; chF.p = ""; chF.sort = "new"; endChallenge("done"); toast("Challenge complete!"); return; }
     if (act === "ch-quit") { if (confirm("Mark this challenge as given up?")) endChallenge("gave-up"); return; }
     if (act === "snap-restore" || act === "backup-snap-restore") {
       var sn = snapsGet()[Number(el.getAttribute("data-i"))];
