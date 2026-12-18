@@ -299,14 +299,14 @@ body .top .bar .brand-logo span i{font:inherit;font-size:1.25em;letter-spacing:-
 body .top #nav.tabs .nav-btn{gap:5px!important;font-weight:650!important;letter-spacing:.025em!important;color:#dcd6eb!important}
 body .top #nav.tabs .nav-btn .tab-icon,body .top #nav.tabs .nav-btn[data-go=spin] .tab-icon{
  width:28px;height:28px;position:relative;border:none;border-radius:0;
- background:url(heraldry.svg) var(--mark)/400% 300% no-repeat;
+ background:url(sky-nav.svg?v=2) var(--mark)/500% 100% no-repeat;
  filter:drop-shadow(0 2px 2px #05020d)
 }
-#nav [data-go=spin]{--mark:100% 0}
-#nav [data-go=challenge]{--mark:0 0}
-#nav [data-go=achievements]{--mark:33.33333% 0}
-#nav [data-go=games]{--mark:0 50%}
-#nav [data-go=more]{--mark:33.33333% 50%}
+#nav [data-go=spin]{--mark:0% 0}
+#nav [data-go=challenge]{--mark:25% 0}
+#nav [data-go=achievements]{--mark:50% 0}
+#nav [data-go=games]{--mark:75% 0}
+#nav [data-go=more]{--mark:100% 0}
 body .top #nav.tabs .nav-btn:is(:hover,[aria-current]) .tab-icon{filter:brightness(1.2) drop-shadow(0 0 6px #b47aff8c)}
 body .top #nav.tabs .nav-btn[aria-current]:after{
  width:9px!important;height:9px!important;border:1px solid #ebe6ff!important;
@@ -378,8 +378,8 @@ body .top #nav.tabs .nav-btn[aria-current]:after{background:linear-gradient(125d
 body .top .bar #save-open{background:linear-gradient(#2c4277,#172446) padding-box,linear-gradient(130deg,#fae3bb,#8797b8,#d8ae97) border-box;border-radius:3px;color:#ffe8ca}
 body .top .bar #save-open svg{color:#facaa7}
 body .top .bar button.brand-logo img{filter:drop-shadow(0 2px 3px #020109)}
-body .top #nav.tabs .nav-btn .tab-icon,body .top #nav.tabs .nav-btn[data-go=spin] .tab-icon{width:26px;height:26px;image-rendering:auto}
-body .top #nav.tabs .nav-btn:is(:hover,[aria-current]) .tab-icon{filter:brightness(0) saturate(100%) invert(90%) sepia(32%) saturate(701%) hue-rotate(319deg) drop-shadow(0 0 5px #ffe7a55c)}
+body .top #nav.tabs .nav-btn .tab-icon,body .top #nav.tabs .nav-btn[data-go=spin] .tab-icon{width:28px;height:28px;image-rendering:auto;filter:drop-shadow(0 2px 2px #081638)}
+body .top #nav.tabs .nav-btn:is(:hover,[aria-current]) .tab-icon{filter:brightness(0) saturate(100%) invert(90%) sepia(32%) saturate(701%) hue-rotate(319deg) drop-shadow(0 0 6px #ffce7270)}
 #main-content .view .relic{filter:drop-shadow(0 3px 1px #081135);width:48px;image-rendering:auto}
 #main-content .view .relic.crest{width:52px;margin:0 auto 8px}
 #main-content #view-challenge .ch-start-option .relic{width:48px}

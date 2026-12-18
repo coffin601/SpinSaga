@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 32">
+ <defs>
+  <linearGradient id="pearl" x2="0" y2="1">
+   <stop stop-color="#fff"/><stop offset=".57" stop-color="#eef5ff"/><stop offset="1" stop-color="#abbff2"/>
+  </linearGradient>
+  <path id="star" d="M0-5Q.8-.9 4.5 0Q.8.9 0 5Q-.8.9-4.5 0Q-.8-.9 0-5Z"/>
+ </defs>
+ <g fill="url(#pearl)">
+  <!-- Sky keep -->
+  <path d="M4 26V16H2l5-8 4 8H9v8l2-1V12H9l7-10 7 10h-2v11l2 1v-8h-2l4-8 5 8h-2v10l-9 2v-6a3 3 0 0 0-6 0v6Z"/>
+  <use href="#star" x="16" y="13" fill="#41538d"/>
+  <!-- Quest blade -->
+  <g transform="translate(32)">
+   <path d="m11 17 12-13 7-2-2 7-13 12Z"/>
+   <path fill="#859de0" d="m13 19 15-15-3 5-10 11Z"/>
+   <path d="m3 13 6 1 9 9 1 6-5-4-.5-2.5L11 20l-5 6 .3 2-3 2L1 27l2-2.7 2 .2L10 19l-2.5-2.5L6 17Z"/>
+   <use href="#star" x="8" y="7" fill="#ffda8c"/>
+   <use href="#star" transform="translate(25 21) scale(.7)" fill="#ffda8c"/>
+  </g>
+  <!-- Crown -->
+  <g transform="translate(64)">
+   <path fill-rule="evenodd" d="M1 7l8.5 6L16 3l6.5 10L31 7l-4 15H5Zm15 5-3 4 3 4 3-4Z"/>
+   <path d="M5.5 24h21l-.5 3H6Z" fill="#ffdf9e"/>
+  </g>
+  <!-- Grimoire -->
+  <g transform="translate(96)">
+   <path d="M4 5q7 0 11 4v15q-4-4-11-4Zm24 0q-7 0-11 4v15q4-4 11-4Z"/>
+   <path d="M1 9h1.5v13Q11 22 16 27q5-5 13.5-5V9H31v16q-9-1-15 4-6-5-15-4Z"/>
+   <path fill="#45598d" d="m20 7 5-2v12l-2.5-2-2.5 3Z"/>
+   <path fill="#ffda8c" d="m21 5 3-1v10l-1.5-1.5L21 14Z"/>
+  </g>
+  <!-- More -->
+  <g transform="translate(128 16)">
+   <circle cx="5" r="3.15"/><circle cx="16" r="3.15"/><circle cx="27" r="3.15"/>
+  </g>
+ </g>
+</svg>
