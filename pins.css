@@ -1,0 +1,35 @@
+#pack-opening-modal{overflow:auto;overscroll-behavior:contain;grid-template-columns:minmax(0,1fr)}
+#pack-opening-modal .pack-opening-dialog{overflow:hidden;padding-top:50px;min-width:0}
+#pack-opening-modal .pack-audio{position:absolute;left:12px;top:12px;font:600 12px var(--body-font)!important;min-height:32px!important;padding:4px 10px!important}
+#pack-opening-modal .pack-stage{isolation:isolate;perspective:700px}
+#pack-opening-modal .foil-pack,.foil-lid{background:linear-gradient(110deg,#080915,#513580 14%,#211536 30%,#8461a8 45%,#3b205d 56%,#170e2b 85%,#9980bf);border-radius:2px;color:#fff;transform:none}
+#pack-opening-modal .foil-pack{clip-path:polygon(0 11%,15% 12%,30% 10%,55% 12%,80% 10%,100% 11%,100% 100%,0 100%);gap:4px;flex-direction:column-reverse;transition:none}
+#pack-opening-modal .foil-mark{font-family:Cinzel,serif;text-shadow:0 2px 3px black}
+#pack-opening-modal .foil-seal{border:0;box-shadow:none;border-radius:0;background:url(wheel-center-logo.webp) center/contain no-repeat;width:90px;height:90px;color:transparent}
+.foil-lid{position:absolute;width:154px;height:204px;pointer-events:none;clip-path:polygon(0 0,100% 0,100% 11.5%,80% 10.5%,55% 12.5%,30% 10.5%,15% 12.5%,0 11.5%)}
+.foil-lid:before{content:"";display:block;height:13px;background:repeating-linear-gradient(90deg,#787082,#eee8ff 2px,#473e65 4px)}
+#pack-opening-modal .foil-pack:before{background:linear-gradient(116deg,transparent 35%,#fff7,transparent 57%);animation:wrapLight 3s infinite}
+@keyframes wrapLight{0%{transform:translateX(-100%)}65%,100%{transform:translateX(100%)}}
+#pack-opening-modal .foil-pack.is-tearing{filter:none;animation:fallAway .9s both}
+.breaking .foil-lid{animation:stripAway .86s both}
+@keyframes fallAway{0%,25%{transform:none;opacity:1}12%,34%{transform:translate(-4px,3px) rotate(-4deg);opacity:1}55%{transform:translate(3px,-11px) rotate(3deg);opacity:1}100%{transform:translateY(190px) rotate(19deg) rotateX(56deg);opacity:0}}
+@keyframes stripAway{0%,25%{transform:none;opacity:1}12%{transform:translate(-4px,3px) rotate(-4deg)}60%{transform:translate(26px,-14px) rotate(24deg);opacity:1}100%{transform:translate(172px,-75px) rotate(84deg);opacity:0}}
+.pack-stage:before{content:"";position:absolute;inset:-38px;z-index:-1;opacity:0;background:repeating-conic-gradient(#fff2 0deg,transparent 7deg 18deg),radial-gradient(closest-side,var(--spark),transparent);mask-image:radial-gradient(closest-side,black,transparent)}
+.breaking:before{animation:pinHalo 1.65s .55s both}
+@keyframes pinHalo{0%{opacity:0;transform:scale(.1)}25%{opacity:1;transform:scale(1.6)}100%{opacity:.5;transform:rotate(35deg)}}
+.pin-spark{position:absolute;width:7px;height:11px;background:var(--spark);opacity:0;clip-path:polygon(50% 0,65% 38%,100% 50%,65% 62%,50% 100%,35% 62%,0 50%,35% 38%);pointer-events:none}
+.pin-spark:nth-child(odd){background:white;width:4px;height:6px}
+.breaking .pin-spark{animation:scatter 1.16s calc(.82s + var(--lag)) ease-out both}
+@keyframes scatter{0%{opacity:0}15%,55%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(135deg);opacity:0}}
+#pack-opening-modal .pack-reveal{pointer-events:none;max-width:100%;transition:none}
+#pack-opening-modal .pack-reveal small{color:var(--spark);font-weight:bold}
+#pack-opening-modal .is-revealed .pack-badge-art{animation:pinLand .86s cubic-bezier(.17,.75,.27,1) both}
+@keyframes pinLand{0%{transform:translateY(45px) rotateY(-255deg) scale(.15)}56%{transform:translateY(-10px) rotateY(24deg) scale(1.15)}80%{transform:rotateY(-9deg) scale(.96)}100%{transform:none}}
+.is-revealed .pin-glint,.pack-badge-art:hover .pin-glint{animation:reflectPin .72s .48s both}
+@keyframes reflectPin{to{transform:translateX(38px)}}
+@media(prefers-reduced-motion:reduce){
+ #pack-opening-modal *,#pack-opening-modal *:before,.pack-badge-art .pin-glint{animation:none!important;transition:none!important}
+ #pack-opening-modal .breaking :is(.foil-lid,.foil-pack){visibility:hidden}
+}
+@media(max-width:480px){#pack-opening-modal .pack-opening-dialog{padding-inline:12px}}
+#pack-opening-modal .pack-stage,#pack-opening-modal .pack-stage:before{pointer-events:none}

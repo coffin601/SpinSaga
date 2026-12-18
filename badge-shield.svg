@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 98">
+<defs><linearGradient id="rim" x2=".8" y2="1"><stop stop-color="#79738d"/><stop offset=".4" stop-color="#ddd6f5"/><stop offset=".7" stop-color="#6e6587"/><stop offset="1" stop-color="#c9c0e6"/></linearGradient></defs>
+<path d="M44 5Q59 17 80 15L77 52Q73 76 44 92Q15 76 11 52L8 15Q29 17 44 5Z" stroke="url(#rim)" stroke-width="2" fill="#211d34"/>
+<path d="M44 12Q60 23 74 21L71 51Q68 71 44 85Q20 71 17 51L14 21Q28 23 44 12Z" stroke="#787090" fill="#161324"/>
+<path d="M44 13v71Q19 69 18 51l-3-29q16 0 29-9" fill="#413855" opacity=".42"/>
+<path d="M44 2l4 5-4 5-4-5zM8 11l4 5-4 5-4-5zM80 11l4 5-4 5-4-5z" fill="#c8bedf"/>
+</svg>

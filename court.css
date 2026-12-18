@@ -1,0 +1,454 @@
+/* Spin Saga • shared visual language for all game and account screens */
+:root{
+ --body-font:"Segoe UI",system-ui,sans-serif;
+ --raised:color-mix(in srgb,var(--surface) 93%,var(--accent));
+ --low:color-mix(in srgb,var(--ground) 64%,var(--surface));
+ --tint:color-mix(in srgb,var(--accent) 12%,transparent);
+ --edge:color-mix(in srgb,var(--silver) 34%,var(--surface));
+ --veil:linear-gradient(125deg,color-mix(in srgb,var(--accent) 5%,transparent),transparent 42%),color-mix(in srgb,var(--surface) 94%,transparent);
+ --engraved:linear-gradient(180deg,#ffffff16,transparent 50%,#0002),color-mix(in srgb,var(--accent) 40%,#170e31);
+ --body-size:15px;
+}
+body .top .bar .brand-logo{
+ display:flex!important;gap:7px;align-items:center;justify-content:start;
+ background:transparent;border:0;padding:0;width:auto!important;max-width:none!important;
+ font:650 calc(var(--logo)*.18)/1 var(--display);letter-spacing:-.045em;white-space:nowrap;color:var(--ink);
+}
+.brand-logo img{height:calc(var(--logo)*.33);width:auto;filter:drop-shadow(0 0 12px var(--tint))}
+.brand-logo b{font-weight:inherit;color:var(--accent)}
+#nav.tabs{border:0!important;padding-top:0!important;overflow:visible!important}
+#nav.tabs .nav-btn{font:650 14px var(--body-font)!important;transition:color .15s,background .2s!important}
+#nav.tabs .nav-btn[aria-current]{background:linear-gradient(0deg,var(--tint),transparent 72%)!important}
+.top .bar{gap:10px}
+#main-content .view:not(#view-spin):not([hidden]){width:100%!important;padding:30px max(4%,calc((100% - min(var(--page),1200px))/2)) 74px!important}
+#main-content section.view:not(#view-spin) header.view-head,#main-content .intro{
+ display:block!important;margin:0 auto!important;padding:0 0 28px!important;border:0!important;background:none!important;
+ text-align:center!important;max-width:none!important;width:100%!important;min-height:0!important;box-shadow:none!important
+}
+#main-content .view-head :is(.challenge-hero-kicker,.achievements-hero-kicker),#main-content .view-head:after,#main-content .view-head:before{display:none!important}
+#main-content .view-head .challenge-hero-copy{width:100%!important;max-width:none!important}
+#main-content section.view .view-head h1,#main-content #page-title{
+ display:flex!important;align-items:center;justify-content:center;line-height:1.23!important;letter-spacing:-.025em!important;
+ color:var(--ink)!important;font-weight:600!important;gap:clamp(9px,1.4vw,22px);text-align:center
+}
+#main-content .view-head h1:before,#main-content .view-head h1:after{
+ display:block;content:"";width:min(18%,216px);height:48px;background:url(filigree.svg) center/contain no-repeat;opacity:var(--ornament)
+}
+#main-content .view-head h1:after{transform:scaleX(-1)}
+#main-content section.view .view-head .hero-sub,#main-content #hero-sub{
+ font:400 16px/1.55 var(--body-font)!important;color:var(--quiet)!important;
+ margin:8px auto 0!important;letter-spacing:0!important;max-width:62ch!important;text-align:center!important
+}
+#main-content .view :is(.panel,.account-panel,.scorecard,.ch-start,.home-recent-strip,#pool-side-panel,.spin-pool-builder,.spin-pool-card,.ra-game,.ch-active){
+ background:var(--veil)!important;border:1px solid var(--line)!important;border-radius:var(--curve)!important;
+ color:var(--ink)!important;box-shadow:inset 0 1px #fff05,0 9px 26px #0002!important;
+}
+#main-content section.view :is(.panel,.account-panel,.ch-start,.scorecard,.home-recent-strip,#pool-side-panel){
+ padding:clamp(20px,2.1vw,32px)!important;margin:0 auto 20px!important;box-sizing:border-box!important;
+}
+#main-content section.view :is(.panel,.account-panel,.ch-start,.scorecard,.home-recent-strip,#pool-side-panel):not(.challenge-panel){
+ position:relative!important;
+}
+#main-content .view :is(.panel,.account-panel,.scorecard,.ch-start,.home-recent-strip,#pool-side-panel):not(.challenge-panel):not(.library-panel):after,
+#view-spin #spin-grid #library:after{
+ content:"";display:block!important;position:absolute!important;inset:1px!important;pointer-events:none!important;
+ background: url(silver-frame.svg) top left/84px 84px no-repeat!important;
+ opacity:calc(var(--ornament)*.87)!important;z-index:1;transform:none!important;width:auto!important;height:auto!important;
+}
+#main-content section.view #library{margin:0!important;padding:23px!important;outline:none}
+#main-content section.view #pool-side-panel{margin-top:32px!important}
+#main-content .view :is(.panel,.account-panel,.scorecard,.ch-start,.home-recent-strip,.ra-connect-panel,.ch-active,.spin-pool-builder) :is(h2,h3),
+#main-content #view-spin :is(.pool-browser-heading-copy>strong,#home-recent-title,.section-title),
+#designer header h2,body .pack-opening-dialog h2,body .wz-dlg h2{
+ font:600 clamp(21px,1.9vw,27px)/1.28 var(--display)!important;letter-spacing:-.015em!important;
+ color:var(--ink)!important;text-transform:none!important;overflow-wrap:anywhere;
+}
+#main-content .view :is(.account-panel,.panel,.ch-start) h2{margin:4px 0 9px!important}
+#main-content #library h2{margin:0!important}
+#main-content .view :is(.panel,.account-panel) :is(h3,h4),#main-content #view-challenge .ch-option-title{font:600 19px/1.3 var(--display)!important;color:var(--silver)!important}
+#main-content section.view :is(.panel,.account-panel,.pool-side-panel,.home-recent-strip) :is(p,.list-note,.account-service-note,.ch-option-description,.ch-start-sub,.ra-desc,.ra-note,.pack-empty-note,.rb-sub,.rb-foot,.home-recent-empty,.spin-pool-empty,.spin-pool-selected-empty,.pool-browser-heading-copy small,.muted,.controller-controls-option small){
+ color:var(--quiet)!important;font:400 var(--body-size)/1.58 var(--body-font)!important;letter-spacing:0!important
+}
+#main-content .view :is(.ra-eyebrow,.ch-option-kicker,.ch-start-kicker,.ch-section-kicker,.pool-browser-kicker,.home-recent-kicker,.account-eyebrow,.controller-controls-kicker,.spin-pool-card-kicker,.game-actions-heading,.ch-tools-heading,.profile-showcase-title,.field-label,.draw-wait-kicker){
+ font:700 11px/1.45 var(--body-font)!important;color:var(--accent)!important;letter-spacing:.14em!important;text-transform:uppercase!important
+}
+#main-content :is(.btn-gold,.btn-soft,.ra-refresh-button,.ra-inline-action,.pool-more-button,.pool-exit-button,.spin-pool-pick,.home-recent-clear,.active-pool-library-clear,.return-wheel,.pack-close,.ch-pool-manage),
+body :is(.wz-dlg,.pack-opening-dialog) button:not(.foil-pack):not(.wz-x),#main-content #library .console-collapse-toggle{
+ background:linear-gradient(#fff06,#0001),var(--raised)!important;border:1px solid var(--edge)!important;
+ color:var(--ink)!important;border-radius:var(--curve)!important;
+ box-shadow:inset 0 1px #ffffff09!important;font:600 14px/1.35 var(--body-font)!important;
+ padding:10px 16px!important;height:auto!important;min-height:42px!important;white-space:normal!important;letter-spacing:0!important;
+}
+#main-content #library .console-collapse-toggle,#main-content #view-spin .home-recent-clear{min-height:34px!important;padding:6px 11px!important;font-size:13px!important}
+#main-content .view .btn-gold,#main-content #spin,#designer #save-theme,body :is(.wz-dlg,.pack-opening-dialog) button.btn-gold{
+ color:#fff!important;border:1px solid var(--silver)!important;border-radius:var(--curve)!important;
+ background:var(--engraved)!important;box-shadow:inset 0 0 0 3px #161221,inset 0 0 0 4px #ffffff4a,0 6px 20px #0003!important;
+ font:650 15px/1.3 var(--display)!important;letter-spacing:.012em!important;text-align:center!important;
+ min-height:48px!important;padding:12px 20px!important;
+}
+#main-content #spin{font-size:17px!important;min-width:215px}
+#main-content :is(.btn-gold,.btn-soft,.tab,.icon-btn,.ch-start-option,.platform-option,.return-wheel,.pool-more-button,.spin-pool-card),#designer button{transition:background-color .18s,border-color .18s,box-shadow .18s,filter .18s,transform .18s!important}
+#main-content :is(.btn-soft,.btn-gold,.icon-btn,.tab,.ra-refresh-button,.return-wheel,.pool-more-button,.spin-pool-pick,.home-recent-clear):enabled:hover,#designer button:hover{border-color:var(--accent)!important;filter:brightness(1.21);transform:translateY(-1px)}
+#main-content .view :is(.account-link,.text-action,.btn-text,.sy-link,.ra-inline-action){color:var(--accent)!important;font:600 14px/1.4 var(--body-font)!important}
+#main-content .view :is(.danger-text,.account-error,.sy-err){color:#ffa2ae!important}
+#main-content .view :is(.account-warning,.account-recovery-code){color:#ffe2b1!important}
+#main-content .view :is(.account-field label,.ra-label,.play-label,.spin-pool-name-label,.field-label){font:600 14px/1.4 var(--body-font)!important;color:var(--silver)!important;letter-spacing:.01em!important}
+#main-content .view :is(input:not([type=checkbox],[type=radio],[type=file],[type=range]),textarea,select),body .wz-dlg input{
+ border:1px solid var(--edge)!important;color:var(--ink)!important;background:var(--low)!important;
+ border-radius:var(--curve)!important;box-shadow:inset 0 2px 6px #0003!important;
+ font:400 15px/1.45 var(--body-font)!important;min-height:46px!important;caret-color:var(--accent);color-scheme:dark;
+}
+#main-content .view :is(input,textarea)::placeholder{color:var(--quiet)!important;opacity:.86}
+#main-content .view :is(input,textarea):focus{border-color:var(--accent)!important;outline:none!important;box-shadow:0 0 0 3px var(--tint)!important}
+#main-content .view :is(input[type=checkbox],input[type=radio]){accent-color:var(--accent)}
+#main-content :is(.search-box,.pool-search-wrap){background:transparent!important;box-shadow:none!important;border:none!important}
+#main-content :is(.search-box,.pool-search-wrap) input{padding-left:43px!important}
+#main-content :is(.search-box,.pool-search-wrap)>svg{z-index:1;color:var(--silver)!important}
+#main-content .view details.backup>summary,#main-content .view details.ch-details>summary{
+ color:var(--ink)!important;font:600 19px/1.4 var(--display)!important;letter-spacing:0!important;cursor:pointer;
+ display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;min-height:38px;padding:4px 0!important
+}
+#main-content .view details>summary::-webkit-details-marker{display:none}
+#main-content .view details.backup>summary:before{display:none!important}
+#main-content .view details.backup>summary:after{
+ display:grid!important;place-items:center;content:"+"!important;position:static!important;
+ width:28px!important;height:28px!important;border:1px solid var(--line)!important;border-radius:var(--curve);font:20px/1 var(--body-font)!important;flex:none;
+ background:var(--tint)!important;color:var(--accent)!important;transform:none!important;margin-left:auto
+}
+#main-content .view details.backup[open]>summary:after{content:"−"!important}
+#main-content .view details.backup[open]>summary{margin-bottom:15px!important}
+#main-content .view details.backup>summary:hover{color:var(--accent)!important}
+#main-content .view :is(.ch-details,.ra-settings,.controller-controls-option,.dev-bypass-option,.profile-showcase,.account-badge-item,.badge-inventory-item,.earned-pack,.spin-pool-result-row,.ra-stat,.ra-item,.rb-rule,.active-pool-library,.search-spin-callout){
+ background:var(--low)!important;border:1px solid var(--line)!important;border-radius:var(--curve)!important;color:var(--ink)!important;box-shadow:none!important
+}
+
+/* The wheel, draw reveal, and recent picks */
+#main-content #view-spin #draw{outline:none!important}
+#main-content #library .platform-name{font:600 12px/1.2 var(--body-font)!important;letter-spacing:0!important;color:var(--ink)!important;white-space:normal!important}
+#main-content #library .platform-logo-wrap{margin-bottom:4px!important}
+#main-content #library #platforms .platform-option{gap:3px!important;padding:11px 4px 7px!important}
+#main-content #library #platforms .platform-option:not(.is-selected){opacity:.68!important}
+#main-content #library #platforms .platform-option:hover{opacity:1!important;transform:translateY(-2px)!important}
+#main-content #view-spin :is(.pool-browser-count,.selection-count,.game-meta-item,.game-artwork-overline,.recent-rating,.draw-wait-orb){background:var(--low)!important;color:var(--accent)!important;border:1px solid var(--edge)!important;box-shadow:none!important}
+#main-content #view-spin :is(.pool-game-row,.recent-game){color:var(--ink)!important;background:var(--low)!important;border:1px solid var(--line)!important;border-radius:var(--curve)!important}
+#main-content .view :is(.pool-game-title,.recent-game-copy strong,.game-title,.spin-pool-result-copy strong,.ra-game-title){font:650 15px/1.35 var(--body-font)!important;color:var(--ink)!important}
+#main-content .view :is(.pool-game-console,.recent-game-copy small,.pool-browser-footer,.row-meta,.row-note,.spin-pool-result-copy small,.sheet-note,.ra-game-platform,.ra-footer-note){font:400 13px/1.4 var(--body-font)!important;color:var(--quiet)!important}
+#main-content #view-spin #card:not([hidden]),#main-content .draw-wait-state{
+ background:var(--surface)!important;border:1px solid var(--edge)!important;border-radius:var(--curve)!important;overflow:hidden!important;
+ box-shadow:0 0 0 4px var(--ground),0 0 0 5px var(--line),0 12px 36px #0005!important
+}
+#main-content #view-spin #card .game-artwork-stage{background-color:var(--low)!important}
+#main-content #view-spin #card :is(.game-artwork-copy h2,.game-artwork-copy .game-title,.draw-wait-copy strong){
+ font:650 clamp(25px,3.15vw,48px)/1.17 var(--display)!important;color:#fff!important;letter-spacing:-.025em!important;text-shadow:0 2px 12px #000;overflow-wrap:anywhere
+}
+#main-content #view-spin #card .game-card-actions-slot{background:var(--raised)!important;border-color:var(--line)!important}
+#main-content #view-spin #card .game-card-actions-slot .icon-btn{
+ background:var(--surface)!important;border:1px solid var(--edge)!important;border-radius:var(--curve)!important;color:var(--ink)!important;font:600 15px var(--body-font)!important
+}
+#main-content #view-spin #card .game-card-actions-slot .icon-btn .act-label{font:600 14px var(--body-font)!important}
+#main-content #view-spin .return-wheel{display:block!important;margin:13px auto!important}
+#main-content #view-spin .home-recent-empty{padding:20px!important;border:1px dashed var(--line)!important;background:var(--low)!important;text-align:center}
+#main-content .view .cover-fallback{background:linear-gradient(135deg,var(--raised),var(--low))!important;border:1px solid var(--edge);color:var(--silver)!important}
+#main-content .view .cover-mono{font-family:var(--display)!important;color:var(--silver)!important}
+
+/* Challenge records and selectable paths */
+#main-content #view-challenge .challenge-panel{
+ padding:0!important;margin:0!important;border:none!important;box-shadow:none!important;background:none!important
+}
+#main-content #view-challenge .ch-overview-grid{gap:20px!important;align-items:stretch!important;margin:0!important}
+#main-content #view-challenge :is(.ch-start,.scorecard){margin:0!important;height:auto!important}
+#main-content #view-challenge .ch-start-option{
+ padding:20px!important;border-radius:var(--curve)!important;background:linear-gradient(150deg,var(--tint),transparent 80%),var(--low)!important;border:1px solid var(--line)!important;box-shadow:none!important
+}
+#main-content #view-challenge .ch-start-option:is(:hover,:focus-within){border-color:var(--accent)!important}
+#main-content .view :is(.ch-option-icon,.ra-connect-emblem,.ra-empty-emblem,.ra-account-emblem,.account-avatar,.spin-pool-card-symbol){
+ color:var(--silver)!important;background:radial-gradient(ellipse at top,var(--tint),transparent),var(--surface)!important;
+ border:1px solid var(--edge)!important;box-shadow:inset 0 0 0 3px var(--low),inset 0 0 0 4px var(--line)!important;border-radius:var(--curve)!important
+}
+#main-content #view-challenge :is(.ch-option-icon,.ra-connect-emblem){width:44px!important;height:44px!important}
+#main-content #view-challenge .ch-option-title{margin:13px 0 7px!important}
+#main-content #view-challenge .ch-option-description{margin:0 0 17px!important}
+#main-content #view-challenge .ch-spin-button{width:100%!important}
+#main-content #view-challenge .ch-pool-footer{gap:10px!important;flex-wrap:wrap!important}
+#main-content #view-challenge .ch-pool-count,#main-content #view-challenge .ch-pool-context{font:400 14px var(--body-font)!important;color:var(--quiet)!important}
+#main-content #view-challenge .ch-pool-count strong{font:650 19px var(--display)!important;color:var(--ink)!important}
+#main-content #view-challenge .sc-big{background:var(--low)!important;border:1px solid var(--line)!important;border-radius:var(--curve)!important;padding:13px 6px!important;min-width:0!important;text-align:center!important}
+#main-content #view-challenge .sc-big strong{font:600 28px var(--display)!important;color:var(--accent)!important;-webkit-text-fill-color:currentColor!important}
+#main-content #view-challenge :is(.sc-big span,.scorecard-period){font:600 11px var(--body-font)!important;color:var(--silver)!important;letter-spacing:.03em!important;white-space:normal!important}
+#main-content #view-challenge .sc-list :is(dt,dd){font:500 14px/1.4 var(--body-font)!important;letter-spacing:0!important;text-transform:none!important;color:var(--quiet)!important}
+#main-content #view-challenge .sc-list dd{font-weight:650!important;color:var(--ink)!important}
+#main-content #view-challenge .ch-details{padding:15px 21px!important;background:var(--surface)!important}
+#main-content .view :is(.ch-tools-heading,.ch-progress-label,.ch-pool-footer,.scorecard-heading,.ch-start-heading,.sc-list>div,.pack-subhead,.ra-section-heading){border-color:var(--line)!important}
+#main-content .view :is(.ch-progress,.ra-bar,.ra-game-progress){background:var(--ground)!important;border-radius:var(--curve)!important}
+#main-content .view :is(.ch-progress,.ra-bar)>i{background:linear-gradient(90deg,var(--accent),var(--silver))!important}
+#main-content .view :is(.sheet-wrap,.sheet,.rb-rule,.ch-log-head,.ra-block,.entry-edit){font:400 14px/1.55 var(--body-font)!important;color:var(--quiet)!important;border-color:var(--line)!important}
+#main-content .view :is(.sheet th,.rb-rule h4,.rb-how){color:var(--silver)!important;font:650 15px var(--display)!important}
+
+/* Trophy room, badge collection and profile */
+#main-content #view-achievements :is(.pack-cabinet-head,.profile-showcase-title,.pack-subhead){gap:18px;flex-wrap:wrap}
+#main-content .view .profile-showcase{padding:20px!important;margin:20px 0!important}
+#main-content .view .profile-badge-slot{
+ background:radial-gradient(ellipse at 50% 15%,var(--tint),transparent 76%),var(--surface)!important;
+ border:1px solid var(--line)!important;border-radius:var(--curve)!important;padding:18px 6px!important;min-height:142px!important;
+}
+#main-content .view .profile-badge-slot.is-empty>span{
+ display:grid;place-items:center;width:68px;height:76px;background:url(badge-shield.svg) center/contain no-repeat;color:var(--accent)!important;
+ font:25px Georgia,serif!important;padding-bottom:4px;filter:drop-shadow(0 4px 5px #0005);opacity:.86
+}
+#main-content .view .profile-badge-slot small{font:500 13px/1.3 var(--body-font)!important;color:var(--quiet)!important}
+#main-content .view .profile-badge-slot.is-filled{border-color:var(--accent)!important;box-shadow:inset 0 0 26px var(--tint)!important}
+#main-content .view :is(.pack-subhead,.badge-inventory-copy strong,.earned-pack-copy strong,.ra-title,.ra-section-heading strong){font:600 18px var(--display)!important;color:var(--ink)!important}
+#main-content #view-achievements .ra-connect-panel{background:radial-gradient(ellipse at top right,var(--tint),transparent 60%),var(--surface)!important}
+#main-content #view-achievements :is(.ra-connect-points span,.ra-tag,.ra-connected-pill,.ra-run-status,.pack-count,.account-status-pill){background:var(--low)!important;border:1px solid var(--edge)!important;border-radius:var(--curve)!important;color:var(--silver)!important;font:600 13px var(--body-font)!important}
+#main-content .view .ra-settings{padding:14px 18px!important}
+#main-content #view-profile #account-profile-body{max-width:1040px;margin-inline:auto}
+#main-content .view .account-field input{padding:11px 14px!important}
+#main-content .view .account-field{margin:15px 0!important}
+#main-content .view .account-actions{gap:12px!important;flex-wrap:wrap!important}
+#main-content .view .account-panel :is(.account-error,.account-warning,.account-recovery-code){overflow-wrap:anywhere}
+#main-content .view .account-panel .account-error{color:#ffa2ae!important}
+#main-content .view .account-panel .account-warning{color:#ffe2b1!important}
+#main-content .view .account-avatar{font:650 28px var(--display)!important}
+#main-content .view .account-switch{font-size:14px!important}
+@media(min-width:940px){
+ #account-profile-body:has(.sign-in){display:grid;grid-template-columns:1.14fr 1fr;gap:20px;align-items:start}
+ #account-profile-body:has(.sign-in) .account-panel:not(.sign-in,.community){grid-column:1/-1}
+ #account-profile-body:has(.sign-in) .account-panel{margin:0!important}
+}
+
+/* Library and saved game pools */
+#main-content #view-games #tabs{display:flex!important;position:static!important;align-items:center!important;justify-content:start!important;gap:6px!important;flex-wrap:wrap!important;height:auto!important;overflow:visible!important;padding:0 0 16px!important;border-bottom:1px solid var(--line)!important;margin-bottom:18px!important}
+#main-content #view-games #tabs .tab{font:600 15px var(--body-font)!important;color:var(--quiet)!important;border-radius:var(--curve)!important;border:1px solid transparent!important;box-shadow:none!important;padding:10px 17px!important;min-height:42px!important;background:transparent!important}
+#main-content #view-games #tabs .tab:after{display:none!important}
+#main-content #view-games #tabs .tab:is([aria-selected=true],.is-active,:hover){border-color:var(--edge)!important;background:var(--raised)!important;color:var(--ink)!important}
+#main-content #view-games #tabs .tab[aria-selected=true]{color:var(--accent)!important;border-color:var(--accent)!important}
+#main-content #view-games #rows .row{padding:14px 10px!important;gap:16px!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:none!important}
+#main-content #view-games #rows .row:is(:hover,:focus-within){background:linear-gradient(90deg,transparent,var(--tint),transparent)!important}
+#main-content #view-games #rows .row-title{font:650 17px/1.4 var(--body-font)!important;color:var(--ink)!important}
+#main-content #view-games #rows .row-meta{font-size:14px!important}
+#main-content #view-games .row-actions .icon-btn{border:1px solid var(--line)!important;background:var(--low)!important;border-radius:var(--curve)!important;color:var(--quiet)!important}
+#main-content .view :is(.row-actions,.card-actions,.game-card-actions-slot) .icon-btn:is(.is-on,[aria-pressed=true]){background:var(--tint)!important;border-color:var(--accent)!important;color:var(--accent)!important}
+#main-content .view :is(.spin-pool-builder,.spin-pool-card,.search-spin-callout,.active-pool-library){padding:18px!important}
+#main-content .view :is(.spin-pool-chip,.spin-pool-result-row,.spin-pool-more,.spin-pool-pick){font-size:14px!important;background:var(--raised)!important;border-color:var(--line)!important;color:var(--ink)!important}
+#main-content #view-more .panel{max-width:1020px!important}
+#main-content #view-more .panel:has(>details:not([open])):not(:has(details[open])){padding-block:17px!important}
+#main-content #view-more .backup-actions{gap:10px!important}
+#main-content #view-more .app-version{color:var(--quiet)!important}
+#main-content #view-more .app-version-name{font:600 20px var(--display)!important}
+/* Rewards, dialogs, notifications, and live design controls */
+#main-content #view-achievements .pack-count{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px!important;font:600 22px var(--display)!important;color:var(--accent)!important}
+#main-content #view-achievements :is(.pack-count small,.profile-showcase-title small,.pack-subhead span){font:600 12px/1.4 var(--body-font)!important;letter-spacing:.04em!important;color:var(--quiet)!important}
+#main-content #view-achievements .pack-cabinet-head p{max-width:65ch!important}
+#main-content #view-challenge .sc-list>div{display:flex!important;justify-content:space-between;align-items:center;gap:14px!important;padding:12px 0!important}
+#main-content #view-challenge .sc-list dd{margin:0!important;text-align:right;max-width:56%}
+#main-content #view-challenge .ch-inner{padding:0!important}
+#main-content #view-challenge #ch-collapse{margin:0!important}
+#main-content #view-profile #account-profile-body .setup-notice{padding:24px 28px!important}
+#main-content #view-profile #account-profile-body .setup-notice p{margin:6px 0 14px!important}
+#main-content #view-profile #account-profile-body .setup-notice h2{font-size:21px!important}
+#main-content #view-profile #account-profile-body .setup-notice .account-eyebrow{color:var(--silver)!important}
+#main-content .view #card .game-result-subline{color:#eeeaf6!important;font:400 15px/1.5 var(--body-font)!important}
+#main-content .view #card .game-artwork-overline{font:650 13px var(--display)!important;letter-spacing:.08em!important}
+#main-content .view #card .game-artwork-overline:before{content:"✦";margin-right:8px}
+body :is(#wz-dlg,.pack-opening-dialog,#designer,#toast){
+ background:var(--veil)!important;color:var(--ink)!important;border:1px solid var(--edge)!important;
+ box-shadow:0 18px 58px #0008,inset 0 1px #ffffff12!important;border-radius:var(--curve)!important;
+ backdrop-filter:blur(22px)
+}
+body #toast{font:600 15px/1.4 var(--body-font)!important}
+body #toast.is-on:before{content:"✦";margin-right:9px;color:var(--accent)}
+body dialog::backdrop,.pack-opening-backdrop{background:#070611dc!important;backdrop-filter:blur(9px)}
+body #zoom-dlg .zoom-cap,body #wz-dlg :is(h2,h3),body .pack-opening-dialog #pack-opening-title{
+ font:600 clamp(20px,2vw,30px)/1.27 var(--display)!important;color:var(--ink)!important;letter-spacing:0!important
+}
+body #zoom-dlg .zoom-hint,body .pack-opening-dialog :is(.pack-opening-hint,.pack-opening-game,.pack-opening-status),body #wz-dlg p{font:400 15px/1.5 var(--body-font)!important;color:var(--quiet)!important}
+body .pack-opening-dialog .pack-close{width:38px!important;height:38px!important;padding:0!important;font-size:22px!important}
+body #designer .settings{border-color:var(--line);scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+body #designer :is(h3,output,footer div){color:var(--accent)}
+body #designer :is(button,input,select){background:var(--low);border-color:var(--edge);color:var(--ink);accent-color:var(--accent);border-radius:min(var(--curve),10px)}
+body #designer label{color:var(--ink)}
+body #designer #save-theme{min-height:40px!important;padding:6px 16px!important}
+body #designer input[type=color]{height:28px;min-height:28px}
+body #designer input[type=range]{background:transparent}
+body #designer #dock-editor,body #designer #leave-design{font-family:var(--body-font)}
+body .fab-spin{background:var(--engraved)!important;color:#fff!important;border:1px solid var(--silver)!important;border-radius:var(--curve)!important;font:600 15px var(--display)!important}
+body :is(.top,.app,#designer,.pack-opening-dialog,dialog) :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#main-content .view .icon-btn[aria-pressed=true]{color:var(--accent)!important}
+#main-content .view .icon-btn[data-act=save][aria-pressed=true] svg{fill:currentColor}
+#draw .engraving{transition:filter .35s}
+#draw.is-spinning .engraving{filter:brightness(1.45) drop-shadow(0 0 15px var(--accent))}
+#draw .flare{position:absolute;inset:0;z-index:13;pointer-events:none;overflow:visible}
+#draw .flare i{position:absolute;inset:0;transform:rotate(var(--ray))}
+#draw .flare i:before{content:"✦";position:absolute;left:50%;top:-5%;color:var(--silver);text-shadow:0 0 9px var(--accent);font:23px/1 Georgia;opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ #draw.landed .flare i:before{animation:twinkle .91s ease-out var(--lag)}
+ .brand-logo img{transition:filter .32s,transform .32s}
+ .brand-logo:hover img{filter:drop-shadow(0 0 9px var(--accent));transform:rotate(-8deg) scale(1.08)}
+ #main-content .view:not([hidden]) header{animation:rise .32s ease-out}
+ #main-content #card.is-wheel-result .game-artwork-overline{animation:rise .45s .32s both}
+ #main-content .view .icon-btn[aria-pressed=true] svg{animation:stamp .28s ease}
+ #main-content .view .profile-badge-slot.is-filled:hover .pack-badge-art{transform:scale(1.09);filter:drop-shadow(0 0 9px var(--accent))}
+ #main-content .view .pack-badge-art{transition:transform .24s,filter .24s}
+}
+@keyframes twinkle{0%{transform:translate(-50%,0) scale(.2);opacity:0}26%{opacity:1}100%{opacity:0;transform:translate(-50%,-41px) rotate(90deg) scale(.6)}}
+@keyframes stamp{0%{transform:scale(.8)}55%{transform:scale(1.24)}100%{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Laptop and phone layouts */
+@media(min-width:821px){
+ #nav.tabs{padding:0!important;margin:0!important;align-self:stretch}
+ #main-content #view-profile #account-profile-body:has(.sign-in) .account-panel{margin:0!important}
+}
+@media(min-width:821px) and (max-height:780px){
+ .top .bar{height:65px}
+ body .app #main-content{top:66px!important}
+ #main-content #view-spin:not([hidden]){padding-top:16px!important}
+ #main-content #view-spin .intro{padding-bottom:13px!important}
+ #main-content #view-spin #hero-sub{margin-top:3px!important}
+ #main-content #view-spin #draw .vortex-wrap.wheel-wrap{width:min(88%,var(--diameter),48vh)!important}
+ #main-content #view-spin .actions{margin-top:26px}
+ #main-content #library #platforms{row-gap:min(var(--space),7px)!important}
+ #main-content #library #platforms .platform-option{min-height:min(var(--tile),9.7vh)!important;padding:6px 4px!important}
+ #main-content #library .section-heading{margin-bottom:12px!important}
+ #main-content section.view #library{padding-block:17px!important}
+ body #designer:not([hidden]){top:70px;max-height:calc(100dvh - 78px)}
+}
+@media(max-width:1040px){
+ #nav.tabs .nav-btn{font-size:13px!important}
+ #nav.tabs{gap:6px}
+ #main-content #view-challenge .ch-overview-grid{grid-template-columns:1fr!important}
+ #main-content #view-challenge .ch-start-options{grid-template-columns:1fr 1fr!important}
+}
+@media(max-width:940px){
+ #nav.tabs .nav-btn{font-size:12px!important;padding-inline:4px!important}
+ .top .bar{gap:5px}
+}
+@media(max-width:820px){
+ :root{--body-size:14px}
+ #nav.tabs{display:grid!important;grid-template-columns:.8fr 1.32fr 1.52fr .88fr .82fr .65fr;gap:0!important;padding-inline:3px!important;box-sizing:border-box}
+ #nav.tabs .nav-btn{font:600 clamp(8.5px,2.58vw,12px) var(--body-font)!important;padding:0!important;justify-content:center;align-items:center;min-width:0!important}
+ #nav.tabs .nav-btn[aria-current]{box-shadow:inset 0 2px var(--accent)!important;background:linear-gradient(180deg,var(--tint),transparent)!important}
+ #main-content section.view:not(#view-spin):not([hidden]),#main-content #view-spin:not([hidden]){padding-top:20px!important}
+ #main-content section.view:not(#view-spin) header.view-head,#main-content .intro{padding-bottom:19px!important}
+ #main-content section.view .view-head .hero-sub,#main-content #hero-sub{font-size:14px!important;margin-top:5px!important}
+ #main-content .view-head h1:before,#main-content .view-head h1:after{height:33px;width:14%}
+ #main-content #view-spin #spin{min-width:0!important;padding:8px 14px!important;font-size:14px!important}
+ #main-content #view-spin .actions{gap:10px;margin-top:32px}
+ #main-content #view-spin #ch-switch{height:44px!important;min-height:44px!important}
+ #main-content section.view #library{padding:20px 13px 13px!important}
+ #main-content #library #platforms .platform-name{font-size:11px!important}
+ #main-content .view :is(input,textarea):not([type=checkbox]){font-size:16px!important}
+ #main-content #view-games #tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px!important}
+ #main-content #view-games #tabs .tab{font-size:13px!important;padding:7px 2px!important;min-width:0!important;white-space:normal!important;width:100%!important;justify-content:center}
+ #main-content #view-games #tabs .tab-count{font-size:10px!important}
+ #main-content #view-games #rows{margin-inline:0!important}
+ #main-content #view-games #rows .row{gap:10px!important;padding:12px 0!important}
+ #main-content #view-games #rows .row-title{font-size:16px!important}
+ #main-content #view-profile #account-profile-body .setup-notice{padding:20px!important}
+ #main-content #view-achievements .pack-count{font-size:16px!important;padding:5px 12px!important}
+ #main-content #view-achievements .profile-showcase{padding:12px!important}
+ #main-content #view-achievements .profile-showcase-title{gap:4px}
+ #main-content #view-achievements .profile-badge-slot.is-empty>span{width:min(13vw,64px);height:min(15vw,72px);font-size:18px!important}
+ #main-content #view-achievements .profile-badge-slot{min-height:110px!important;padding:10px 3px!important}
+ #main-content #view-achievements .profile-badge-slot small{font-size:12px!important}
+ #main-content #view-achievements .pack-cabinet-head{gap:6px}
+ #main-content #view-challenge .sc-big span{font-size:10px!important}
+ #main-content #view-challenge .ch-start-option{padding:15px!important}
+ #main-content .view details.backup>summary,#main-content .view details.ch-details>summary{font-size:17px!important}
+ #main-content .view .backup-actions>*{flex:1 1 auto;text-align:center}
+}
+@media(max-width:600px){
+ #main-content #view-challenge .ch-start-options{grid-template-columns:1fr!important}
+ #main-content #view-games #rows .row{display:grid!important;grid-template-columns:52px minmax(0,1fr)!important;grid-template-rows:auto auto;column-gap:13px!important;row-gap:5px!important}
+ #main-content #view-games #rows .row .cover{grid-row:1/3;align-self:center}
+ #main-content #view-games #rows .row-main{grid-column:2;grid-row:1}
+ #main-content #view-games #rows .row-actions{grid-column:2;grid-row:2;justify-self:start;gap:9px!important}
+ #main-content #view-games #rows .icon-btn{height:40px!important;width:45px!important}
+ #main-content #view-games #rows .row-title{word-break:normal!important;overflow-wrap:anywhere!important}
+ #main-content #view-spin #card .game-artwork-stage{min-height:260px!important}
+ #main-content #view-spin #card .game-artwork-copy h2{font-size:22px!important}
+ #main-content #view-spin #card .game-card-actions-slot .icon-btn{flex-basis:42%!important}
+ #main-content #view-spin .pool-browser-heading{flex-wrap:wrap!important;gap:12px!important}
+ #main-content #view-spin .pool-browser-heading-copy{flex:1 1 160px!important}
+ #main-content #view-spin .pool-browser-heading-copy small{font-size:13px!important}
+ #main-content #view-spin .recent-game{max-width:100%!important}
+ #main-content #view-more .backup-actions .btn-soft{width:100%!important}
+}
+/* Fine spacing for compact and expanded states */
+#main-content #view-challenge #ch-collapse .panel.challenge-panel{padding:0!important;margin:0!important}
+#main-content #view-challenge .sc-list>div{flex-direction:row!important;min-height:0!important}
+#main-content #view-challenge .sc-list dt{flex:1;text-align:left!important}
+#main-content #view-challenge .sc-list dd{flex:0 1 auto!important;text-align:right!important}
+#main-content #view-spin #pool-side-panel .pool-search-wrap{display:flex!important;position:relative!important;align-items:center!important;padding:0!important;height:auto!important}
+#main-content #pool-side-panel .pool-search-wrap>svg{position:absolute!important;left:14px!important;pointer-events:none}
+#main-content #pool-side-panel .pool-search-clear{position:absolute;right:8px}
+#main-content #pool-side-panel #pool-search{width:100%!important;padding-right:43px!important}
+#main-content #view-spin .pool-empty-state,#main-content .view .spin-pool-empty{background:var(--low)!important;border:1px dashed var(--line)!important;border-radius:var(--curve)!important;color:var(--quiet)!important;font:400 14px/1.5 var(--body-font)!important}
+#main-content #view-spin .pool-empty-state strong,#main-content .view .spin-pool-empty strong{font:600 18px/1.25 var(--display)!important;color:var(--ink)!important}
+#main-content #view-spin .pool-empty-state span:last-child{max-width:50ch!important}
+#main-content #view-spin .recent-game{gap:10px!important;min-width:min(272px,100%)!important;font-family:var(--body-font)}
+#main-content #view-spin .recent-game-copy{min-width:0!important;padding-right:21px!important}
+#main-content #view-spin .recent-game-copy strong{display:block!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#main-content #view-spin .recent-game-copy span{color:var(--quiet)!important;font:600 11px/1.4 var(--body-font)!important}
+#main-content #view-spin .recent-remove{color:var(--silver)!important;opacity:.8!important}
+#main-content #view-spin #card .game-card-actions-slot .icon-btn:is([aria-pressed=true],.is-on){color:var(--accent)!important;background:var(--tint)!important;border-color:var(--accent)!important}
+#main-content #view-spin #card .game-card-actions-slot .game-actions-heading{font:700 11px var(--body-font)!important;color:var(--accent)!important}
+#main-content .view .account-panel .account-status-pill,#main-content .view .ch-status-chip,#main-content .view .sync-state{color:var(--silver)!important;border-color:var(--edge)!important;background:var(--low)!important}
+#main-content .view .ra-input,#main-content .view .account-field input,#main-content .view textarea{color-scheme:dark}
+#main-content .view .ra-game .ra-game-heading,#main-content .view .ch-active .ch-text,#main-content .view .account-profile-copy{min-width:0;overflow-wrap:anywhere}
+#main-content .view .ch-active,#main-content .view .ra-block{padding:18px!important;border-radius:var(--curve)!important;border-color:var(--line)!important}
+#main-content .view .ra-block{background:var(--low)!important}
+#main-content .view .ra-stat strong,#main-content .view .ra-overview-copy strong{color:var(--accent)!important;font-family:var(--display)!important}
+#main-content .view .ra-game .ra-item,#main-content .view .badge-inventory-item{transition:border-color .16s}
+#main-content .view .ra-game .ra-item:hover,#main-content .view .badge-inventory-item:hover{border-color:var(--accent)!important}
+#main-content .view .spin-pool-chip{border:1px solid var(--line)!important;border-radius:var(--curve)!important}
+#main-content .view .spin-pool-result-copy,#main-content .view .spin-pool-card-copy{overflow-wrap:anywhere}
+#main-content .view .spin-pool-card-actions,#main-content .view .spin-pool-builder-actions{flex-wrap:wrap}
+#main-content .view .ch-option-icon svg,#main-content .view .ra-connect-emblem svg{stroke:var(--silver)!important}
+#main-content .view .panel .account-warning,#main-content .view .panel .sy-err{color:#ffe2b1!important}
+#main-content .view [hidden]{display:none!important}
+#main-content #view-spin #spin[hidden]{display:none!important}
+body #designer:not([hidden]){background:color-mix(in srgb,var(--surface) 92%,#161523)!important}
+body #designer .swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 0}
+body #designer .swatches button{padding:9px 3px;display:grid;gap:5px;justify-items:center;font:600 12px var(--body-font);border-radius:8px}
+body #designer .swatches button:hover{border-color:var(--accent)}
+body #designer .swatches i{width:65px;height:15px;border-radius:4px;border:1px solid #ffffff33}
+body #designer #reset-theme,body #designer #leave-design{background:#242131;color:#f6f4ff;border-color:#746e8b}
+@media(max-width:820px){
+ #main-content .view .panel .profile-showcase-title small{font-size:11px!important;letter-spacing:.02em!important}
+ #main-content .view .account-panel .account-actions .btn-gold{min-width:0!important}
+ #main-content .view .panel .spin-pool-card-actions>*{flex:auto}
+ #main-content .view .panel .spin-pool-builder{padding:13px!important}
+ #main-content .view #pool-side-panel .pool-browser-count{padding:9px!important}
+ #main-content #view-spin .pool-browser-heading-copy small{display:block!important}
+ #main-content #view-spin #card .game-artwork-stage .game-artwork-poster{align-self:center!important}
+ #main-content #view-spin #card .game-artwork-stage .game-artwork-copy{min-width:0!important}
+ #main-content #view-spin .recent-game{min-width:0!important}
+}
+@media(max-width:410px){
+ #main-content .view #tabs .tab{overflow-wrap:anywhere}
+ #main-content #view-achievements .profile-showcase-title small{font-size:11px!important}
+ #main-content #view-challenge .sc-big{padding-inline:2px!important}
+ #main-content #view-challenge .sc-big span{font-size:9px!important}
+ #main-content #view-spin #library .heading-tools{flex-wrap:wrap;gap:8px!important}
+ #main-content #library .text-action{font-size:12px!important}
+}
+@media(max-width:520px){
+ #main-content #view-achievements #ra-body{width:100%!important;min-width:0!important;grid-template-columns:minmax(0,1fr)!important}
+ #main-content #view-achievements #ra-body :is(.panel,.profile-showcase,.profile-badge-slot,.pack-subhead,.ra-settings,.profile-badge-slots){min-width:0!important;max-width:100%!important}
+ #main-content #view-achievements .profile-badge-slots{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #main-content #view-achievements .ra-connect-points{flex-wrap:wrap!important}
+ #main-content #view-spin .home-recent-strip{overflow:hidden!important}
+ #main-content #view-spin .recent-game-list{max-width:100%!important;overflow-x:auto!important}
+ #main-content #view-spin .workbench{overflow:clip;overflow-clip-margin:8px;padding-top:9px;padding-bottom:4px}
+ #main-content #view-spin .pool-browser,#main-content #view-spin #pool-side-panel,#main-content .view .pack-cabinet-head>div{min-width:0!important}
+ #main-content #view-spin .intro{padding-bottom:12px!important}
+ #main-content #view-spin .pool-browser-heading-copy small{line-height:1.45!important}
+}
+@media(max-width:355px){
+ #main-content #view-achievements .profile-showcase{padding:8px!important}
+ #main-content #view-achievements .profile-badge-slot{padding-inline:0!important}
+ #main-content #view-achievements .profile-badge-slot small{font-size:11px!important}
+ #main-content #view-achievements .profile-showcase-title small{white-space:normal!important}
+ #main-content #view-achievements .pack-cabinet{padding-inline:15px!important}
+}

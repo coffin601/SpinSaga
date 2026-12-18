@@ -1,6 +1,6 @@
 /* Spin Saga V1.2.0 Preview desktop home refinement service worker. */
-const CACHE = "spin-saga-v1.2.0-desktop-redesign-r17";
-const FILES = [
+const CACHE = "spin-saga-pins4-spin-saga-v1.2.0-desktop-redesign-r17";
+const FILES = ["pins.js","pins.css","demo.js","silver-right.svg","citadel.css", "relics.png", "citadel.png", "astrolabe.svg", "court.css", "silver-frame.svg", "badge-shield.svg", "cinzel.ttf", "filigree.svg", "saga.css", "appearance.js", "brand-logo.webp",
   "./",
   "manifest.webmanifest",
   "wheel-center-logo.png",
@@ -91,3 +91,4 @@ self.addEventListener("fetch", (event) => {
     });
   }));
 });
+
