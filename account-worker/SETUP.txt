@@ -1,7 +1,7 @@
 SPIN SAGA ACCOUNT SERVICE — CLOUDFLARE WORKER + D1
 ==================================================
 
-This service provides real username/password accounts for the static Spin Saga site. It is separate from the SteamGridDB artwork Worker. It stores account credentials and profile records in Cloudflare D1; password and recovery-code values are never stored in plaintext.
+This service provides private username/password accounts and cross-device cloud saves for the static Spin Saga site. It is separate from the SteamGridDB artwork Worker. Password and recovery-code values are never stored in plaintext.
 
 WHAT IT PROVIDES
 ----------------
@@ -11,8 +11,8 @@ WHAT IT PROVIDES
 - A one-time recovery code shown only when an account is created, a recovery code is rotated, a recovery code is used, or the owner resets the account.
 - Password reset using username + recovery code. A successful reset invalidates the old code and issues a replacement.
 - Owner-only recovery using a separate Cloudflare Worker secret. It resets the password to a temporary password supplied by the owner, rotates the recovery code, and revokes all current sessions. It does not retrieve or display the user's previous password.
-- Private-by-default player profiles with display name, short bio, profile visibility, and up to three equipped game badges.
-- Public profile lookup by username only when the owner has changed visibility to Public.
+- Private cloud saves that restore game progress, challenge history, custom pools, and badge collections when the same account signs in on another device.
+- Automatic sync after sign-in, with revision checks and safe merging when devices have changed their saves independently.
 - Private cloud save storage with revision checks and conflict responses for the app's merge logic.
 - 30-day revocable sessions. The browser stores only the session token; D1 stores only its SHA-256 hash. Password verification uses PBKDF2-HMAC-SHA-256 with 600,000 iterations and random per-account salt.
 
@@ -56,9 +56,9 @@ FRESH DEPLOYMENT
    npx wrangler deploy
    Wrangler prints the Worker URL, usually https://spin-saga-accounts.YOUR-SUBDOMAIN.workers.dev.
 
-6. The official Spin Saga GitHub Pages site has its account Worker URL preconfigured. Users can open Profile and create an account or sign in directly. If you are self-hosting the site or deploying a different Worker, open More → Spin Saga account service, paste your Worker URL, choose Save account service, then Test connection.
+6. The official Spin Saga GitHub Pages site has its account Worker URL preconfigured. Users can open Cloud Sync and create an account or sign in directly. If you are self-hosting the site or deploying a different Worker, open More → Advanced account service settings, paste your Worker URL, choose Save account service, then Test connection.
 
-7. Open the Profile tab and create your account. Save the recovery code shown immediately after registration. It is not emailed, stored in the browser, or shown again automatically.
+7. Open the Cloud Sync tab and create your account. Save the recovery code shown immediately after registration. It is not emailed, stored in the browser, or shown again automatically.
 
 OWNER ACCOUNT RECOVERY
 ----------------------
@@ -87,9 +87,7 @@ GET  /health                    Service health check
 POST /api/register              Create a username/password account
 POST /api/login                 Start a session
 POST /api/logout                Revoke current session
-GET  /api/me                    Read own profile
-PATCH /api/profile              Update own profile
-GET  /api/profile/{username}    Read a public profile
+GET  /api/me                    Read own account identity
 POST /api/password              Change password
 POST /api/recovery/rotate       Rotate one-time recovery code
 POST /api/recovery/use          Reset password using recovery code

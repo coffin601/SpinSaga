@@ -42,7 +42,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
    wheel-center-logo.png   original transparent center-emblem source.
    wheel-center-logo.webp  optional fallback source for the center canvas.
    icons/                apple-touch-icon.png (180), icon-192.png, icon-512.png: the coffin logo on purple.
-   account-worker/          separate Cloudflare Worker + D1 backend for Spin Saga accounts, profiles, recovery, and private cloud saves. Deploy separately; it is not hosted by GitHub Pages.
+   account-worker/          separate Cloudflare Worker + D1 backend for private Spin Saga accounts, recovery, and cloud saves. Deploy separately; it is not hosted by GitHub Pages.
    steamgriddb-worker/      separate artwork bridge; its SteamGridDB key stays in a Cloudflare Worker Secret.
    The <head> of the deployed page (meta tags, manifest link, icons) is written outside this guide; everything from the
    fonts <link> down is the app. The page also registers sw.js at the very end of <body>.
@@ -53,7 +53,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
              override order, when changing a style, edit or add at the END of the relevant block and check the
              "desktop: top bar with centered dock" block, which is last and wins. Colours are tokens: --hp (hue of the
              purple), --hg (secondary highlight hue), --s1 etc. (surfaces), --line, --text, and --muted. The default purple palette is fixed.
-   <body>    header (brand + coffin logo), six views switched by the dock: spin, challenge, achievements, profile, games, more.
+   <body>    header (brand + coffin logo), six views switched by the dock: spin, challenge, achievements, cloud sync, games, more.
              Plus <dialog id="zoom-dlg"> (cover zoom) and <dialog id="wz-dlg"> (first-time setup wizard), and #toast.
    <script id="catalog" type="application/json">   the game list. Rows are arrays:
              [title, platformId, year|null, genre|null, regionTag, artName?]. Platform ids are in PLATFORMS below.
@@ -64,7 +64,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
 4. THE MODEL
    Game = {i, title, platform, year, genre, norm, art, dec}; "i" is the row index in the catalog and is NOT stable across
    catalog edits, so anything saved uses the stable key  "platform|title"  (keyOf(i)); ALIAS maps old titles to kept ones.
-   State S = { selected[], saved:Set, played:Set, hidden:Set, recent[], spinPools[], packData, challenge, log[], trash[], chOn, tab, query }. packData stores earned foil packs, collected game badges, and up to three equipped profile badges.
+   State S = { selected[], saved:Set, played:Set, hidden:Set, recent[], spinPools[], packData, challenge, log[], trash[], chOn, tab, query }. packData stores earned foil packs, collected game badges, and up to three featured badges.
      selected  consoles in play (empty = all).     saved/played/hidden  lists of game indexes.
      spinPools named saved pools: [{id, name, games:[stable platform|title keys], updatedAt}].
        Search Spin creates a temporary pool from every match in the current Games search (not just the 60 visible rows).
@@ -79,14 +79,14 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
 
 5. LOCALSTORAGE KEYS (all prefixed "game-roullete:" from the app's earlier name)
    v1 (state)  view  ra (RetroAchievements username+key; never exported)  sync (legacy GitHub token, gist id, last sync, base
-   snapshot, sign-in info; never exported)  spin-saga:account-session:v1 (revocable session token + profile/sync metadata; never exported)  spin-saga:account-service-url:v1 (Worker URL)  snaps (restore points)  ra-map (manual game-to-RA links)  ra-skip (achievements
+   snapshot, sign-in info; never exported)  spin-saga:account-session:v1 (revocable session token + account/sync metadata; never exported)  spin-saga:account-service-url:v1 (Worker URL)  snaps (restore points)  ra-map (manual game-to-RA links)  ra-skip (achievements
    the user excluded)  ra-noset (games confirmed to have no RA set)  ra-list-* (cached RA game lists)  dev (legacy developer-unlock flag; cleared on startup; unlock is session-only)  setup (first-time wizard finished or skipped: "done"|"skip").
    Backups (More tab) include state + named custom spin pools + the RA link maps but NEVER the GitHub token or RA key. The Easy Sign-in passphrase is held in page memory only; older stored copies are scrubbed on load. Older backups without spinPools remain valid and restore with an empty custom-pool collection.
 
 6. ACCOUNTS AND CLOUD SYNC
-   New Spin Saga accounts use a unique username and password; no email or GitHub account is required. The Profile tab handles
-   registration, sign-in, recovery, display name, bio, private/public visibility, and the public profile lookup. Profiles are
-   private by default. Public profiles reveal only the display name, username, bio, and up to three equipped badges.
+   New Spin Saga accounts use a unique username and password; no email or GitHub account is required. The Cloud Sync tab handles
+   registration, sign-in, and recovery for a private save. Signing in on another device restores and merges game progress,
+   challenge history, recent spins, custom pools, badge collections, and other saved game settings. There are no public player profiles.
    Account credentials are handled by account-worker/worker.js and stored in Cloudflare D1. Passwords use PBKDF2-HMAC-SHA-256
    with 600,000 iterations and a per-account random salt; D1 stores only the derived hash. Recovery codes are high-entropy, stored as hashes, shown
    once, and rotated after use. The owner recovery route requires OWNER_RECOVERY_KEY as a server-side Worker Secret; it sets
@@ -94,7 +94,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
    The private Spin Saga save is stored in D1 under the authenticated account. Revision-checked writes return a conflict
    rather than silently overwriting a newer save; the app performs a three-way merge and keeps local restore points.
    The 30-day session token is stored locally but never included in JSON backups or in the synced save. The account Worker
-   URL is configured under More → Spin Saga account service. See account-worker/SETUP.txt before enabling new accounts.
+   URL is preconfigured for the official site. Advanced account service settings are under More for self-hosted deployments.
 
    Existing GitHub Gist sync remains available under More → Legacy GitHub Gist sync for earlier V1.1.0 accounts. It is
    retained as a compatibility path; it is not required for new Spin Saga accounts. Its token and Easy Sign-in details
@@ -104,7 +104,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
      spin pools merge by pool id with per-game add/remove diffs, so independent additions and removals are preserved.
      The single challenge conflicts by latest start. RA links/no-set/skips merge per game, and the artwork bridge follows explicit changes.
    - A first-connect chooser appears whenever this device has meaningful data, including console selection, recent picks,
-     RA link decisions, challenge history, lists, badge packs/profile badges, or an artwork-bridge preference. It must never silently replace these with a cloud save.
+     RA link decisions, challenge history, lists, badge packs/featured badges, or an artwork-bridge preference. It must never silently replace these with a cloud save.
    - syncNow reads remote FIRST and never pushes if the read failed. GitHub API requests and response-body reads have a
      15-second timeout; a stalled request stops safely and leaves the local data intact. A restore point (snapMake) is saved
      on the device before sync replacement, cloud restore, or manual backup restore. Every push is a gist revision, so Cloud history can roll back.
@@ -120,7 +120,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
 
 7. FIRST-TIME CHALLENGE ACCESS
    A connected Spin Saga account or existing legacy GitHub cloud save is required for Challenge Mode by default. A new
-   user without either is directed to the Profile tab to create an account or sign in. Registration shows a one-time recovery
+   user without either is directed to the Cloud Sync tab to create an account or sign in. Registration shows a one-time recovery
    code; users must save it because there is no email reset. Existing V1.1.0 users with a connected GitHub save remain accepted.
    Challenge Mode still requires a linked RetroAchievements account and the existing Hardcore 100% gate before Done.
    The Developer panel has a device-local override for local testing. Entry point for a new account prompt: wzOpen(thenFn).
@@ -134,7 +134,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
    allowed: raGate(game) blocks it until RA is linked and every achievement is earned in HARDCORE mode (skippable ones
    excluded). The person still presses the button themselves. Games without an RA set must be explicitly confirmed by the person,
    including consoles that RA does not yet support.
-   The "Achievements" tab lists challenge-game achievements and the Badge Cabinet. Completing a Challenge Mode game grants one unopened foil pack; opening it reveals a game-themed collectible badge. Badges can be equipped in up to three profile display slots.
+   The "Achievements" tab lists challenge-game achievements and the Badge Cabinet. Completing a Challenge Mode game grants one unopened foil pack; opening it reveals a game-themed collectible badge. Badges can be equipped in up to three featured badge slots.
 
 9. CHALLENGE FLOW
    Turn on challenge mode -> spin (rollChallenge, m:"spun") OR pick your own game in the Challenge tab (ch-pick,
@@ -152,7 +152,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
 11. THINGS THE OWNER HAS EXPLICITLY ASKED FOR OR REJECTED (do not undo)
    - The default purple look is fixed. There is no manual recoloring setting or automatic artwork-driven theme change. No Halloween theme, no site-wide coffin theme, no cross, no
      background artwork. The logo has a coffin (the real one in the header; do not redraw a different one).
-   - The wheel has a fixed radial console-logo layout with a transparent, no-text center emblem. No Switch games. Profile decoration remains limited to the earned Badge Pack collection and equipped badge display; account profile also supports a display name, short bio, and private/public visibility. There is no avatar uploader or theme customisation.
+   - The wheel has a fixed radial console-logo layout with a transparent, no-text center emblem. No Switch games. Badge packs and featured badges are collected in Achievements and sync with the private save. There are no public player profiles, avatar uploads, or profile themes.
    - Header text "Spin Saga" in Bungee; custom SVG lettering was tried and reverted.
    - Tab is called "Achievements". Ratings are /10 with half stars and no average shown. Log clearing lives in More.
    - Never publish/zip after every small change; only when asked.
@@ -164,7 +164,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
    - Never auto-delete user data. Anything removed goes to trash or a restore point first.
    - Test on a narrow phone width (~390px) and a wide screen; check the 4 desktop/Thor widths for overflow.
    - Release checklist: bump CACHE in sw.js, upload both files, hard-refresh once.
-   - Network calls go only to: the configured Spin Saga account Worker (accounts/profile/private cloud saves), api.github.com (legacy sync/sign-in), retroachievements.org (+ media.), thumbnails.libretro.com
+   - Network calls go only to: the configured Spin Saga account Worker (private accounts/cloud saves), api.github.com (legacy sync/sign-in), retroachievements.org (+ media.), thumbnails.libretro.com
      (cover art), fonts.googleapis.com / fonts.gstatic.com.
    - Untested against the live services from the build environment (only mocked): real GitHub sync/sign-in. When touching
      them, be conservative and keep the read-before-write order.
@@ -3480,7 +3480,7 @@ body::before, body::after { content:none !important; display:none !important; }
       <button type="button" class="nav-btn" data-go="spin" aria-label="Home" aria-current="page"><span class="nav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><path d="M16.25 13.76L20.31 15.44M13.76 16.25L15.44 20.31M10.24 16.25L8.56 20.31M7.75 13.76L3.69 15.44M7.75 10.24L3.69 8.56M10.24 7.75L8.56 3.69M13.76 7.75L15.44 3.69M16.25 10.24L20.31 8.56"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="3.2" r="1.5" fill="currentColor" stroke="none"/></svg></span><span class="nav-label">Home</span></button>
       <button type="button" class="nav-btn" data-go="challenge" id="nav-ch" aria-label="Challenges"><span class="nav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><i class="nav-dot"></i></span><span class="nav-label">Challenges</span></button>
       <button type="button" class="nav-btn" data-go="achievements" aria-label="Achievements"><span class="nav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 8 5-3 5 3-1.5-8"/></svg></span><span class="nav-label">Achievements</span></button>
-      <button type="button" class="nav-btn" data-go="profile" aria-label="Profile"><span class="nav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="nav-label">Profile</span></button>
+      <button type="button" class="nav-btn" data-go="profile" aria-label="Cloud Sync"><span class="nav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16.2A4.8 4.8 0 0 0 18 7h-1.2A7 7 0 0 0 3 9.6 4.4 4.4 0 0 0 4.4 18H19"/><path d="m8 14 4 4 4-4M12 18V10"/></svg></span><span class="nav-label">Cloud Sync</span></button>
       <button type="button" class="nav-btn" data-go="games" aria-label="Library"><span class="nav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><rect x="3" y="4" width="18" height="4" rx="1.2"/><rect x="3" y="10" width="18" height="4" rx="1.2"/><rect x="3" y="16" width="18" height="4" rx="1.2"/></svg></span><span class="nav-label">Library</span></button>
       <button type="button" class="nav-btn" data-go="more" aria-label="More"><span class="nav-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="nav-label">More</span></button>
     </nav>
@@ -3578,9 +3578,9 @@ body::before, body::after { content:none !important; display:none !important; }
 
     <section class="view" data-view="profile" id="view-profile" aria-labelledby="profile-title" hidden>
       <header class="view-head profile-hero">
-        <span class="achievements-hero-kicker">YOUR SPIN SAGA IDENTITY</span>
-        <h1 id="profile-title">Profile</h1>
-        <p class="hero-sub">Your account, your badge display, and the details you choose to share.</p>
+        <span class="achievements-hero-kicker">YOUR PRIVATE GAME SAVE</span>
+        <h1 id="profile-title">Cloud Sync</h1>
+        <p class="hero-sub">Sign in on any device to restore your Spin Saga progress. Changes sync automatically.</p>
       </header>
       <div id="account-profile-body"></div>
     </section>
@@ -3652,16 +3652,16 @@ body::before, body::after { content:none !important; display:none !important; }
         <p class="list-note controller-controls-status" id="controller-controls-status" role="status" aria-live="polite">Controller controls are enabled on this device.</p>
       </div>
       <div class="panel">
-        <details class="backup" id="account-service-details" open>
-          <summary>Spin Saga account service</summary>
-          <p class="list-note">Spin Saga accounts use a unique username and password. No email address or GitHub account is required. The service stores account credentials, profile details, recovery-code hashes, and your private cloud save.</p>
+        <details class="backup" id="account-service-details">
+          <summary>Advanced account service settings</summary>
+          <p class="list-note">The official Spin Saga account service is preconfigured. Sign in from Cloud Sync to restore your private save. Use these controls only if you host a different account service or need to check the connection.</p>
           <label class="field-label" for="account-service-url">Account Worker URL</label>
           <input class="ra-input" id="account-service-url" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="https://spin-saga-accounts.your-subdomain.workers.dev">
           <div class="backup-actions">
             <button type="button" class="btn-gold" data-act="account-service-save">Save account service</button>
             <button type="button" class="btn-soft" data-act="account-service-test">Test connection</button>
           </div>
-          <p class="list-note" id="account-service-status" role="status" aria-live="polite">Account service is not configured on this device. Setup instructions are included in account-worker/SETUP.txt.</p>
+          <p class="list-note" id="account-service-status" role="status" aria-live="polite">Spin Saga accounts are ready to use.</p>
         </details>
       </div>
       <div class="panel">
@@ -3683,7 +3683,7 @@ body::before, body::after { content:none !important; display:none !important; }
           <p class="list-note">Add a finished game to your log by hand.</p>
           <label class="dev-bypass-option" for="dev-challenge-bypass">
             <input type="checkbox" id="dev-challenge-bypass" data-act="dev-challenge-bypass">
-            <span><strong>Allow challenges without signing in</strong><small>Device-local developer override. Normal accounts are created from the Profile tab; RetroAchievements checks for 100% completion still apply.</small></span>
+            <span><strong>Allow challenges without signing in</strong><small>Device-local developer override. Normal accounts are created from the Cloud Sync tab; RetroAchievements checks for 100% completion still apply.</small></span>
           </label>
           <label class="field"><span class="field-label">Game</span><input class="ra-input" id="dev-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search the catalog"></label>
           <div id="dev-results"></div>
@@ -5500,8 +5500,8 @@ body::before, body::after { content:none !important; display:none !important; }
       var b = equipped[i];
       slots += b ? '<div class="profile-badge-slot is-filled">' + badgeArtHTML(b, false) + '<span>' + esc(b.title) + '</span><button type="button" data-act="badge-unequip" data-id="' + esc(b.id) + '" aria-label="Remove badge from profile">×</button></div>' : '<div class="profile-badge-slot is-empty"><span>＋</span><small>Empty badge slot</small></div>';
     }
-    var inventory = d.badges.length ? '<div class="badge-inventory">' + d.badges.slice().reverse().map(function (b) { var on = d.equipped.indexOf(b.id) > -1; return '<article class="badge-inventory-item">' + badgeArtHTML(b, false) + '<span class="badge-inventory-copy"><strong>' + esc(b.title) + '</strong><small>' + esc(NAMES[b.platform] || b.platform) + ' · ' + rarityName(b.rarity) + '</small></span><button type="button" class="btn-soft btn-sm" data-act="badge-equip" data-id="' + esc(b.id) + '"' + (on ? ' disabled' : '') + '>' + (on ? 'On profile' : 'Equip') + '</button></article>'; }).join("") + '</div>' : '<p class="pack-empty-note">Your first badge is waiting inside your next pack.</p>';
-    return '<section class="pack-cabinet panel"><div class="pack-cabinet-head"><div><span class="ra-eyebrow">YOUR PERSONAL COLLECTION</span><h2>Badge cabinet</h2><p>Complete a Challenge Mode game to earn a foil pack. Every badge is inspired by the game you finished.</p></div><span class="pack-count">' + d.badges.length + ' <small>BADGES</small></span></div><div class="profile-showcase"><div class="profile-showcase-title"><span>YOUR PROFILE</span><small>Choose up to three badges to display</small></div><div class="profile-badge-slots">' + slots + '</div></div>' + (packs ? '<div class="earned-packs"><div class="pack-subhead"><strong>Unopened packs</strong><span>' + d.packs.length + ' waiting</span></div>' + packs + '</div>' : '') + '<div class="pack-subhead badge-inventory-title"><strong>Badge collection</strong><span>' + d.badges.length + ' collected</span></div>' + inventory + '</section>';
+    var inventory = d.badges.length ? '<div class="badge-inventory">' + d.badges.slice().reverse().map(function (b) { var on = d.equipped.indexOf(b.id) > -1; return '<article class="badge-inventory-item">' + badgeArtHTML(b, false) + '<span class="badge-inventory-copy"><strong>' + esc(b.title) + '</strong><small>' + esc(NAMES[b.platform] || b.platform) + ' · ' + rarityName(b.rarity) + '</small></span><button type="button" class="btn-soft btn-sm" data-act="badge-equip" data-id="' + esc(b.id) + '"' + (on ? ' disabled' : '') + '>' + (on ? 'Featured' : 'Equip') + '</button></article>'; }).join("") + '</div>' : '<p class="pack-empty-note">Your first badge is waiting inside your next pack.</p>';
+    return '<section class="pack-cabinet panel"><div class="pack-cabinet-head"><div><span class="ra-eyebrow">YOUR PERSONAL COLLECTION</span><h2>Badge cabinet</h2><p>Complete a Challenge Mode game to earn a foil pack. Every badge is inspired by the game you finished.</p></div><span class="pack-count">' + d.badges.length + ' <small>BADGES</small></span></div><div class="profile-showcase"><div class="profile-showcase-title"><span>YOUR SHOWCASE</span><small>Choose up to three badges to feature</small></div><div class="profile-badge-slots">' + slots + '</div></div>' + (packs ? '<div class="earned-packs"><div class="pack-subhead"><strong>Unopened packs</strong><span>' + d.packs.length + ' waiting</span></div>' + packs + '</div>' : '') + '<div class="pack-subhead badge-inventory-title"><strong>Badge collection</strong><span>' + d.badges.length + ' collected</span></div>' + inventory + '</section>';
   }
   function showPackOpening(id) {
     S.packData = cleanPackData(S.packData);
@@ -5884,7 +5884,7 @@ body::before, body::after { content:none !important; display:none !important; }
   var ACCOUNT_KEY = "spin-saga:account-session:v1", ACCOUNT_URL_KEY = "spin-saga:account-service-url:v1";
   var AC = { token: "", profile: null, revision: 0, base: null, at: 0 };
   var accountServiceURL = "https://spin-saga-accounts.clayaidyn601.workers.dev", accountMode = "register", accountBusy = false, accountError = "";
-  var accountPendingRecoveryCode = "", accountViewedProfile = null, accountViewError = "";
+  var accountPendingRecoveryCode = "";
   var accountSyncTimer = 0, accountSyncBusy = false, accountProfileTimer = 0, accountStatusMessage = "";
   try {
     var savedAccountServiceURL = String(localStorage.getItem(ACCOUNT_URL_KEY) || "").trim();
@@ -6408,7 +6408,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (accountSyncTimer) clearTimeout(accountSyncTimer); if (accountProfileTimer) clearTimeout(accountProfileTimer);
     accountSyncTimer = 0; accountProfileTimer = 0;
     AC = { token: "", profile: null, revision: 0, base: null, at: 0 };
-    accountPendingRecoveryCode = ""; accountViewedProfile = null;
+    accountPendingRecoveryCode = "";
     try { localStorage.removeItem(ACCOUNT_KEY); } catch (e) {}
   }
   function accountRequest(path, method, body, extraHeaders, allowConflict) {
@@ -6450,21 +6450,6 @@ body::before, body::after { content:none !important; display:none !important; }
     var input = $("account-service-url"); if (input) input.value = accountServiceURL;
     accountSetStatus(accountStatusMessage, false);
   }
-  function accountProfileBadges() {
-    S.packData = cleanPackData(S.packData);
-    return S.packData.equipped.slice(0, 3).map(function (id) {
-      var badge = S.packData.badges.find(function (b) { return b.id === id; }); if (!badge) return null;
-      return { id: badge.id, k: badge.k, title: badge.title, platform: badge.platform, rarity: badge.rarity };
-    }).filter(Boolean);
-  }
-  function accountSaveBadgesToProfile() {
-    if (!AC.token || !AC.profile) return Promise.resolve();
-    var badges = accountProfileBadges();
-    if (JSON.stringify(badges) === JSON.stringify(AC.profile.badges || [])) return Promise.resolve();
-    return accountRequest("/api/profile", "PATCH", { displayName: AC.profile.displayName, bio: AC.profile.bio, visibility: AC.profile.visibility, badges: badges })
-      .then(function (result) { AC.profile = result.data.profile; accountSaveLocal(); if (curView() === "profile") renderAccountPage(); })
-      .catch(function () {});
-  }
   function accountWriteState(state, retry) {
     retry = Number(retry) || 0;
     var normalized = syNorm(state);
@@ -6502,11 +6487,10 @@ body::before, body::after { content:none !important; display:none !important; }
     // Keep a newly issued recovery code visible until the user explicitly dismisses it,
     // including when they sign in after using the recovery form.
     if (hasRecoveryCode && data.recoveryCode) accountPendingRecoveryCode = String(data.recoveryCode);
-    accountError = ""; accountViewError = ""; accountSaveLocal();
+    accountError = ""; accountSaveLocal();
     accountBusy = true; renderAccountPage();
     return accountLoadCloud().then(function () {
-      accountStatusMessage = "Signed in. Changes to your Spin Saga save sync to this account.";
-      return accountSaveBadgesToProfile();
+      accountStatusMessage = "Your Spin Saga save is synced to this account.";
     }).catch(function (error) {
       // Authentication remains valid even if the initial save download is interrupted.
       accountStatusMessage = "Signed in, but cloud-save sync could not finish: " + accountMessage(error);
@@ -6549,17 +6533,6 @@ body::before, body::after { content:none !important; display:none !important; }
       accountBusy = false; renderAccountPage();
     }).catch(function (error) { accountBusy = false; accountError = accountMessage(error); renderAccountPage(); });
   }
-  function accountSaveProfile() {
-    if (!AC.token) return;
-    var displayName = $("account-display-name") ? $("account-display-name").value.trim() : "";
-    var bio = $("account-bio") ? $("account-bio").value.trim() : "";
-    var visibility = $("account-visibility") ? $("account-visibility").value : "private";
-    if (displayName.length > 28 || bio.length > 160) { accountError = "Display names are limited to 28 characters and bios to 160."; renderAccountPage(); return; }
-    accountBusy = true; accountError = ""; renderAccountPage();
-    accountRequest("/api/profile", "PATCH", { displayName: displayName, bio: bio, visibility: visibility, badges: accountProfileBadges() })
-      .then(function (result) { AC.profile = result.data.profile; accountSaveLocal(); accountBusy = false; accountStatusMessage = "Profile saved."; renderAccountPage(); })
-      .catch(function (error) { accountBusy = false; accountError = accountMessage(error); renderAccountPage(); });
-  }
   function accountChangePassword() {
     var current = $("account-current-password") ? $("account-current-password").value : "";
     var next = $("account-new-password") ? $("account-new-password").value : "";
@@ -6579,25 +6552,16 @@ body::before, body::after { content:none !important; display:none !important; }
     }).catch(function (error) { accountBusy = false; accountError = accountMessage(error); renderAccountPage(); });
   }
   function accountLogout() {
-    if (!AC.token) return;
-    accountBusy = true; renderAccountPage();
-    accountRequest("/api/logout", "POST", {}).catch(function () {}).then(function () {
+    if (!AC.token || accountBusy || accountSyncBusy) return;
+    if (accountSyncTimer) clearTimeout(accountSyncTimer); accountSyncTimer = 0;
+    accountBusy = true; accountStatusMessage = "Saving your latest changes before signing out…"; renderAccountPage();
+    var current = syState();
+    var save = !AC.base ? accountLoadCloud() : (syStr(current) === syStr(AC.base) ? Promise.resolve() : accountWriteState(current, 0));
+    save.then(function () { return accountRequest("/api/logout", "POST", {}); }).then(function () {
       accountClearLocal(); accountBusy = false; accountStatusMessage = "Signed out of this device."; accountError = ""; renderAccountPage(); renderSync(); renderChallenge(); toast("Signed out");
+    }).catch(function (error) {
+      accountBusy = false; accountStatusMessage = "Your latest save could not be confirmed. You are still signed in, and your device copy is safe."; accountError = accountMessage(error); renderAccountPage();
     });
-  }
-  function accountLookup() {
-    var user = $("account-lookup-user") ? $("account-lookup-user").value.trim().replace(/^@/, "") : "";
-    if (!user) { accountViewError = "Enter a username to look up."; renderAccountPage(); return; }
-    accountViewError = "Looking up profile…"; accountViewedProfile = null; renderAccountPage();
-    accountRequest("/api/profile/" + encodeURIComponent(user), "GET").then(function (result) {
-      accountViewedProfile = result.data.profile; accountViewError = ""; renderAccountPage();
-    }).catch(function (error) { accountViewError = error.message || "That profile could not be found or is private."; renderAccountPage(); });
-  }
-  function accountPublicProfileHTML(profile) {
-    if (!profile) return "";
-    var initial = esc((profile.displayName || profile.username || "?").slice(0, 1).toUpperCase());
-    var badges = (profile.badges || []).slice(0, 3).map(function (b) { return '<div class="account-badge-item">' + badgeArtHTML(b, false) + '<strong>' + esc(b.title) + '</strong></div>'; }).join("");
-    return '<section class="account-panel"><div class="account-profile-head"><div class="account-avatar">' + initial + '</div><div class="account-profile-copy"><strong>' + esc(profile.displayName || profile.username) + '</strong><small>@' + esc(profile.username) + '</small></div></div>' + (profile.bio ? '<p>' + esc(profile.bio) + '</p>' : '') + '<div class="account-badge-display">' + (badges || '<p class="account-public-note">No profile badges displayed.</p>') + '</div><p class="account-public-note">Public Spin Saga profile</p></section>';
   }
   function renderAccountPage() {
     var root = $("account-profile-body"); if (!root) return;
@@ -6608,10 +6572,10 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!AC.token || !AC.profile) {
       var err = accountError ? '<p class="account-error" role="alert">' + esc(accountError) + '</p>' : "";
       if (!accountServiceURL) html += '<section class="account-panel"><span class="account-eyebrow">ACCOUNT SERVICE REQUIRED</span><h2>Connect Spin Saga accounts</h2><p>First, deploy the included <strong>account-worker</strong> service to Cloudflare, create its D1 database, and paste its Worker URL under <strong>More → Spin Saga account service</strong>. No GitHub or email account is required.</p><button type="button" class="btn-soft" data-go="more">Open account service settings</button></section>';
-      html += '<section class="account-panel"><span class="account-eyebrow">SPIN SAGA ACCOUNT</span><h2>' + (accountMode === "register" ? "Create your account" : accountMode === "recover" ? "Recover your account" : "Welcome back") + '</h2><p>Use a unique username and your own password. Your account holds your profile and private Spin Saga cloud save; no email address is collected.</p>' + err;
+      html += '<section class="account-panel"><span class="account-eyebrow">PRIVATE CLOUD SAVE</span><h2>' + (accountMode === "register" ? "Create your sync account" : accountMode === "recover" ? "Recover your account" : "Sign in to sync") + '</h2><p>Your current device save merges into your account when you create it. Sign in with the same username and password on another device to restore your saved games, challenge progress, recent spins, custom pools, and badges. Changes then sync automatically.</p>' + err;
       if (accountBusy) html += '<p>Contacting the account service…</p>';
       if (accountMode === "register") {
-        html += '<p class="account-public-note">Already using Legacy GitHub Gist sync? Sync it on this device first. The new account imports the state available locally; it does not automatically pull an older Gist from another device.</p>';
+        html += '<p class="account-public-note">Have an older GitHub sync on another device? Open it there first and let it sync, then create your account on that device. Your current device progress will be brought into your account.</p>';
         html += '<div class="account-field"><label for="account-register-user">Username</label><input id="account-register-user" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="Your unique username"></div><div class="account-field"><label for="account-register-pass">Password or passphrase (10–128 characters)</label><input id="account-register-pass" type="password" autocomplete="new-password" maxlength="128"></div><div class="account-field"><label for="account-register-confirm">Confirm password</label><input id="account-register-confirm" type="password" autocomplete="new-password" maxlength="128"></div><div class="account-actions"><button type="button" class="btn-gold" data-act="account-register"' + (accountBusy ? ' disabled' : '') + '>Create account</button></div><div class="account-switch"><button class="account-link" type="button" data-act="account-mode-login">Already have an account? Sign in</button></div>';
       } else if (accountMode === "recover") {
         html += '<div class="account-field"><label for="account-recover-user">Username</label><input id="account-recover-user" autocomplete="username" autocapitalize="off" spellcheck="false"></div><div class="account-field"><label for="account-recover-code">One-time recovery code</label><input id="account-recover-code" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><div class="account-field"><label for="account-recover-pass">New password (10–128 characters)</label><input id="account-recover-pass" type="password" autocomplete="new-password"></div><div class="account-field"><label for="account-recover-confirm">Confirm new password</label><input id="account-recover-confirm" type="password" autocomplete="new-password"></div><div class="account-actions"><button type="button" class="btn-gold" data-act="account-recover"' + (accountBusy ? ' disabled' : '') + '>Reset password</button></div><div class="account-switch"><button class="account-link" type="button" data-act="account-mode-login">Back to sign in</button></div>';
@@ -6620,15 +6584,12 @@ body::before, body::after { content:none !important; display:none !important; }
       }
       html += '</section>';
     } else {
-      var profile = AC.profile, initial = esc((profile.displayName || profile.username || "?").slice(0, 1).toUpperCase());
-      var ownBadges = accountProfileBadges().map(function (b) { return '<div class="account-badge-item">' + badgeArtHTML(b, false) + '<strong>' + esc(b.title) + '</strong></div>'; }).join("");
-      html += '<section class="account-panel"><div class="account-profile-head"><div class="account-avatar">' + initial + '</div><div class="account-profile-copy"><strong>' + esc(profile.displayName || profile.username) + '</strong><small>@' + esc(profile.username) + '</small><span class="account-status-pill">Signed in</span></div></div><p>Your profile and private cloud save are connected to this Spin Saga account. ' + (AC.at ? 'Last cloud save: ' + esc(fmtWhen(AC.at)) + '.' : 'Your cloud save is ready to sync.') + '</p><div class="account-actions"><button type="button" class="btn-soft" data-act="account-sync-now"' + (accountSyncBusy ? ' disabled' : '') + '>Sync cloud save now</button></div><div class="account-badge-display">' + (ownBadges || '<p class="account-public-note">Your equipped Challenge badges will appear here.</p>') + '</div><p class="account-public-note">Your badges are managed from Achievements. A public profile only displays badges you have equipped.</p></section>';
-      html += '<section class="account-panel"><span class="account-eyebrow">PROFILE DETAILS</span><h2>Make it yours</h2><div class="account-field"><label for="account-display-name">Display name</label><input id="account-display-name" maxlength="28" value="' + esc(profile.displayName || profile.username) + '"></div><div class="account-field"><label for="account-bio">Bio (160 characters max)</label><textarea id="account-bio" maxlength="160" placeholder="A little about your gaming tastes…">' + esc(profile.bio || "") + '</textarea></div><div class="account-field"><label for="account-visibility">Profile visibility</label><select id="account-visibility"><option value="private"' + (profile.visibility !== "public" ? ' selected' : '') + '>Private — only you can view it</option><option value="public"' + (profile.visibility === "public" ? ' selected' : '') + '>Public — anyone with your username can view it</option></select></div><div class="account-actions"><button type="button" class="btn-gold" data-act="account-save-profile"' + (accountBusy ? ' disabled' : '') + '>Save profile</button><button type="button" class="btn-soft" data-act="account-logout">Sign out</button></div></section>';
-      html += '<section class="account-panel"><span class="account-eyebrow">ACCOUNT SECURITY</span><h2>Change password</h2><div class="account-field"><label for="account-current-password">Current password</label><input id="account-current-password" type="password" autocomplete="current-password"></div><div class="account-field"><label for="account-new-password">New password (10–128 characters)</label><input id="account-new-password" type="password" autocomplete="new-password"></div><div class="account-field"><label for="account-new-password-confirm">Confirm new password</label><input id="account-new-password-confirm" type="password" autocomplete="new-password"></div><div class="account-actions"><button type="button" class="btn-soft" data-act="account-change-password"' + (accountBusy ? ' disabled' : '') + '>Update password</button></div><div class="account-field"><label for="account-recovery-current-password">Current password to replace your recovery code</label><input id="account-recovery-current-password" type="password" autocomplete="current-password"></div><div class="account-actions"><button type="button" class="btn-soft" data-act="account-rotate-recovery"' + (accountBusy ? ' disabled' : '') + '>Generate a new recovery code</button></div><p class="account-warning">Your recovery code is one-time use. Keep it somewhere safe. There is no email-based reset.</p></section>';
+      var profile = AC.profile || {}, cloudBadgeData = cleanPackData(S.packData);
+      html += '<section class="account-panel"><span class="account-eyebrow">PRIVATE SAVE CONNECTED</span><h2>Signed in as @' + esc(profile.username || "player") + '</h2><p>' + (AC.at ? 'Last synced ' + esc(fmtWhen(AC.at)) + '.' : 'Your save is ready to sync.') + ' The save is private to this account. Sign in on another device with the same details to restore it.</p><div class="account-actions"><button type="button" class="btn-gold" data-act="account-sync-now"' + (accountSyncBusy || accountBusy ? ' disabled' : '') + '>Sync now</button><button type="button" class="btn-soft" data-act="account-logout"' + (accountBusy || accountSyncBusy ? ' disabled' : '') + '>Sign out</button></div><p class="account-public-note">' + cloudBadgeData.badges.length + ' badges collected · ' + cloudBadgeData.equipped.length + ' featured. Your badge collection syncs with your save.</p></section>';
+      html += '<details class="backup account-panel"><summary>Password and recovery</summary><div class="account-security-body"><div class="account-field"><label for="account-current-password">Current password</label><input id="account-current-password" type="password" autocomplete="current-password"></div><div class="account-field"><label for="account-new-password">New password (10–128 characters)</label><input id="account-new-password" type="password" autocomplete="new-password"></div><div class="account-field"><label for="account-new-password-confirm">Confirm new password</label><input id="account-new-password-confirm" type="password" autocomplete="new-password"></div><div class="account-actions"><button type="button" class="btn-soft" data-act="account-change-password"' + (accountBusy ? ' disabled' : '') + '>Update password</button></div><div class="account-field"><label for="account-recovery-current-password">Current password to replace your recovery code</label><input id="account-recovery-current-password" type="password" autocomplete="current-password"></div><div class="account-actions"><button type="button" class="btn-soft" data-act="account-rotate-recovery"' + (accountBusy ? ' disabled' : '') + '>Generate a new recovery code</button></div><p class="account-warning">Keep your one-time recovery code somewhere safe. It is required to reset your password; there is no email reset.</p></div></details>';
       if (accountStatusMessage) html += '<p class="account-service-note" role="status">' + esc(accountStatusMessage) + '</p>';
       if (accountError) html += '<p class="account-error" role="alert">' + esc(accountError) + '</p>';
     }
-    html += '<section class="account-panel"><span class="account-eyebrow">COMMUNITY PROFILES</span><h2>Look up a player</h2><p>Only profiles set to Public can be found by username. Private profiles are not exposed in search.</p><div class="account-field"><label for="account-lookup-user">Username</label><input id="account-lookup-user" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter a Spin Saga username"></div><div class="account-actions"><button type="button" class="btn-soft" data-act="account-profile-lookup">View public profile</button></div>' + (accountViewError ? '<p class="account-error" role="status">' + esc(accountViewError) + '</p>' : '') + (accountViewedProfile ? accountPublicProfileHTML(accountViewedProfile) : '') + '</section>';
     root.innerHTML = html;
   }
   function accountTestService() {
@@ -6654,7 +6615,7 @@ body::before, body::after { content:none !important; display:none !important; }
     }
     accountRequest("/api/me", "GET").then(function (result) {
       AC.profile = result.data.profile || AC.profile; accountSaveLocal(); return accountLoadCloud();
-    }).then(function () { accountSaveBadgesToProfile(); renderAccountPage(); renderSync(); })
+    }).then(function () { renderAccountPage(); renderSync(); })
       .catch(function (error) { if (error && error.status === 401) { accountClearLocal(); accountError = "Your Spin Saga session expired. Sign in again."; } else accountStatusMessage = accountMessage(error); renderAccountPage(); });
   }
   function accountTouch() {
@@ -6670,7 +6631,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (syStr(current) === syStr(AC.base)) { if (manual) toast("Your account save is up to date"); return; }
     accountSyncBusy = true; accountStatusMessage = "Syncing your Spin Saga save…"; if (curView() === "profile") renderAccountPage();
     accountWriteState(current, 0).then(function () {
-      accountStatusMessage = "Your cloud save is up to date."; accountSaveBadgesToProfile(); if (manual) toast("Account save synced");
+      accountStatusMessage = "Your cloud save is up to date."; if (manual) toast("Account save synced");
     }).catch(function (error) { accountStatusMessage = accountMessage(error); if (manual) toast("Sync could not be confirmed. Your local save is safe."); })
       .then(function () { accountSyncBusy = false; accountSaveLocal(); if (curView() === "profile") renderAccountPage(); });
   }
@@ -6776,7 +6737,7 @@ body::before, body::after { content:none !important; display:none !important; }
   function setupMark(v) { try { localStorage.setItem(SETUP_KEY, v); } catch (e) {} }
   function setupNeeded() { return !devChallengeBypass() && !AC.token && (!SY.t || setupFlag() === "pending"); } // legacy GitHub sync remains accepted for existing users
   function wzOpen(then) {
-    // New users are sent to the native Spin Saga Profile page rather than the old GitHub-token wizard.
+    // New users are sent to the native Spin Saga Cloud Sync page rather than the old GitHub-token wizard.
     WZ = { step: "account", err: "", busy: false, then: then || null, returnView: curView(), user: "" };
     accountMode = "register"; accountError = ""; setView("profile"); renderAccountPage();
     toast("Create or sign in to a Spin Saga account to continue.");
@@ -6996,12 +6957,10 @@ body::before, body::after { content:none !important; display:none !important; }
     if (act === "account-register") { accountRegister(); return; }
     if (act === "account-login") { accountLogin(); return; }
     if (act === "account-recover") { accountRecover(); return; }
-    if (act === "account-save-profile") { accountSaveProfile(); return; }
     if (act === "account-sync-now") { accountSyncNow(true); return; }
     if (act === "account-change-password") { accountChangePassword(); return; }
     if (act === "account-rotate-recovery") { accountRotateRecovery(); return; }
     if (act === "account-logout") { accountLogout(); return; }
-    if (act === "account-profile-lookup") { accountLookup(); return; }
     if (act === "account-recovery-saved") { accountPendingRecoveryCode = ""; accountError = ""; renderAccountPage(); toast("Recovery code hidden. Keep your saved copy safe."); return; }
     if (act === "account-copy-recovery") {
       var code = accountPendingRecoveryCode;
@@ -7030,11 +6989,11 @@ body::before, body::after { content:none !important; display:none !important; }
     if (act === "badge-equip") {
       var badgeId = el.getAttribute("data-id"); S.packData = cleanPackData(S.packData);
       if (S.packData.badges.some(function (b) { return b.id === badgeId; }) && S.packData.equipped.indexOf(badgeId) < 0) {
-        if (S.packData.equipped.length >= 3) { toast("Your profile has three badge slots. Remove one first."); return; }
-        S.packData.equipped.push(badgeId); S.packData.equippedAt = Date.now(); persist(); renderRA(); if (AC.token) accountSaveBadgesToProfile();
+        if (S.packData.equipped.length >= 3) { toast("Your showcase has three badge slots. Remove one first."); return; }
+        S.packData.equipped.push(badgeId); S.packData.equippedAt = Date.now(); persist(); renderRA();
       } return;
     }
-    if (act === "badge-unequip") { S.packData.equipped = S.packData.equipped.filter(function (id) { return id !== el.getAttribute("data-id"); }); S.packData.equippedAt = Date.now(); persist(); renderRA(); if (AC.token) accountSaveBadgesToProfile(); return; }
+    if (act === "badge-unequip") { S.packData.equipped = S.packData.equipped.filter(function (id) { return id !== el.getAttribute("data-id"); }); S.packData.equippedAt = Date.now(); persist(); renderRA(); return; }
     if (act === "search-spin") { startSearchSpin(); return; }
     if (act === "pool-create") { openPoolBuilder(null); return; }
     if (act === "pool-builder-cancel") { poolBuilderOpen = false; poolBuilderId = ""; poolDraftKeys = []; poolBuilderQuery = ""; renderRows(); return; }
