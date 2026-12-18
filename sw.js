@@ -1,5 +1,5 @@
-/* Spin Saga V1.2.0 Preview desktop redesign service worker. */
-const CACHE = "spin-saga-v1.2.0-desktop-redesign-r15";
+/* Spin Saga V1.2.0 Preview desktop redesign refinement service worker. */
+const CACHE = "spin-saga-v1.2.0-desktop-redesign-r16";
 const FILES = [
   "./",
   "manifest.webmanifest",

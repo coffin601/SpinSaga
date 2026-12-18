@@ -13418,5 +13418,53 @@ body { overscroll-behavior:none !important; }
   #library .platform-option { animation:none !important; transition:none !important; }
 }
 </style>
+
+<style id="spin-saga-desktop-redesign-v2">
+/* Home refinement: put the readable system names first and let the wheel carry
+   the artwork. Quiet the empty state so the page feels like a tool, not a stack
+   of decorative cards. */
+@media (min-width: 980px) {
+  #view-spin > .view-head.home-hero { border-bottom:0 !important; padding-bottom:4px !important; margin-bottom:14px !important; }
+  #view-spin > .view-head.home-hero h1 { font-size:clamp(34px,3.2vw,43px) !important; letter-spacing:-.04em !important; }
+  .home-hero-stat { flex-basis:170px !important; padding:11px 14px !important; border-radius:12px !important; }
+  .home-hero-stat strong { font-size:24px !important; }
+
+  #library.library-panel {
+    padding:0 0 17px !important; margin-bottom:18px !important; border:0 !important; border-bottom:1px solid rgba(213,190,235,.1) !important;
+    border-radius:0 !important; background:transparent !important; box-shadow:none !important;
+  }
+  #library .section-heading { margin-bottom:11px !important; }
+  #library .section-title { font-size:16px !important; font-weight:700 !important; letter-spacing:-.01em !important; }
+  #library .section-title > svg { display:none !important; }
+  #library .heading-tools { gap:12px !important; }
+  #library .console-collapse-toggle { min-height:28px !important; padding:0 8px !important; border:0 !important; border-radius:7px !important; background:transparent !important; box-shadow:none !important; color:#b9a9c9 !important; }
+  #library .selection-count { min-width:26px !important; height:25px !important; padding:0 8px !important; border:0 !important; border-radius:7px !important; background:#2a2232 !important; color:#ded0eb !important; }
+  #library .platform-grid { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)) !important; gap:7px !important; }
+  #library .platform-option {
+    min-height:42px !important; padding:6px 10px !important; gap:9px !important; border:1px solid rgba(213,190,235,.1) !important;
+    border-radius:8px !important; background:#1c1722 !important; color:#d5cddd !important; font-size:12.5px !important; font-weight:600 !important;
+  }
+  #library .platform-option:hover { border-color:rgba(213,190,235,.24) !important; background:#241d2b !important; transform:none !important; }
+  #library .platform-option.is-selected { border-color:rgba(194,155,226,.45) !important; background:#2e2438 !important; color:#f7f1fc !important; box-shadow:none !important; }
+  #library .platform-option .platform-logo-wrap { display:none !important; }
+  #library .platform-option .platform-check {
+    flex:0 0 16px !important; width:16px !important; height:16px !important; margin:0 !important; order:0 !important;
+    border:1.5px solid #746a7d !important; border-radius:4px !important; background:#17131b !important;
+  }
+  #library .platform-option.is-selected .platform-check { border-color:#c7a2e8 !important; background:#c7a2e8 !important; color:#1a1420 !important; }
+  #library .platform-option.is-selected .platform-check svg { width:11px !important; height:11px !important; }
+  #library .platform-option .platform-name { display:block !important; flex:1 1 auto !important; min-width:0 !important; max-height:none !important; overflow:visible !important; font-size:12px !important; line-height:1.15 !important; white-space:normal !important; }
+
+  #draw.stage { border-color:rgba(213,190,235,.1) !important; border-radius:16px !important; background:#1d1725 !important; }
+  .pool-side-panel { border-color:rgba(213,190,235,.1) !important; border-radius:16px !important; background:#1b1621 !important; }
+  .pool-browser { gap:12px !important; }
+  .pool-browser-heading-copy strong { font-size:19px !important; }
+  .pool-browser-count { padding:7px 9px !important; border-radius:9px !important; background:#231c2a !important; }
+  .pool-empty-state { min-height:104px !important; padding:15px !important; border:0 !important; border-radius:10px !important; background:#17131b !important; color:#b9afc2 !important; }
+}
+@media (min-width: 980px) and (max-width: 1159px) {
+  #library .platform-grid { grid-template-columns:repeat(auto-fit,minmax(140px,1fr)) !important; }
+}
+</style>
 </body>
 </html>
