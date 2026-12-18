@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spin Saga</title>
-<meta name="description" content="Pick a console. Spin for a game.">
+<meta name="description" content="Choose your retro consoles, spin for your next game, and keep your saves, challenges, and collections together.">
 <meta name="theme-color" content="#1b0f2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -48,12 +48,12 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
    fonts <link> down is the app. The page also registers sw.js at the very end of <body>.
 
 3. FILE LAYOUT (search for these banners; the JS banners look like "// ------ name")
-   <style>   shell, surfaces, spin stage, buttons, games tab, cover art, challenge tab, more tab, toast, motion, a
-             desktop layout (side rail / top bar + dock), then LATER blocks that override earlier ones. Because of that
-             override order, when changing a style, edit or add at the END of the relevant block and check the
-             "desktop: top bar with centered dock" block, which is last and wins. Colours are tokens: --hp (hue of the
+   <style>   shell, surfaces, spin stage, buttons, games tab, cover art, challenge tab, more tab, toast, motion, and
+             later refinement blocks. Desktop navigation is a labeled top bar from 980–1159px and a left rail at 1160px+;
+             phones keep the bottom dock. The desktop redesign block at the end has the final word on wide-screen layout.
+             Colours are tokens: --hp (hue of the
              purple), --hg (secondary highlight hue), --s1 etc. (surfaces), --line, --text, and --muted. The default purple palette is fixed.
-   <body>    header (brand + coffin logo), six views switched by the dock: spin, challenge, achievements, cloud sync, games, more.
+   <body>    header (brand + coffin logo), six views switched by the section navigation: spin, challenge, achievements, cloud sync, games, more.
              Plus <dialog id="zoom-dlg"> (cover zoom) and <dialog id="wz-dlg"> (first-time setup wizard), and #toast.
    <script id="catalog" type="application/json">   the game list. Rows are arrays:
              [title, platformId, year|null, genre|null, regionTag, artName?]. Platform ids are in PLATFORMS below.
@@ -3492,8 +3492,8 @@ body::before, body::after { content:none !important; display:none !important; }
           <h1 id="page-title">What will you play next?</h1>
           <p class="hero-sub" id="hero-sub">Pick your consoles, then spin.</p>
         </div>
-        <div class="home-hero-stat" aria-label="Games available">
-          <span>GAMES IN ROTATION</span>
+        <div class="home-hero-stat" aria-label="Games in catalog">
+          <span>GAMES IN CATALOG</span>
           <strong id="header-game-count">—</strong>
           <small>classic games across 17 systems</small>
         </div>
@@ -13171,6 +13171,252 @@ body { overscroll-behavior:none !important; }
 .owner-recovery-tool { margin-top:17px; padding:14px; border:1px solid rgba(212,148,114,.22); border-radius:14px; background:rgba(105,56,36,.08); }
 .owner-recovery-tool .ra-eyebrow { color:#e3ad8e; }
 @media(max-width:560px) { .account-form-grid { grid-template-columns:1fr; gap:0; } .account-profile-head { align-items:flex-start; } .account-avatar { width:54px; height:54px; border-radius:16px; } .account-profile-copy strong { font-size:16px; } }
+</style>
+
+<style id="spin-saga-desktop-redesign-v1">
+/* Desktop product redesign: calm library surfaces, clear console-first flow, and a
+   persistent navigation rail that never sits on top of the app's content. */
+:root {
+  --ss-bg: #130f19;
+  --ss-surface: #1c1723;
+  --ss-surface-raised: #241d2d;
+  --ss-border: rgba(213, 190, 235, .13);
+  --ss-border-strong: rgba(213, 190, 235, .23);
+  --ss-text: #f4eff9;
+  --ss-muted: #b3a9bf;
+  --ss-accent: #c69af3;
+}
+@media (min-width: 980px) {
+  html, body { background: var(--ss-bg) !important; }
+  body { color: var(--ss-text); }
+  #spin-saga-starfield { display: none !important; }
+  .app { display: block !important; }
+
+  /* At laptop widths the navigation stays in a clear, labeled top bar. */
+  .rail {
+    position: fixed !important; z-index: 80 !important; inset: 0 0 auto 0 !important;
+    display: block !important; width: auto !important; height: 76px !important; min-height: 0 !important;
+    padding: 0 24px !important; border: 0 !important; border-bottom: 1px solid var(--ss-border) !important;
+    background: #17121e !important; box-shadow: 0 8px 26px rgba(0,0,0,.16) !important;
+  }
+  .brand {
+    position: absolute !important; top: 13px !important; left: 24px !important; width: 168px !important;
+    max-width: 168px !important; height: auto !important; margin: 0 !important; padding: 0 !important;
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+  }
+  .brand-logo { display:block !important; width:100% !important; max-width:100% !important; max-height:50px !important; height:auto !important; object-fit:contain !important; object-position:left center !important; }
+  #nav.nav {
+    position: fixed !important; z-index: 82 !important; top: 12px !important; right: 18px !important; bottom: auto !important; left: auto !important;
+    display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-end !important;
+    gap: 3px !important; width: auto !important; max-width: calc(100vw - 220px) !important; margin: 0 !important; padding: 4px !important;
+    transform: none !important; border: 1px solid transparent !important; border-radius: 14px !important; background: transparent !important;
+    box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  #nav .nav-btn {
+    display: flex !important; flex: 0 0 auto !important; flex-direction: row !important; align-items: center !important; justify-content: center !important;
+    gap: 7px !important; min-width: 0 !important; min-height: 48px !important; padding: 0 10px !important; border: 1px solid transparent !important;
+    border-radius: 11px !important; background: transparent !important; box-shadow: none !important; color: #b8aec4 !important;
+    font-size: 12px !important; font-weight: 650 !important; letter-spacing: 0 !important; white-space: nowrap !important;
+  }
+  #nav .nav-btn .nav-label { display: inline !important; color: inherit !important; font-size: inherit !important; line-height: 1 !important; font-weight: inherit !important; }
+  #nav .nav-btn .nav-ic { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 19px !important; height: 19px !important; }
+  #nav .nav-btn .nav-ic svg { width: 18px !important; height: 18px !important; stroke: currentColor !important; filter: none !important; }
+  #nav .nav-btn[aria-current="page"] {
+    border-color: rgba(198,154,243,.24) !important; background: #30253a !important; color: #f4eaff !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.04) !important;
+  }
+  #nav .nav-btn[aria-current="page"]::after { display: none !important; }
+  #nav .nav-btn:focus-visible { outline: 2px solid #e3c7ff !important; outline-offset: 2px !important; }
+  #nav .nav-dot { background: #d1adf4 !important; box-shadow: 0 0 0 2px #17121e !important; }
+
+  .main { position:absolute !important; inset:0 !important; width:100% !important; max-width:none !important; height:100% !important; margin:0 !important; padding:0 !important; overflow:hidden !important; }
+  .main > section.view {
+    position:absolute !important; inset:76px 0 0 0 !important; width:100% !important; max-width:none !important; height:auto !important; min-height:0 !important;
+    margin:0 !important; padding:28px clamp(24px, 3.2vw, 54px) 56px !important; overflow-x:hidden !important; overflow-y:auto !important;
+    background: transparent !important; scrollbar-color: rgba(198,154,243,.28) transparent !important;
+  }
+  .main > section.view[hidden] { display:none !important; }
+  .main > section.view:not([hidden]) { display:block !important; }
+  .main > section.view > * { width:100%; max-width:1440px; margin-left:auto; margin-right:auto; }
+  .main > section.view > .view-head { max-width:1440px; }
+  .view-head { padding: 0 0 20px !important; }
+  .view-head h1 { color:var(--ss-text) !important; font-size:clamp(34px,3.1vw,44px) !important; line-height:1.05 !important; letter-spacing:-.035em !important; }
+  .hero-sub { max-width:58ch !important; color:var(--ss-muted) !important; font-size:14px !important; }
+  .panel, .library-panel { background:var(--ss-surface) !important; border:1px solid var(--ss-border) !important; border-radius:18px !important; box-shadow:none !important; }
+  .section-title { color:var(--ss-text) !important; font-size:18px !important; }
+  .list-note, .row-meta, .muted { color:var(--ss-muted); }
+
+  /* Home: title and catalog size, then system filter, then the active decision area. */
+  #view-spin > .view-head.home-hero {
+    display:flex !important; align-items:flex-end !important; justify-content:space-between !important; gap:24px !important;
+    min-height:0 !important; margin:0 auto 18px !important; padding:4px 2px 0 !important;
+    border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important;
+  }
+  #view-spin > .view-head.home-hero::after { display:none !important; }
+  .home-hero-copy { max-width:720px; }
+  .home-hero-kicker { margin-bottom:9px !important; color:#c1a2df !important; font-size:10px !important; letter-spacing:.16em !important; }
+  #view-spin > .view-head.home-hero h1 { font-size:clamp(36px,3.6vw,48px) !important; line-height:1.02 !important; }
+  #view-spin > .view-head.home-hero .hero-sub { margin-top:9px !important; color:var(--ss-muted) !important; font-size:14px !important; }
+  .home-hero-stat {
+    flex:0 0 184px !important; gap:3px !important; padding:12px 15px !important; border:1px solid var(--ss-border) !important;
+    border-radius:14px !important; background:var(--ss-surface) !important; box-shadow:none !important;
+  }
+  .home-hero-stat > span { color:#bba8d0 !important; font-size:9px !important; letter-spacing:.12em !important; }
+  .home-hero-stat strong { color:var(--ss-text) !important; font-size:25px !important; }
+  .home-hero-stat small { color:var(--ss-muted) !important; font-size:11px !important; }
+
+  #library.library-panel {
+    margin:0 auto 16px !important; padding:15px 18px 16px !important; border-radius:18px !important;
+    background:#1a1521 !important; box-shadow:none !important;
+  }
+  #library .section-heading { display:flex !important; align-items:center !important; justify-content:space-between !important; gap:16px !important; margin:0 0 12px !important; }
+  #library .section-title { margin:0 !important; font-size:17px !important; }
+  #library .heading-tools { display:flex !important; align-items:center !important; gap:8px !important; }
+  #library .selection-count { min-width:30px !important; height:27px !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; padding:0 9px !important; border:1px solid var(--ss-border) !important; border-radius:99px !important; background:#251d2d !important; color:#e2caff !important; font-size:12px !important; }
+  #library .console-collapse-toggle { min-height:30px !important; padding:0 9px !important; border-radius:8px !important; }
+  #library .console-selector-content { max-height:none !important; overflow:visible !important; opacity:1 !important; }
+  #library:not(.console-selector-collapsed) .console-selector-content { max-height:none !important; overflow:visible !important; opacity:1 !important; }
+  #library .platform-grid {
+    display:grid !important; grid-template-columns:repeat(auto-fit,minmax(138px,1fr)) !important; align-items:stretch !important; gap:7px !important;
+    margin:0 !important; padding:0 !important; overflow:visible !important;
+  }
+  #library .platform-group { display:none !important; }
+  #library .platform-option {
+    position:relative !important; display:flex !important; flex-direction:row !important; align-items:center !important; justify-content:flex-start !important;
+    gap:9px !important; width:100% !important; min-width:0 !important; min-height:46px !important; height:auto !important; padding:6px 10px !important;
+    border:1px solid transparent !important; border-radius:10px !important; background:#241d2b !important; color:#d0c6da !important;
+    box-shadow:none !important; font-size:12px !important; text-align:left !important; animation:none !important; transform:none !important;
+  }
+  #library .platform-option:hover { border-color:var(--ss-border-strong) !important; background:#2b2234 !important; transform:translateY(-1px) !important; box-shadow:none !important; }
+  #library .platform-option:focus-visible { outline:2px solid #e3c7ff !important; outline-offset:2px !important; }
+  #library .platform-option.is-selected { border-color:rgba(199,157,235,.42) !important; background:#352744 !important; color:#fbf6ff !important; box-shadow:inset 0 0 0 1px rgba(199,157,235,.12) !important; }
+  #library .platform-option .platform-logo-wrap { flex:0 0 37px !important; width:37px !important; height:24px !important; max-height:24px !important; padding:2px !important; border-radius:5px !important; background:#f7f4f8 !important; }
+  #library .platform-option .platform-logo { display:block !important; max-width:100% !important; max-height:20px !important; width:auto !important; height:auto !important; object-fit:contain !important; }
+  #library .platform-option .platform-name { flex:1 1 auto !important; min-width:0 !important; max-width:none !important; max-height:none !important; overflow:hidden !important; color:inherit !important; font-size:12px !important; line-height:1.2 !important; text-align:left !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
+  #library .platform-option .platform-check { position:static !important; order:3 !important; flex:0 0 15px !important; width:15px !important; height:15px !important; margin-left:auto !important; border:1.5px solid #756984 !important; border-radius:50% !important; background:transparent !important; box-shadow:none !important; }
+  #library .platform-option.is-selected .platform-check { display:grid !important; place-items:center !important; border-color:#d9b8fa !important; background:#c69af3 !important; color:#21172c !important; }
+  #library .platform-option.is-selected .platform-check svg { width:10px !important; height:10px !important; }
+
+  .spin-grid {
+    display:grid !important; grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr) !important;
+    grid-template-areas:"stage pool" "result result" !important; grid-template-rows:auto auto !important;
+    align-items:stretch !important; gap:16px !important; overflow:visible !important;
+  }
+  #draw.stage {
+    position:relative !important; top:auto !important; align-self:stretch !important; justify-self:stretch !important; min-width:0 !important; min-height:440px !important;
+    padding:18px 20px 20px !important; gap:12px !important; border:1px solid var(--ss-border) !important; border-radius:20px !important;
+    background:#201a29 !important; box-shadow:none !important;
+  }
+  #draw .stage-bar { min-height:28px !important; }
+  .draw-caption { color:#cbb0e5 !important; font-size:10px !important; letter-spacing:.11em !important; }
+  #draw .wheel-wrap.vortex-wrap { width:min(100%,410px) !important; max-width:410px !important; margin:2px auto 0 !important; }
+  #draw .draw-button { min-height:48px !important; border-radius:12px !important; box-shadow:none !important; }
+  #draw .ch-pill { border:1px solid var(--ss-border) !important; border-radius:99px !important; background:#2a2232 !important; color:#e3d5ef !important; }
+  .pool-side-panel {
+    align-self:stretch !important; min-width:0 !important; min-height:440px !important; padding:20px !important;
+    border:1px solid var(--ss-border) !important; border-radius:20px !important; background:var(--ss-surface) !important; box-shadow:none !important;
+  }
+  .pool-browser { gap:14px !important; }
+  .pool-browser-heading-copy strong { color:var(--ss-text) !important; font-size:21px !important; }
+  .pool-browser-heading-copy small, .pool-browser-footer { color:var(--ss-muted) !important; }
+  .pool-browser-count { border:1px solid var(--ss-border) !important; border-radius:12px !important; background:#251e2d !important; }
+  .pool-search-wrap { border:1px solid var(--ss-border) !important; border-radius:11px !important; background:#141019 !important; }
+  .pool-empty-state { min-height:180px !important; border:1px dashed var(--ss-border-strong) !important; border-radius:14px !important; background:rgba(12,9,16,.28) !important; }
+  #card.game-result-card { max-width:100% !important; }
+  .home-recent-strip { margin:28px auto 0 !important; padding-top:20px !important; border-top:1px solid var(--ss-border) !important; }
+  .home-recent-kicker { color:#ae9abb !important; }
+  .recent-game { border-color:var(--ss-border) !important; background:#1b1622 !important; }
+
+  /* Other app destinations share a readable width and calm surface hierarchy. */
+  #view-challenge, #view-achievements, #view-profile, #view-games, #view-more { max-width:none !important; }
+  #view-challenge > *, #view-achievements > *, #view-profile > *, #view-games > *, #view-more > * { max-width:1180px; }
+  #view-challenge > .view-head, #view-achievements > .view-head, #view-profile > .view-head,
+  #view-games > .view-head, #view-more > .view-head { max-width:1180px; }
+  .ch-overview-grid { display:grid !important; grid-template-columns:minmax(0,1.08fr) minmax(330px,.92fr) !important; align-items:start !important; gap:16px !important; }
+  .ch-start, .ch-progress, .scorecard, .ch-incoming, .account-panel, .pack-cabinet, .ra-block {
+    border:1px solid var(--ss-border) !important; border-radius:18px !important; box-shadow:none !important;
+  }
+  .ch-start, .ch-progress, .scorecard, .account-panel, .pack-cabinet, .ra-block { background:var(--ss-surface) !important; }
+  .ch-progress { background:#241d2c !important; }
+  .ch-tile { border:1px solid var(--ss-border) !important; background:#19141f !important; }
+  .ch-tiles:not(.ra-tiles) .ch-tile:first-child { background:#2b2235 !important; }
+  .ch-details { border-top-color:var(--ss-border) !important; }
+  #view-achievements #ra-body { max-width:1180px; margin:0 auto; }
+  .pack-cabinet { padding:22px !important; }
+  .profile-badge-slots { gap:12px !important; }
+  .profile-badge-slot { min-height:116px !important; border-color:var(--ss-border-strong) !important; background:#201a28 !important; }
+  .profile-badge-slot.is-empty { display:flex !important; flex-direction:row !important; align-items:center !important; justify-content:center !important; gap:9px !important; border-style:dashed !important; background:#1a1521 !important; }
+  .profile-badge-slot.is-empty > span { display:grid !important; place-items:center !important; width:27px !important; height:27px !important; border-radius:50% !important; background:#2b2234 !important; color:#c9b0dd !important; font-size:19px !important; }
+  .profile-badge-slot.is-empty small { color:var(--ss-muted) !important; font-size:11px !important; }
+  .badge-inventory { grid-template-columns:repeat(auto-fill,minmax(190px,1fr)) !important; }
+  #view-profile > .view-head, #account-profile-body { max-width:780px !important; }
+  .account-panel { padding:24px !important; }
+  .account-panel > p { max-width:68ch; color:#c7bdcf; font-size:13px; line-height:1.6; }
+  .account-field label, .field-label { color:#d0c4db !important; }
+  .account-field input, .account-field textarea, .account-field select { border-color:var(--ss-border-strong) !important; border-radius:10px !important; background:#15111a !important; }
+  #view-games > .lists-panel, #view-more > .panel { max-width:1100px !important; }
+  #view-games .lists-panel { padding:22px !important; }
+  #view-games .search-box { max-width:620px; }
+  #view-games .row { border-bottom:1px solid rgba(213,190,235,.08) !important; border-radius:8px !important; }
+  #view-games .row:hover { background:#241d2d !important; }
+  #view-games .row-actions .icon-btn { color:#c7b4d8 !important; }
+  #view-games .row-actions .icon-btn:focus-visible, .icon-btn:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible {
+    outline:2px solid #e3c7ff !important; outline-offset:2px !important;
+  }
+  #view-more > .panel { padding:22px !important; }
+  #view-more .backup { border-top-color:var(--ss-border) !important; }
+  #view-more .backup summary { color:var(--ss-text) !important; }
+  #view-more .backup-text, #view-more .ra-input { border:1px solid var(--ss-border-strong) !important; background:#15111a !important; }
+}
+
+@media (min-width: 1160px) {
+  .rail {
+    inset:0 auto 0 0 !important; width:238px !important; height:100dvh !important; padding:20px 14px !important;
+    border:0 !important; border-right:1px solid var(--ss-border) !important; background:#17121e !important; box-shadow:none !important;
+  }
+  .brand { position:relative !important; top:auto !important; left:auto !important; display:block !important; width:100% !important; max-width:100% !important; margin:0 0 34px !important; padding:0 8px !important; }
+  .brand-logo { width:194px !important; max-width:100% !important; max-height:68px !important; }
+  #nav.nav {
+    top:112px !important; right:auto !important; bottom:18px !important; left:14px !important; width:210px !important; max-width:none !important;
+    flex-direction:column !important; align-items:stretch !important; justify-content:flex-start !important; gap:4px !important; padding:0 !important;
+  }
+  #nav .nav-btn { justify-content:flex-start !important; min-height:46px !important; padding:0 12px !important; }
+  .main > section.view { inset:0 0 0 238px !important; padding:32px clamp(32px,3.4vw,62px) 60px !important; }
+}
+
+@media (min-width: 980px) and (max-width: 1159px) {
+  .main > section.view { inset:76px 0 0 0 !important; padding:24px clamp(20px,2.5vw,32px) 52px !important; }
+  .brand { left:18px !important; width:152px !important; }
+  #nav.nav { top:10px !important; right:12px !important; max-width:calc(100vw - 188px) !important; }
+  #nav .nav-btn { gap:5px !important; padding:0 7px !important; font-size:11px !important; }
+  #nav .nav-btn .nav-ic { width:17px !important; height:17px !important; }
+  #nav .nav-btn .nav-ic svg { width:16px !important; height:16px !important; }
+  #library .platform-grid { grid-template-columns:repeat(auto-fit,minmax(126px,1fr)) !important; }
+  #draw.stage, .pool-side-panel { min-height:390px !important; }
+  #draw .wheel-wrap.vortex-wrap { max-width:350px !important; }
+  .ch-overview-grid { grid-template-columns:minmax(0,1fr) minmax(300px,.9fr) !important; }
+}
+
+@media (min-width: 980px) and (max-width: 1080px) {
+  #nav .nav-btn .nav-ic { display:none !important; }
+  #nav .nav-btn { padding:0 6px !important; font-size:10px !important; }
+  .home-hero-stat { flex-basis:160px !important; }
+  .spin-grid { grid-template-columns:minmax(0,1fr) minmax(285px,.88fr) !important; }
+}
+
+@media (min-width: 980px) and (max-height: 780px) {
+  .main > section.view { padding-top:20px !important; }
+  #view-spin > .view-head.home-hero { margin-bottom:12px !important; }
+  #library.library-panel { margin-bottom:12px !important; padding-top:12px !important; padding-bottom:12px !important; }
+  #library .platform-grid { gap:5px !important; }
+  #library .platform-option { min-height:40px !important; }
+  #draw.stage, .pool-side-panel { min-height:370px !important; }
+  #draw .wheel-wrap.vortex-wrap { max-width:340px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #library .platform-option { animation:none !important; transition:none !important; }
+}
 </style>
 </body>
 </html>
