@@ -1,6 +1,6 @@
 /* Spin Saga V1.2.0 Preview desktop home refinement service worker. */
-const CACHE = "spin-saga-private34-nocabinet-spin-saga-v1.2.0-desktop-redesign-r17";
-const FILES = ["scenery.js","scenery.css?v=home4","sky-tide.webp","sky-wood.webp","sky-rose.webp","sky-falls.webp","familiar-live/rig.js?v=collar1", "familiar-live/Familiar.moc3", "familiar-live/texture_00.png", "familiar-live/Curious.motion3.json","kitten-motion.webp","companion-audio.js","window-seat.webp","companion.css?v=perch3","companion.js?v=visibility1","familiar.js","vesper-logo.webp","heraldry.svg","sky-nav.svg","demo.js?v=sync2","citadel.css", "aether.webp", "astrolabe.svg", "court.css", "badge-shield.svg", "cinzel.ttf", "filigree.svg", "saga.css", "cloud-config.js","supabase.js","cloud.js?v=sync2","cloud.css", "brand-logo.webp",
+const CACHE = "spin-saga-private44-nocabinet-spin-saga-v1.2.0-desktop-redesign-r17";
+const FILES = ["scenery.js","scenery.css?v=home4","sky-tide.webp","sky-wood.webp","sky-rose.webp","sky-falls.webp","familiar-live/rig.js?v=guide2", "familiar-live/Familiar.moc3", "familiar-live/texture_00.png", "familiar-live/Curious.motion3.json","kitten-motion.webp","companion-audio.js","window-seat.webp","companion.css?v=guide2","companion.js?v=guide3","housing.css?v=guild1","home-0.webp","home-1.webp","home-2.webp","home-3.webp","home-4.webp","familiar.js?v=guild1","vesper-logo.webp","heraldry.svg","sky-nav.svg","demo.js?v=sync2","citadel.css", "aether.webp", "astrolabe.svg", "court.css", "badge-shield.svg", "cinzel.ttf", "filigree.svg", "saga.css", "cloud-config.js","supabase.js","cloud.js?v=sync2","cloud.css", "brand-logo.webp",
   "./",
   "manifest.webmanifest",
   "wheel-center-logo.png",

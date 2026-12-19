@@ -40,6 +40,7 @@ async function familiarRig(cat, fallback) {
       uniform sampler2D atlas;
       uniform float alpha,part,lid,fold;
       uniform vec4 box;
+      uniform vec2 clasp;
       void main(){
         vec4 ink=texture2D(atlas,tex);
         vec2 local=(tex-box.xy)/box.zw;
@@ -66,6 +67,30 @@ async function familiarRig(cat, fallback) {
           vec2 q=(local-vec2(.415,.817))/vec2(.064,.116);
           opacity*=1.-smoothstep(.86,1.,length(q));
         }
+        // Engraved silver clasp in unwarped cloth coordinates. The final
+        // skin pass carries it through the same deformation as the cloak.
+        if(part<0.){
+          vec2 q=(vec2(tex.x,1.-tex.y)-clasp)*vec2(416.,524.);
+          if(abs(q.x)<30. && abs(q.y)<36.){
+            // Pull the neighbouring purple folds under the small silver pin.
+            vec2 patchOffset=vec2(sign(q.x)*max(0.,24.-abs(q.x))*.85/416.,0.);
+            float cloth=1.-smoothstep(16.,23.,length(q));
+            ink=mix(ink,texture2D(atlas,tex+patchOffset),cloth*(1.-smoothstep(.015,.07,fold)));
+            q*=1.95;
+            float x=abs(q.x), y=q.y;
+            float edge=min(32.-abs(y),min(24.+(y+12.)*.55-x,24.-(y+12.)*.23-x));
+            float gleam=.5+.5*cos(.13*y+.08*q.x);
+            vec3 silver=mix(vec3(.30,.30,.43),vec3(1.,.99,1.),gleam);
+            if(edge>2. && edge<4.)silver=vec3(.22,.18,.34);
+            if(edge>=4. && edge<6.)silver=vec3(.94,.94,1.);
+            if(edge>=6.)silver=mix(vec3(.34,.33,.49),vec3(.85,.87,.99),1.-gleam*.7-step(0.,q.x)*.19);
+            if(x*.24+abs(y+3.)*.09<1.)silver=vec3(.99,.98,1.);
+            if(edge<1.)silver=vec3(.12,.08,.21);
+            float open=1.-smoothstep(.032,.09,fold);
+
+            ink=mix(ink,vec4(silver,1.),open*smoothstep(-.8,.3,edge));
+          }
+        }
         gl_FragColor=ink*opacity;
       }`);
     gl.bindAttribLocation(p,0,'pos');gl.bindAttribLocation(p,1,'uv');
@@ -77,6 +102,7 @@ async function familiarRig(cat, fallback) {
   const loc=name=>gl.getUniformLocation(mesh.p,name);
   const part=loc('part'),box=loc('box'),lid=loc('lid'),fold=loc('fold');
   const body=program('gl_Position=vec4(pos,0.,1.);');
+  const clasp=gl.getUniformLocation(body.p,'clasp'),cover=gl.getUniformLocation(body.p,'fold');
   gl.useProgram(body.p);gl.uniform1f(gl.getUniformLocation(body.p,'part'),-1);gl.uniform4f(gl.getUniformLocation(body.p,'box'),0,0,1,1);
   function texture(source){
     const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);
@@ -255,7 +281,10 @@ async function familiarRig(cat, fallback) {
       xy[n++]=2*(x+dx)-1;xy[n++]=1-2*(y+dy);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.useProgram(body.p);gl.bindTexture(gl.TEXTURE_2D,surface);draw(body,skin,xy,1);
+    gl.useProgram(body.p);
+    gl.uniform2f(clasp,224/416,270/524+jumpY+.37*squat);
+    gl.uniform1f(cover,lowered+lift);
+    gl.bindTexture(gl.TEXTURE_2D,surface);draw(body,skin,xy,1);
     cat.style.setProperty('--ax',(50+100*(headX+.05*c+.216*s))+'%');
     cat.style.setProperty('--ay',(30.55+100*(lowered+lift+jumpY+.04*s-.1755*c))+'%');
     cat.style.setProperty('--tilt',angle+'rad');

@@ -1,0 +1,52 @@
+/* Each shop preview uses exactly the same painting as the occupied room. */
+#fam-room[data-home="0"],#fam-room .house-art[data-home="0"]{--house-art:url(home-0.webp)}
+#fam-room[data-home="1"],#fam-room .house-art[data-home="1"]{--house-art:url(home-1.webp)}
+#fam-room[data-home="2"],#fam-room .house-art[data-home="2"]{--house-art:url(home-2.webp)}
+#fam-room[data-home="3"],#fam-room .house-art[data-home="3"]{--house-art:url(home-3.webp)}
+#fam-room[data-home="4"],#fam-room .house-art[data-home="4"]{--house-art:url(home-4.webp)}
+#fam-room[data-home] #fam-scene{
+  background-image:var(--house-art),url(window-seat.webp);
+  background-size:cover;
+  background-position:center bottom
+}
+#fam-room[data-home] #fam-scene.night{
+  background-image:linear-gradient(#09165580,#46217c40),var(--house-art),url(window-seat.webp)
+}
+#fam-room #fam-housing{font:14px/1.45 system-ui;color:#dce7ff}
+#fam-room #fam-housing:not([hidden])~#fam-income{display:none}
+#fam-housing .house-current,#fam-housing .house-goals>div{
+  display:flex;justify-content:space-between;gap:6px;align-items:baseline
+}
+#fam-housing .house-current{margin:8px 0 12px;font-size:13px}
+#fam-housing .house-current b{color:#ffe0aa}
+#fam-housing .house-current span+span{font-size:12px;color:#c4d5f2;text-align:right}
+#fam-housing .house-art{
+  display:flex;justify-content:space-between;align-items:center;isolation:isolate;
+  position:relative;overflow:hidden;border-radius:11px;border:1px solid #bda98b99;
+  aspect-ratio:1.85;padding:8px;
+  background:linear-gradient(transparent 39%,#060c22e8 96%),var(--house-art) center bottom/cover,#162b50
+}
+#fam-housing .house-art>div{position:absolute;inset:auto 15px 10px;z-index:-1;text-shadow:0 1px 5px #05091a}
+#fam-room #fam-housing .house-art h3{margin:3px 0 0;font-size:21px;color:#fffbf1}
+#fam-housing .house-art small{text-transform:uppercase}
+#fam-room #fam-housing .house-art button{
+  display:grid;place-items:center;padding:0;border:1px solid #fce3ba6b;
+  border-radius:50%;background:#090e2cbf;min-height:37px;width:37px
+}
+.house-art svg{width:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#fam-housing .house-chapters{display:flex;justify-content:center;gap:9px;margin:13px 0}
+.house-chapters i{display:block;width:7px;height:7px;border:1px solid #9aaece;transform:rotate(45deg)}
+.house-chapters .owned{background:#9aaece}
+.house-chapters .active{background:#ffda95;border-color:#fff8de;box-shadow:0 0 8px #fac87899}
+#fam-room #fam-housing .house-benefit{margin:13px 0}
+.house-goals>div{border-top:1px solid #aec5ff2e;padding:8px 0}
+.house-goals b{font-variant-numeric:tabular-nums}
+.house-goals b.met{color:#ffdfac}
+.house-actions{display:flex;gap:7px;margin-top:10px}
+#fam-room #fam-housing .house-move{flex:1}
+#fam-room #fam-housing .house-move:enabled{background:linear-gradient(#ffedbc,#ecc185);border-color:#ecbd80;color:#241b32}
+#fam-room #fam-housing .house-note{color:#ccdaf4;font-size:13px}
+@media(max-width:390px){
+  #fam-room .fam-categories button[data-shelf]:not(#fam-cat){font-size:12px;padding-inline:1px}
+  #fam-room #fam-housing .house-current{font-size:12px}
+}
