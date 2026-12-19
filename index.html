@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Spin Saga</title><link rel="stylesheet" href="companion.css">
+<title>Spin Saga</title><link rel="stylesheet" href="companion.css?v=perch3">
 <script id="cubism-core" async crossorigin="anonymous" integrity="sha384-KshektsgDLeJaInLQF891mST1tYYMpWEuzK4rQ6eYpwBwPohR3CjQEO855CYGgh6" src="https://cubism.live2d.com/sdk-web/core/06/live2dcubismcore.min.js"></script>
-<script src="familiar-live/rig.js"></script><script src="familiar.js"></script><script src="companion-audio.js"></script><script src="companion.js"></script>
-<script src="demo.js"></script>
+<script src="familiar-live/rig.js?v=collar1"></script><script src="familiar.js"></script><script src="companion-audio.js"></script><script src="companion.js?v=visibility1"></script>
+<script src="demo.js?v=sync2"></script>
 <script src="cloud-config.js"></script>
 <script src="supabase.js"></script>
-<script src="cloud.js"></script>
-<script src="pins.js"></script>
+<script src="cloud.js?v=sync2"></script>
+
 <meta name="description" content="Choose your retro consoles, spin for your next game, and keep your saves, challenges, and collections together.">
 <meta name="theme-color" content="#090811">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3462,15 +3462,7 @@ body::before, body::after { content:none !important; display:none !important; }
 @media print { #spin-saga-starfield { display:none !important; } }
 
 
-<style id="challenge-pack-rewards-css">
-.pack-cabinet{margin:0 0 18px;padding:18px;overflow:hidden;background:radial-gradient(ellipse at 90% 0%,rgba(129,83,205,.16),transparent 42%),linear-gradient(145deg,#171321,#100e17);border:1px solid rgba(190,157,238,.18)}
-.pack-cabinet-head,.profile-showcase-title,.pack-subhead{display:flex;align-items:center;justify-content:space-between;gap:12px}.pack-cabinet-head h2{margin:5px 0 4px;font-size:21px}.pack-cabinet-head p{margin:0;color:var(--muted);font-size:12px;max-width:440px;line-height:1.5}.pack-count{font-size:25px;font-weight:900;color:#ead7ff;text-align:right}.pack-count small{display:block;font-size:9px;letter-spacing:.16em;color:var(--muted)}
-.profile-showcase{margin:17px 0 14px;padding:13px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}.profile-showcase-title{font-size:10px;letter-spacing:.12em;font-weight:900}.profile-showcase-title small{font-size:10px;letter-spacing:0;font-weight:500;color:var(--muted)}.profile-badge-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}.profile-badge-slot{position:relative;min-height:112px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;overflow:hidden}.profile-badge-slot.is-empty{border:1px dashed rgba(200,178,229,.22);color:rgba(220,207,240,.45)}.profile-badge-slot.is-empty>span{font-size:24px}.profile-badge-slot.is-empty small{font-size:9px}.profile-badge-slot.is-filled{background:linear-gradient(145deg,rgba(132,93,190,.15),rgba(255,255,255,.025));border:1px solid rgba(200,178,229,.15)}.profile-badge-slot>span:not(.pack-badge-art){max-width:95%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:#e6d8f8}.profile-badge-slot>button{position:absolute;right:5px;top:5px;border:0;border-radius:50%;width:21px;height:21px;background:rgba(0,0,0,.48);color:#fff;font-size:16px;cursor:pointer}
-.pack-badge-art{width:66px;height:66px;display:inline-flex;flex:none;position:relative;filter:drop-shadow(0 5px 8px rgba(0,0,0,.38));}.badge-art-cover{position:absolute;z-index:1;left:50%;top:50%;width:31%;height:31%;transform:translate(-50%,-50%);border-radius:50%;object-fit:cover;border:2px solid #f2d99d;box-shadow:0 2px 6px #0009;}.pack-badge-art svg{width:100%;height:100%;overflow:visible}.pack-badge-art.is-large{width:154px;height:154px}.pack-badge-art.is-large .badge-art-cover{width:34%;height:34%;border-width:3px}.earned-packs{margin:14px 0}.pack-subhead{font-size:12px;margin:0 0 9px}.pack-subhead span{font-size:10px;color:var(--muted);font-weight:500}.earned-pack{display:flex;align-items:center;gap:11px;padding:10px;border-radius:12px;background:linear-gradient(105deg,rgba(195,183,211,.1),rgba(125,90,164,.08));border:1px solid rgba(218,203,233,.15);margin-top:7px}.earned-pack-copy,.badge-inventory-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}.earned-pack-copy strong,.badge-inventory-copy strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.earned-pack-copy small,.badge-inventory-copy small{font-size:10px;color:var(--muted)}.foil-mini{width:34px;height:43px;flex:none;border-radius:5px 5px 7px 7px;position:relative;background:linear-gradient(110deg,#7b7485,#eee9f0 18%,#aaa2b5 33%,#f5f0f7 49%,#81798d 70%,#d9d1df);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),0 4px 8px #0005;transform:rotate(-5deg)}.foil-mini:before,.foil-mini:after{content:"";position:absolute;left:0;right:0;height:5px;background:repeating-linear-gradient(90deg,#777080 0 2px,#eee9f0 2px 4px);opacity:.75}.foil-mini:before{top:2px}.foil-mini:after{bottom:2px}.badge-inventory-title{margin-top:17px}.badge-inventory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.badge-inventory-item{min-width:0;display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}.badge-inventory-item .pack-badge-art{width:48px;height:48px}.badge-inventory-item .btn-soft{font-size:10px;padding:7px 9px}.pack-empty-note{font-size:11px;color:var(--muted);padding:10px 0;margin:0}
-.pack-opening-modal{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;opacity:0;pointer-events:none;transition:opacity .25s ease}.pack-opening-modal.is-visible{opacity:1;pointer-events:auto}.pack-opening-backdrop{position:absolute;inset:0;background:rgba(5,3,9,.84);backdrop-filter:blur(12px)}.pack-opening-dialog{position:relative;width:min(100%,440px);padding:25px 22px 20px;text-align:center;border-radius:23px;border:1px solid rgba(209,184,240,.24);background:radial-gradient(ellipse at 50% 28%,rgba(129,80,183,.2),transparent 55%),linear-gradient(160deg,#211a2c,#100e16 72%);box-shadow:0 28px 90px #000a;transform:translateY(18px) scale(.97);transition:transform .35s cubic-bezier(.2,.8,.2,1)}.pack-opening-modal.is-visible .pack-opening-dialog{transform:translateY(0) scale(1)}.pack-close{position:absolute;right:12px;top:12px;width:30px;height:30px;border:0;border-radius:50%;background:#ffffff12;color:#fff;font-size:20px;cursor:pointer}.pack-opening-dialog h2{margin:7px 0 3px;font-size:25px}.pack-opening-game{margin:0;color:#c7b4dc;font-size:12px}.pack-stage{height:250px;position:relative;display:grid;place-items:center;margin:10px 0}.foil-pack{position:relative;width:154px;height:204px;border-radius:11px 11px 15px 15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#2b2332;background:linear-gradient(112deg,#77717e 0%,#e9e4ed 12%,#aaa3b4 24%,#f7f1fa 40%,#928a9d 57%,#e7e1eb 73%,#746c7b 100%);box-shadow:inset 0 0 0 2px #ffffff70,0 16px 35px #0008;overflow:hidden;transform:rotate(-2deg);transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .5s ease}.foil-pack:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 12px,#ffffff25 13px 15px,transparent 17px 29px);mix-blend-mode:screen}.foil-pack:after{content:"";position:absolute;inset:10px;border:1px solid #fff8;border-radius:7px}.foil-mark{font-weight:1000;letter-spacing:.14em;font-size:15px;line-height:1.45;text-shadow:0 1px #fff}.foil-mark small{font-size:8px;letter-spacing:.2em}.foil-seal{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#6e4b91,#251b35);color:#f6dcaa;border:2px solid #f3dcae;font-size:22px;box-shadow:0 4px 10px #0004}.foil-crimp{position:absolute;left:0;right:0;height:12px;background:repeating-linear-gradient(90deg,#766e80 0 3px,#eee8f1 3px 6px);opacity:.85}.foil-top{top:0}.foil-bottom{bottom:0}.foil-pack.is-tearing{transform:translateY(25px) rotate(13deg) scale(.7);opacity:0;filter:blur(3px)}.pack-reveal{position:absolute;display:flex;flex-direction:column;align-items:center;gap:7px;opacity:0;transform:translateY(25px) scale(.45) rotate(-8deg);transition:opacity .55s ease,transform .7s cubic-bezier(.16,1.3,.35,1)}.pack-reveal.is-revealed{opacity:1;transform:translateY(0) scale(1) rotate(0)}.pack-reveal strong{font-size:15px;color:#f5eafa}.pack-reveal small{font-size:9px;letter-spacing:.18em;color:#bda7d4}.pack-opening-actions{min-height:42px;display:grid;place-items:center}.pack-opening-status{font-size:12px;color:#d8c2ee;animation:packPulse 1s ease-in-out infinite alternate}.pack-opening-hint{font-size:10px;color:var(--muted);margin:12px 0 0}@keyframes packPulse{to{opacity:.45;letter-spacing:.08em}}
-@media(max-width:520px){.pack-cabinet{padding:14px}.pack-cabinet-head h2{font-size:19px}.profile-badge-slots{gap:6px}.profile-badge-slot{min-height:100px}.profile-badge-slot .pack-badge-art{width:56px;height:56px}.badge-inventory{grid-template-columns:1fr}.pack-opening-dialog{padding:24px 16px 17px}.pack-stage{height:230px}.foil-pack{width:140px;height:188px}}
-@media(prefers-reduced-motion:reduce){.pack-opening-modal,.pack-opening-dialog,.foil-pack,.pack-reveal{transition:none!important}.pack-opening-status{animation:none}}
-</style>
+
 
 </style>
 <div class="citadel" aria-hidden="true"></div><canvas id="spin-saga-starfield" aria-hidden="true"></canvas>
@@ -3569,7 +3561,7 @@ body::before, body::after { content:none !important; display:none !important; }
           <div class="result-summary" id="summary" aria-live="polite"></div></div><div class="actions"><button type="button" id="spin" disabled>Spin</button><button type="button" class="ch-pill" id="ch-switch" role="switch" aria-checked="false" aria-label="Challenge mode" data-act="ch-toggle"><span class="ch-pill-label">Challenge</span><span class="switch-mini"><span class="switch-thumb"></span></span></button></div></div><div class="panel library-panel" id="library">
           <div class="section-heading">
             <h2 class="section-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.8 2.8l1 3.2a2.6 2.6 0 0 1-4.4 2.5l-2.1-2H8.7l-2.1 2a2.6 2.6 0 0 1-4.4-2.5l1-3.2A4 4 0 0 1 7 8Z"/><path d="M8 10.5v4M6 12.5h4M16.5 11.5h.01M18.5 13.5h.01"/></svg><span>Consoles</span></h2>
-            <div class="heading-tools"><button type="button" class="console-collapse-toggle" id="console-collapse-toggle" aria-label="Hide console selector" aria-expanded="true" aria-controls="console-selector-content"><svg class="console-toggle-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg><span class="console-toggle-label">Hide</span></button><button type="button" class="text-action" id="toggle-all" data-act="select-all">Select all</button><button type="button" class="text-action" id="clear-selection" data-act="clear-selection" hidden>Clear selection</button><span class="selection-count" id="count" aria-label="0 consoles selected">0</span></div>
+            <div class="heading-tools"><button type="button" class="console-collapse-toggle" id="console-collapse-toggle" aria-label="Hide console selector" aria-expanded="true" aria-controls="console-selector-content"><svg class="console-toggle-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg><span class="console-toggle-label">Hide</span></button><button type="button" class="text-action" id="toggle-all" data-act="select-all">Select all</button><button type="button" class="text-action" id="clear-selection" data-act="clear-selection" hidden aria-label="Clear selection">Clear</button><span class="selection-count" id="count" aria-label="0 consoles selected">0</span></div>
           </div>
           <div class="console-selector-content" id="console-selector-content"><div class="catalog-meta"><span id="header-game-count"></span> games across 17 systems</div><div class="platform-grid" id="platforms" role="group" aria-label="Available consoles"></div></div>
         </div>
@@ -3603,7 +3595,7 @@ body::before, body::after { content:none !important; display:none !important; }
       <header class="view-head achievements-hero">
         <span class="achievements-hero-kicker">YOUR COMPLETION RECORD</span>
         <span aria-hidden="true" class="relic crest cup"></span><h1 id="ach-title">Achievements</h1>
-        <p class="hero-sub">Collect badges and track your progress toward 100%.</p>
+        <p class="hero-sub">Track your progress toward 100%.</p>
       </header>
       <div id="ra-body"></div>
     </section>
@@ -4594,6 +4586,7 @@ body::before, body::after { content:none !important; display:none !important; }
       cnt.textContent = S.selected.length; cnt.classList.remove("bump"); void cnt.offsetWidth; cnt.classList.add("bump");
     }
     cnt.setAttribute("aria-label", S.selected.length + " consoles selected");
+    $("library").querySelector(".section-title").dataset.count=S.selected.length;
     var selectAllButton = $("toggle-all"), clearSelectionButton = $("clear-selection");
     var everythingSelected = PLATFORMS.length > 0 && PLATFORMS.every(function (p) { return S.selected.indexOf(p[0]) > -1; });
     if (selectAllButton) {
@@ -4677,6 +4670,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!recentEl) return;
 
     var ids = (S.recent || []).slice(0, 5);
+    recentEl.closest("section").hidden=!ids.length;
     var recentClear = $("recent-clear-dashboard");
     if (recentClear) recentClear.disabled = !(S.recent && S.recent.length);
 
@@ -4752,13 +4746,13 @@ body::before, body::after { content:none !important; display:none !important; }
     var custom = !!activeSpinPool;
     var isSearchPool = !!(activeSpinPool && !activeSpinPool.id);
     var subline = custom ? ('Search inside “' + esc(activeSpinPool.name) + '”.') : (!S.selected.length ? 'Select consoles to see what can be drawn.' :
-      (total ? 'Search by game title or console. Results are limited for easier browsing.' : 'No eligible games for the current selection.'));
+      (total ? '' : 'No eligible games for the current selection.'));
     var clearPool = custom ? '<button type="button" class="pool-exit-button" data-act="spin-pool-clear">' + (isSearchPool ? 'Clear Search Pool' : 'Exit Saved Pool') + '<span aria-hidden="true">×</span></button>' : '';
     return '<div class="pool-browser">' +
       '<div class="pool-browser-heading"><div class="pool-browser-heading-copy"><span class="pool-browser-kicker">ELIGIBLE FOR YOUR SPIN</span><strong>' + (custom ? (isSearchPool ? 'Search Spin Pool' : 'Custom Pool Games') : 'Eligible Games') + '</strong><small>' + subline + '</small></div>' +
       '<span class="pool-browser-count"><b>' + countLabel + '</b><small>' + (custom ? wheelSlots().length + ' ' + (wheelSlots().length === 1 ? 'SYSTEM' : 'SYSTEMS') : S.selected.length + ' ' + (S.selected.length === 1 ? 'CONSOLE' : 'CONSOLES')) + '</small></span></div>' +
       clearPool +
-      '<div class="pool-search-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.4 4.4"></path></svg><input id="pool-search" type="search" autocomplete="off" spellcheck="false" placeholder="Find a game…" aria-label="Search eligible games in the active spin pool" value="' + esc(poolSearchQuery) + '"' + ((!total || (!S.selected.length && !activeSpinPool)) ? ' disabled' : '') + '><button type="button" class="pool-search-clear" data-act="pool-search-clear" aria-label="Clear search"' + (poolSearchQuery ? '' : ' hidden') + '>×</button></div>' +
+      '<div class="pool-search-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.4 4.4"></path></svg><input id="pool-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search by game or console…" aria-label="Search eligible games in the active spin pool" value="' + esc(poolSearchQuery) + '"' + ((!total || (!S.selected.length && !activeSpinPool)) ? ' disabled' : '') + '><button type="button" class="pool-search-clear" data-act="pool-search-clear" aria-label="Clear search"' + (poolSearchQuery ? '' : ' hidden') + '>×</button></div>' +
       '<div class="pool-results" id="pool-results" role="list" aria-label="Search results from selected consoles">' + poolResultsMarkup() + '</div>' +
       '<div class="pool-browser-footer" id="pool-browser-footer">' + (total ? (poolSearchQuery.trim() ? 'Search results update as you type' : 'Your games are ready. Search for a title.') : 'Your games update when you select consoles') + '</div>' +
       '</div>';
@@ -5412,8 +5406,8 @@ body::before, body::after { content:none !important; display:none !important; }
   function raSettings(open, uv) {
     return '<details class="backup ch-details ra-settings"' + (open ? " open" : "") + "><summary>RetroAchievements" + (raLinked() ? " · " + esc(RA.u) : "") + "</summary>" +
       (raLinked()
-        ? '<p class="list-note">Linked as <strong>' + esc(RA.u) + '</strong>. Your key is stored only on this phone and is never included in backups.</p>' + (raLinkStatus ? '<p class="ra-note" role="status" aria-live="polite">' + esc(raLinkStatus) + '</p>' : '') + '<div class="backup-actions"><button type="button" class="btn-soft" data-act="ra-test"' + (raLinkBusy ? ' disabled' : '') + '>' + (raLinkBusy ? 'Checking account…' : 'Test connection') + '</button><button type="button" class="btn-soft" data-act="ra-unlink">Unlink</button></div>'
-        : '<p class="list-note">Shows your achievements and progress. It never marks a challenge complete for you. Find your username and Web API key in your RetroAchievements settings. They stay on this phone.</p>' +
+        ? '<p class="list-note">Linked as <strong>' + esc(RA.u) + '</strong>. Password accounts sync an encrypted link. Backup exports exclude your key.</p>' + (raLinkStatus ? '<p class="ra-note" role="status" aria-live="polite">' + esc(raLinkStatus) + '</p>' : '') + '<div class="backup-actions"><button type="button" class="btn-soft" data-act="ra-test"' + (raLinkBusy ? ' disabled' : '') + '>' + (raLinkBusy ? 'Checking account…' : 'Test connection') + '</button><button type="button" class="btn-soft" data-act="ra-unlink">Unlink</button></div>'
+        : '<p class="list-note">Shows your achievements and progress. It never marks a challenge complete for you. Find your username and Web API key in your RetroAchievements settings. Guest links stay on this device. Password accounts encrypt and sync the link.</p>' +
           '<label class="field"><span class="field-label">Username</span><input class="ra-input" id="ra-u" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(uv || "") + '"></label>' +
           '<label class="field"><span class="field-label">Web API key</span><input class="ra-input" id="ra-k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
           (raLinkStatus ? '<p class="ra-note" role="status" aria-live="polite">' + esc(raLinkStatus) + '</p>' : '') +
@@ -5506,68 +5500,6 @@ body::before, body::after { content:none !important; display:none !important; }
       '</div>' +
       '<div class="ra-stat-grid"><div class="ra-stat"><span>Challenge games</span><strong>' + rows.length + '</strong><small>tracked runs</small></div><div class="ra-stat"><span>Hardcore unlocks</span><strong>' + hc + '</strong><small>earned in Hardcore</small></div><div class="ra-stat"><span>Hardcore complete</span><strong>' + hardComplete + '</strong><small>game sets at 100%</small></div></div>' +
     '</section>';
-  }
-  var packModalId = "", packModalPhase = "closed";
-  function badgeHue(g) { return (hueOf(g.platform) + (g.title.length * 13)) % 360; }
-  function rollBadgeRarity() { var n = Math.random() * 100; return n < 3 ? "legendary" : n < 11 ? "epic" : n < 26 ? "rare" : n < 51 ? "uncommon" : "common"; }
-  function rarityName(r) { return ({ common:"Standard", uncommon:"Uncommon", rare:"Rare", epic:"Epic", legendary:"Legendary" })[r] || "Standard"; }
-  function badgeArtHTML(b, large) {
-    var g = byKey[b.k] || {title:b.title || "Game pin"};
-    return '<span class="pack-badge-art rarity-' + esc(b.rarity || 'common') + (large ? ' is-large' : '') + '" role="img" aria-label="' + esc(g.title + ' pin') + '">' + pinStudio.art(g,b.rarity) + '</span>';
-  }
-  function renderPackCabinet() {
-    S.packData = cleanPackData(S.packData);
-    var d = S.packData, equipped = d.equipped.map(function (id) { return d.badges.find(function (b) { return b.id === id; }); }).filter(Boolean);
-    var packs = d.packs.map(function (p) { return '<article class="earned-pack"><span class="foil-mini" aria-hidden="true"><i></i></span><span class="earned-pack-copy"><strong>' + esc(p.title) + '</strong><small>' + esc(NAMES[p.platform] || p.platform) + ' · Challenge complete</small></span><button type="button" class="btn-gold btn-sm" data-act="pack-open" data-id="' + esc(p.id) + '">Open pack</button></article>'; }).join("");
-    var slots = '';
-    for (var i = 0; i < 3; i++) {
-      var b = equipped[i];
-      slots += b ? '<div class="profile-badge-slot is-filled">' + badgeArtHTML(b, false) + '<span>' + esc(b.title) + '</span><button type="button" data-act="badge-unequip" data-id="' + esc(b.id) + '" aria-label="Remove featured pin">×</button></div>' : '<div class="profile-badge-slot is-empty"><span aria-hidden="true">✦</span><small>Empty pin slot</small></div>';
-    }
-    var inventory = d.badges.length ? '<div class="badge-inventory">' + d.badges.slice().reverse().map(function (b) { var on = d.equipped.indexOf(b.id) > -1; return '<article class="badge-inventory-item">' + badgeArtHTML(b, false) + '<span class="badge-inventory-copy"><strong>' + esc(b.title) + '</strong><small>' + esc(NAMES[b.platform] || b.platform) + ' · ' + rarityName(b.rarity) + '</small></span><button type="button" class="btn-soft btn-sm" data-act="badge-equip" data-id="' + esc(b.id) + '"' + (on ? ' disabled' : '') + '>' + (on ? 'Featured' : 'Equip') + '</button></article>'; }).join("") + '</div>' : '<p class="pack-empty-note">Finish a challenge to earn your first pin pack.</p>';
-    return '<section class="pack-cabinet panel"><div class="pack-cabinet-head"><span class="relic treasure" aria-hidden="true"></span><div><span class="ra-eyebrow">YOUR PERSONAL COLLECTION</span><h2>Pin cabinet</h2><p>Complete a Challenge Mode game to earn a foil pack. Each enamel pin is inspired by the game you finished.</p></div><span class="pack-count">' + d.badges.length + ' <small>PINS</small></span></div><div class="profile-showcase"><div class="profile-showcase-title"><span>YOUR SHOWCASE</span><small>Choose up to three pins to feature</small></div><div class="profile-badge-slots">' + slots + '</div></div>' + (sagaDemo ? '<button type="button" class="btn-soft btn-sm" data-act="demo-packs">Get 3 demo packs</button>' : '') + (packs ? '<div class="earned-packs"><div class="pack-subhead"><strong>Unopened packs</strong><span>' + d.packs.length + ' waiting</span></div>' + packs + '</div>' : '') + '<div class="pack-subhead badge-inventory-title"><strong>Pin collection</strong><span>' + d.badges.length + ' collected</span></div>' + inventory + '</section>';
-  }
-  function showPackOpening(id) {
-    S.packData = cleanPackData(S.packData);
-    var pack = S.packData.packs.find(function (x) { return x.id === id; }); if (!pack) return;
-    packModalId = id; packModalPhase = "sealed";
-    var g = byKey[pack.k]; if (!g) return;
-    var modal = document.getElementById("pack-opening-modal");
-    if (!modal) { modal = document.createElement("div"); modal.id = "pack-opening-modal"; modal.className = "pack-opening-modal"; document.body.appendChild(modal); }
-    modal.innerHTML = '<div class="pack-opening-backdrop" data-act="pack-close"></div><section class="pack-opening-dialog" role="dialog" aria-modal="true" aria-labelledby="pack-opening-title"><button type="button" class="pack-close" data-act="pack-close" aria-label="Close">×</button><span class="ra-eyebrow">A CHALLENGE REWARD</span><h2 id="pack-opening-title">You earned a pack!</h2><p class="pack-opening-game">' + esc(g.title) + ' · ' + esc(NAMES[g.platform]) + '</p><div class="pack-stage"><div class="foil-pack" id="foil-pack"><span class="foil-crimp foil-top"></span><span class="foil-mark">SPIN SAGA<br><small>COLLECTOR PACK</small></span><span class="foil-seal">✦</span><span class="foil-crimp foil-bottom"></span></div><div class="pack-reveal" id="pack-reveal">' + badgeArtHTML(pack, true) + '<strong>' + esc(g.title) + '</strong><small>' + esc(rarityName(pack.rarity).toUpperCase()) + ' · ENAMEL PIN</small></div></div><div class="pack-opening-actions"><button type="button" class="btn-gold" data-act="pack-tear">Tear open pack</button></div><p class="pack-opening-hint">Feature your favorite pins in your personal collection.</p></section>';
-    pinStudio.prepare(modal,pack.rarity);
-    modal.onclick=function(event){
-      var button=event.target.closest("[data-act]");
-      if(!button) return;
-      event.stopPropagation();
-      if(button.dataset.act==="pack-tear") tearOpenPack();
-      if(button.dataset.act==="pack-close") closePackModal();
-    };
-    requestAnimationFrame(function () { modal.classList.add("is-visible"); });
-  }
-  function tearOpenPack() {
-    if (packModalPhase !== "sealed") return;
-    var pack = S.packData.packs.find(function (x) { return x.id === packModalId; }); if (!pack) return;
-    packModalPhase = "opening";
-    var foil = document.getElementById("foil-pack"), reveal = document.getElementById("pack-reveal"), actions = document.querySelector("#pack-opening-modal .pack-opening-actions");
-    var duration=pinStudio.open(foil,pack.rarity);
-    if (foil) foil.classList.add("is-tearing");
-    if (actions) actions.innerHTML = '<span class="pack-opening-status">Unwrapping your reward…</span>';
-    setTimeout(function () {
-      var current = S.packData.packs.find(function (x) { return x.id === packModalId; }); if (!current) return;
-      S.packData.packs = S.packData.packs.filter(function (x) { return x.id !== current.id; });
-      if (!S.packData.badges.some(function (x) { return x.id === current.id; })) S.packData.badges.push(current);
-      S.packData = cleanPackData(S.packData); packModalPhase = "revealed";
-      document.getElementById("pack-opening-title").textContent="Pin unlocked!";
-      if (reveal) reveal.classList.add("is-revealed");
-      if (actions) actions.innerHTML = '<button type="button" class="btn-gold" data-act="pack-close">Add to my collection</button>';
-      persist(); renderRA();
-    }, duration);
-  }
-  function closePackModal() {
-    if (packModalPhase === "opening") return;
-    var modal = document.getElementById("pack-opening-modal"); if (modal) { modal.classList.remove("is-visible"); setTimeout(function () { if (modal.parentNode && !modal.classList.contains("is-visible")) modal.parentNode.removeChild(modal); }, 260); }
-    packModalId = ""; packModalPhase = "closed";
   }
   function renderRA() {
     if(sagaDemo) raChGames().forEach(function(entry){raLoad(entry.g);});
@@ -5855,25 +5787,12 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!spinTime) { finish(); return; }
     suspense(final, spinTime, finish);
   }
-  function packIdFor(gameIndex, startedAt) {
-    var source = keyOf(gameIndex) + "|" + startedAt, hash = 2166136261;
-    for (var i = 0; i < source.length; i++) { hash ^= source.charCodeAt(i); hash = Math.abs((hash * 31 + source.charCodeAt(i)) % 2147483647); }
-    return "pack-" + hash.toString(36) + "-" + Number(startedAt).toString(36);
-  }
   function endChallenge(status) {
     if (!S.challenge) return;
     var entry = { i: S.challenge.i, a: S.challenge.a, s: status, b: Date.now() };
     if (status === "done") {
       if(!sagaDemo && devChallengeBypass()) entry.practice=true;
       if(familiar && !entry.practice) familiar.reward("complete",keyOf(entry.i));
-      var packId = packIdFor(S.challenge.i, S.challenge.a);
-      entry.packId = packId;
-      S.packData = cleanPackData(S.packData);
-      if (!S.packData.packs.some(function (x) { return x.id === packId; }) && !S.packData.badges.some(function (x) { return x.id === packId; })) {
-        var packGame = games[S.challenge.i];
-        S.packData.packs.unshift({ id: packId, k: keyOf(packGame.i), title: packGame.title, platform: packGame.platform, rarity: rollBadgeRarity(), earnedAt: entry.b, sourceAt: entry.a });
-        S.packData = cleanPackData(S.packData);
-      }
     }
     if (S.challenge.n) entry.n = S.challenge.n;
     if (S.challenge.m) entry.m = S.challenge.m;
@@ -5883,9 +5802,7 @@ body::before, body::after { content:none !important; display:none !important; }
   }
 
 
-  // ---------------------------------------------------------------- sync (private GitHub gist)
-  // Lists, challenge, log and notes are saved to a secret gist in your own GitHub account.
-  // The token stays on this device only and is never part of a backup.
+  // Account saves and recovery snapshots
   var SNAP_KEY="game-roullete:snaps",syApplying=false,privateSave;
   function raxNorm(o) {
     o = o && typeof o === "object" ? o : {};
@@ -5900,6 +5817,14 @@ body::before, body::after { content:none !important; display:none !important; }
     };
     return { map: one(o.map), noset: one(o.noset), skip: one(o.skip, true) };
   }
+  function preferences(d) {
+    var drawers = {};
+    Object.keys(d.drawers || {}).sort().forEach(function(k){
+      if(typeof d.drawers[k]==="boolean" && k.length<=250)drawers[k]=d.drawers[k];
+    });
+    return {tab:["search","saved","played","hidden","recent","pools"].includes(d.tab)?d.tab:"search",
+      collapsed: d.collapsed===true,drawers:drawers};
+  }
   function syNorm(d) {
     d = d || {};
     var srt = function (a) { return (Array.isArray(a) ? a.filter(function (x) { return typeof x === "string"; }) : []).slice().sort(); };
@@ -5910,7 +5835,7 @@ body::before, body::after { content:none !important; display:none !important; }
       bridge = typeof rawBridge === "string" ? sgdbNormalizeBridgeURL(rawBridge) : null;
       if (bridge === null) bridge = null;
     }
-    return { companion:d.companion?Familiar.clean(d.companion):null, selected: srt(d.selected), saved: srt(d.saved), played: srt(d.played), hidden: srt(d.hidden), spinPools: cleanSpinPools(d.spinPools), packData: cleanPackData(d.packData),
+    return { prefs:preferences(d.prefs||{}), companion:d.companion?Familiar.clean(d.companion):null, selected: srt(d.selected), saved: srt(d.saved), played: srt(d.played), hidden: srt(d.hidden), spinPools: cleanSpinPools(d.spinPools), packData: cleanPackData(d.packData),
       recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
   }
   function syState() { return syNorm(backupObject()); }
@@ -5978,22 +5903,8 @@ body::before, body::after { content:none !important; display:none !important; }
     return out.sort();
   }
   function mergeSelection(B, L, R) {
-    // An empty selection means "all consoles" in the UI, not "no consoles" in the saved data.
-    var all = PLATFORMS.map(function (p) { return p[0]; });
-    var allowed = {}; all.forEach(function (p) { allowed[p] = 1; });
-    var clean = function (arr) {
-      var out = []; (Array.isArray(arr) ? arr : []).forEach(function (p) { if (allowed[p] && out.indexOf(p) < 0) out.push(p); });
-      return out.sort();
-    };
-    B = clean(B); L = clean(L); R = clean(R);
-    // If both devices narrowed the default "all consoles" pool independently, retain both choices.
-    if (!B.length && L.length && R.length) {
-      var combined = clean(L.concat(R));
-      return combined.length === all.length ? [] : combined;
-    }
-    var expand = function (arr) { return arr.length ? arr : all.slice(); };
-    var merged = mergeSet(expand(B), expand(L), expand(R));
-    return merged.length === all.length ? [] : merged;
+    // Selected IDs are explicit. An empty selection disables the wheel.
+    return mergeSet(B,L,R).filter(function(id){return !!NAMES[id];});
   }
   function mergeMap(B, L, R) {
     var out = {}, keys = {}, J = JSON.stringify;
@@ -6070,7 +5981,7 @@ body::before, body::after { content:none !important; display:none !important; }
     // The previous concat-only merge treated a cleared list as "no additions" and
     // reintroduced every old item from the cloud on the next refresh.
     var recent = mergeRecent(B.recent, L.recent, R.recent);
-    return syNorm({ companion:(L.companion||R.companion)?Familiar.merge(L.companion,R.companion):null, selected: mergeSelection(B.selected, L.selected, R.selected), saved: mergeSet(B.saved, L.saved, R.saved), played: mergeSet(B.played, L.played, R.played),
+    return syNorm({ prefs:{tab:pick(B.prefs.tab,L.prefs.tab,R.prefs.tab),collapsed:pick(B.prefs.collapsed,L.prefs.collapsed,R.prefs.collapsed),drawers:mergeMap(B.prefs.drawers,L.prefs.drawers,R.prefs.drawers)}, companion:(L.companion||R.companion)?Familiar.merge(L.companion,R.companion):null, selected: mergeSelection(B.selected, L.selected, R.selected), saved: mergeSet(B.saved, L.saved, R.saved), played: mergeSet(B.played, L.played, R.played),
       hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, challenge: ch, log: log.slice(0, 300), trash: trash.slice(0, 100),
       rax: { map: mergeMap(B.rax.map, L.rax.map, R.rax.map), noset: mergeMap(B.rax.noset, L.rax.noset, R.rax.noset), skip: mergeMap(B.rax.skip, L.rax.skip, R.rax.skip) },
       spinPools: mergeSpinPools(B.spinPools, L.spinPools, R.spinPools), packData: mergePackData(L.packData, R.packData),
@@ -6100,6 +6011,13 @@ body::before, body::after { content:none !important; display:none !important; }
       S.selected = (Array.isArray(d.selected) ? d.selected : []).filter(function (p) { return NAMES[p]; });
       if(typeof d.chOn==="boolean"){S.chOn=d.chOn;applyMode();}
       if (typeof d.controller==="boolean" && controllerToggle && controllerControlsEnabled!==d.controller) controllerToggle.click();
+      if(d.prefs){
+        var prefs=preferences(d.prefs);
+        S.tab=prefs.tab;
+        sagaStore.setItem("spinSaga.consoleSelector.collapsed.v1",String(prefs.collapsed));
+        sagaStore.setItem("spin-saga:drawer-state:v1",JSON.stringify(prefs.drawers));
+        window.dispatchEvent(new Event("saga-restore-preferences"));
+      }
       if (d.rax) raxApply(d.rax);
       if (Object.prototype.hasOwnProperty.call(d, "sgdbBridge")) sgdbApplyAccountSetting(d.sgdbBridge, true);
       picked = null;
@@ -6107,7 +6025,9 @@ body::before, body::after { content:none !important; display:none !important; }
     } finally { syApplying = false; }
   }
   function backupObject() {
-    return { companion:familiar?familiar.read():null,
+    var drawers={};
+    try{drawers=JSON.parse(sagaStore.getItem("spin-saga:drawer-state:v1")||"{}")}catch{}
+    return { prefs:preferences({tab:S.tab,collapsed:sagaStore.getItem("spinSaga.consoleSelector.collapsed.v1")==="true",drawers:drawers}),companion:familiar?familiar.read():null,
       app: sagaDemo ? "spin-saga-demo" : "game-roullete", version: 1, exported: new Date().toISOString(),
       selected: S.selected,
       saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
@@ -6227,21 +6147,6 @@ body::before, body::after { content:none !important; display:none !important; }
       return;
     }
     var act = el.getAttribute("data-act");
-    if (act === "pack-open") { showPackOpening(el.getAttribute("data-id")); return; }
-    if (sagaDemo && act === "demo-packs") {
-      var sample={log:[],packData:{packs:[],badges:[],equipped:[]},saved:new Set()};
-      demoSeed(sample,games,keyOf,packIdFor);
-      S.packData.packs=sample.packData.packs.concat(S.packData.packs);
-      persist();renderRA();return;
-    }
-    if (act === "badge-equip") {
-      var badgeId = el.getAttribute("data-id"); S.packData = cleanPackData(S.packData);
-      if (S.packData.badges.some(function (b) { return b.id === badgeId; }) && S.packData.equipped.indexOf(badgeId) < 0) {
-        if (S.packData.equipped.length >= 3) { toast("Your showcase has three badge slots. Remove one first."); return; }
-        S.packData.equipped.push(badgeId); S.packData.equippedAt = Date.now(); persist(); renderRA();
-      } return;
-    }
-    if (act === "badge-unequip") { S.packData.equipped = S.packData.equipped.filter(function (id) { return id !== el.getAttribute("data-id"); }); S.packData.equippedAt = Date.now(); persist(); renderRA(); return; }
     if (act === "search-spin") { startSearchSpin(); return; }
     if (act === "pool-create") { openPoolBuilder(null); return; }
     if (act === "pool-builder-cancel") { poolBuilderOpen = false; poolBuilderId = ""; poolDraftKeys = []; poolBuilderQuery = ""; renderRows(); return; }
@@ -6390,7 +6295,7 @@ body::before, body::after { content:none !important; display:none !important; }
         var verifiedName = profile.User || profile.user || u;
         var verifiedRA = { u: String(verifiedName), k: k };
         try { sagaStore.setItem(RA_KEY, JSON.stringify(verifiedRA)); } catch (e) { throw new Error("storage"); }
-        RA = verifiedRA; raMem = {}; RAT = { open: {} };
+        RA = verifiedRA; privateSave.linkChanged(); raMem = {}; RAT = { open: {} };
         raLinkStatus = ""; toast("RetroAchievements verified and linked as " + RA.u + ".");
         renderChallenge(); raRefresh(true); 
       }).catch(function (error) {
@@ -6399,8 +6304,8 @@ body::before, body::after { content:none !important; display:none !important; }
       return;
     }
     if (act === "ra-unlink") {
-      if (!confirm("Unlink RetroAchievements from this phone?")) return;
-      RA = { u: "", k: "" }; raMem = {}; raLinkStatus = ""; try { sagaStore.removeItem(RA_KEY); } catch (e) {}
+      if (!confirm("Unlink RetroAchievements from this save on all synced devices?")) return;
+      RA = { u: "", k: "" }; raMem = {}; raLinkStatus = ""; try { sagaStore.removeItem(RA_KEY); privateSave.linkChanged(); } catch (e) {}
       RAT = { open: {} };
       renderChallenge(); renderRA();  return;
     }
@@ -6608,7 +6513,7 @@ body::before, body::after { content:none !important; display:none !important; }
   installDemoControls();
   if (sagaDemo) {
     RA.u="Demo player";
-    if (!sagaStore.getItem(STORE_KEY)) {demoSeed(S,games,keyOf,packIdFor);persistCore();}
+    if (!sagaStore.getItem(STORE_KEY)) {demoSeed(S,games,keyOf);persistCore();}
   }
   restore();
   try {
@@ -6717,7 +6622,12 @@ body::before, body::after { content:none !important; display:none !important; }
     familiar.history(S.log.filter(function(e){return e.s==="done"&&!e.practice&&games[e.i]}).map(function(e){return [keyOf(e.i),e.b]}));
     Object.values(raMem).forEach(function(r){if(r.list)familiar.credit(r.list)});
   }
-  privateSave=installCloud({get:syState,apply:syApply,normalize:syNorm,describe:syDesc,merge:merge3,backup:snapMake,esc:esc,toast:toast,canApply:function(){return !rolling && packModalPhase==="closed";}});
+  window.addEventListener("saga-preferences",function(){if(privateSave&&!syApplying)privateSave.touch()});
+  privateSave=installCloud({get:syState,apply:syApply,normalize:syNorm,describe:syDesc,merge:merge3,backup:snapMake,esc:esc,toast:toast,applyLink:function(link){
+    if(link)sagaStore.setItem(RA_KEY,JSON.stringify(link));else sagaStore.removeItem(RA_KEY);
+    RA=link||{u:"",k:""};raMem={};RAT={open:{}};raLinkStatus="";
+    renderChallenge();raRefresh(false);
+  },canApply:function(){return !rolling && !raLinkBusy;}});
 })();
 
 </script>
@@ -8274,7 +8184,12 @@ body::before, body::after { content:none !important; display:none !important; }
 (function () {
   var KEY = 'spin-saga:drawer-state:v1';
   function read() { try { return JSON.parse(sagaStore.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
-  function write(map) { try { sagaStore.setItem(KEY, JSON.stringify(map)); } catch (e) {} }
+  function write(map) { try {
+    var value=JSON.stringify(map);
+    if(sagaStore.getItem(KEY)===value)return;
+    sagaStore.setItem(KEY,value);
+    window.dispatchEvent(new Event("saga-preferences"));
+  } catch (e) {} }
   function drawerKey(d, index) {
     if (d.id) return 'id:' + d.id;
     var summary = d.querySelector(':scope > summary');
@@ -8297,6 +8212,12 @@ body::before, body::after { content:none !important; display:none !important; }
       d.addEventListener('toggle', function () { var next = read(); next[k] = !!d.open; write(next); });
     });
   }
+  window.addEventListener("saga-restore-preferences",function(){
+    var map=read();
+    document.querySelectorAll("#challenge-body details,#ra-body details,#view-more details").forEach(function(d,i){
+      var k=drawerKey(d,i);if(k in map)d.open=map[k];
+    });
+  });
   window.SpinSagaDrawerState = { save: saveRoot, restore: restoreRoot };
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('#challenge-body,#ra-body,#view-more').forEach(restoreRoot);
@@ -8381,6 +8302,7 @@ body::before, body::after { content:none !important; display:none !important; }
   if (!panel || !button || !content) return;
   const label = button.querySelector('.console-toggle-label');
   const key = 'spinSaga.consoleSelector.collapsed.v1';
+  window.addEventListener("saga-restore-preferences",()=>{collapsed=sagaStore.getItem(key)==="true";apply()});
   let collapsed = false;
   try { collapsed = sagaStore.getItem(key) === 'true'; } catch (_) {}
   const apply = () => {
@@ -8394,7 +8316,7 @@ body::before, body::after { content:none !important; display:none !important; }
   button.addEventListener('click', () => {
     collapsed = !collapsed;
     apply();
-    try { sagaStore.setItem(key, String(collapsed)); } catch (_) {}
+    try { sagaStore.setItem(key, String(collapsed));window.dispatchEvent(new Event("saga-preferences")); } catch (_) {}
   });
   apply();
 })();
@@ -12401,7 +12323,9 @@ body { overscroll-behavior:none !important; }
 <link rel="stylesheet" href="saga.css?v=steel1">
 <link rel="stylesheet" href="court.css?v=steel1">
 <link rel="stylesheet" href="citadel.css?v=sky-nav3">
-<link rel="stylesheet" href="pins.css">
+
 <link rel="stylesheet" href="cloud.css?v=plain2">
+<link rel="stylesheet" href="scenery.css?v=home4">
+<script src="scenery.js"></script>
 </body>
 </html>

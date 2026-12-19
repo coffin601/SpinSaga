@@ -495,7 +495,15 @@ function mountFamiliar({save,art}){
   $('fam-hide').onchange=e=>{p.hide=e.target.checked;commit()};
 
   const pause=()=>{cat.classList.toggle('paused',!visible||document.hidden);player.pause(!visible||document.hidden)};
-  new IntersectionObserver(([e])=>{visible=e.isIntersecting;pause()}).observe(cat);
+  // The same cat moves between the dock and dialog. Recheck its current
+  // bounds instead of trusting a queued intersection from the old layout.
+  function syncVisibility(){
+    const rect=cat.getBoundingClientRect();
+    const shown=rect.width>0 && rect.height>0 && rect.bottom>0 && rect.right>0 &&
+      rect.top<innerHeight && rect.left<innerWidth;
+    if(shown!==visible){visible=shown;pause()}
+  }
+  new IntersectionObserver(syncVisibility).observe(cat);
   document.addEventListener('visibilitychange',pause);
   let activeSince=-1,nextGesture=0,lastCheck=0,blinkAt=0;
   function routine(now){
@@ -540,6 +548,8 @@ function mountFamiliar({save,art}){
     const now=Date.now();
     if(now>=p.life.end||now-lastCheck>=30000||activeSince!==p.life.since)checkLife();
     if(notice&&now>expires){notice='';$('fam-reaction').textContent='';$('fam-note').textContent=summary(p.life,now)+' · '+F.stats(p).dust+' gold'}
+    // Recover even when the browser misses an intersection on reflow.
+    syncVisibility();
     if(!visible||p.life.activity==='away')return;
     if(offer&&now>offer)offer=0;
     if(now>until)pose('idle');

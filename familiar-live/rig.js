@@ -193,12 +193,14 @@ async function familiarRig(cat, fallback) {
     const jumpY=-.036*hop-.017*Math.abs(step);
     const squat=.51*nap+.69*bow+.34*lick;
     const tilt=still?0:sample(curves[0],idle)*.38*attentive+focus*3;
-    set('ParamAngleZ',tilt);set('ParamAngleX',still?0:ear);set('ParamEyeLOpen',1-closed);
+    set('ParamAngleZ',0);set('ParamAngleX',still?0:ear);set('ParamEyeLOpen',1-closed);
     model.update();
     gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(mesh.p);gl.bindTexture(gl.TEXTURE_2D,atlas);
-    // Move the head, ears and eyelids as a unit above the folded torso.
-    const c=Math.cos(lean),s=Math.sin(lean);
+    // Only deep folds slide the face down over the cloak. Apply the
+    // head tilt to the shared skin so it cannot lift the hood off the collar.
+    const angle=lean-tilt*Math.PI/180;
+    const c=Math.cos(angle),s=Math.sin(angle);
     const pawLift=Math.max(lick,reach);
     gl.uniform1f(lid,closed);gl.uniform1f(fold,pawLift);
     for(const {i,points,head} of parts){
@@ -207,9 +209,8 @@ async function familiarRig(cat, fallback) {
       for(let k=0;k<a.length;k+=2){
         const x=a[k],y=a[k+1];
         if(head){
-          const pivot=.245;
-          points[k]=c*x+s*(y-pivot)+headX;
-          points[k+1]=pivot-s*x+c*(y-pivot)-(lowered+lift+jumpY)*524/416;
+          points[k]=x;
+          points[k+1]=y-(lowered+jumpY)*524/416;
         }else{
           points[k]=x;
           points[k+1]=y-jumpY*524/416-squat*(y+.52);
@@ -233,23 +234,31 @@ async function familiarRig(cat, fallback) {
       draw(mesh,layers[6],pawPoints,smooth(pawLift*1.45));
     }
     const flick=still?0:(.019*sin(3.4*time)+.008*sin(6.9*time))*(.55+.45*sin(1.3*time))*(1-.86*nap);
+    // The hood and clasp move together. Taper the neck movement through
+    // the shoulders and torso, keeping the planted paws in place.
+    const pivotY=.3055+lowered+jumpY;
+    const collar=.50+.385*squat+jumpY;
     let n=0;
     for(const [x,y,w,paw,tip,mouth,chest] of bones){
+      const follow=1-smooth((y-collar)/(.87-collar));
+      const rx=x-.5,ry=(y-pivotY)*524/416;
+      const neckX=follow*(headX+(c-1)*rx-s*ry);
+      const neckY=follow*(lift+(s*rx+(c-1)*ry)*416/524);
       // Alternate the leading and planted forepaws, with a smaller counter-swing at the hips.
       const ankles=smooth((y-.65)/.24);
       const side=1-2*smooth((x-.45)/.07);
       const swing=side*step;
       const hip=1-smooth((Math.abs(x-.47)-.095)/.115);
       const advance=heading*walk*Math.cos(stride)*side;
-      const dx=-.057*advance*ankles*(hip-.32)-.017*paw*reach+tip*flick+chest*(x-.5)*breath*.03;
-      const dy=ankles*(.017*Math.abs(step)-.058*Math.max(0,swing)*hip-.021*Math.max(0,-swing)*(1-hip))-.018*paw*reach-.02*paw*lick+tip*flick*.64-.006*chest*breath;
+      const dx=neckX-.057*advance*ankles*(hip-.32)-.017*paw*reach+tip*flick+chest*(x-.5)*breath*.03;
+      const dy=neckY+ankles*(.017*Math.abs(step)-.058*Math.max(0,swing)*hip-.021*Math.max(0,-swing)*(1-hip))-.018*paw*reach-.02*paw*lick+tip*flick*.64-.006*chest*breath;
       xy[n++]=2*(x+dx)-1;xy[n++]=1-2*(y+dy);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(body.p);gl.bindTexture(gl.TEXTURE_2D,surface);draw(body,skin,xy,1);
     cat.style.setProperty('--ax',(50+100*(headX+.05*c+.216*s))+'%');
     cat.style.setProperty('--ay',(30.55+100*(lowered+lift+jumpY+.04*s-.1755*c))+'%');
-    cat.style.setProperty('--tilt',lean+'rad');
+    cat.style.setProperty('--tilt',angle+'rad');
   }
   function tick(now){
     raf=0;if(paused||failed)return;

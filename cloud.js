@@ -5,13 +5,42 @@ function readIdentity(){
 }
 const cloudIdentity=sagaDemo?null:readIdentity();
 const cloudScope=cloudIdentity?"spin-saga.private."+cloudIdentity.id+".":"";
-function installCloud({get,apply,normalize,describe,merge,backup,esc,toast,canApply}){
+function installCloud({get,apply,normalize,describe,merge,backup,esc,toast,canApply,applyLink}){
   const $=id=>document.getElementById(id);
   const dlg=$("save-dialog"), body=$("save-content"), trigger=$("save-open");
   const configured=!!(saveConfig.url && saveConfig.publishableKey);
   const sb=!sagaDemo && configured ? supabase.createClient(saveConfig.url,saveConfig.publishableKey,{auth:{flowType:"pkce"}}) : null;
   const active=cloudIdentity;
   const worker=active?.kind==="worker";
+  const linkName="game-roullete:ra";
+  const deviceKey=worker?linkKey(active.id).catch(()=>null):null;
+  function linkChanged(){
+    if(!worker)return;
+    sagaStore.setItem("linkChange",crypto.randomUUID());
+    touch();
+  }
+  async function syncLink(state){
+    const previous=state?.connection;
+    const stamp=sagaStore.getItem("linkChange");
+    const local=read(linkName);
+    const result={box:previous,stamp};
+    if(!worker)return result;
+    const key=await deviceKey;
+    if(stamp||previous===undefined&&local?.k){
+      if(!local?.k)result.box=null;
+      else if(key)result.box=await protectLink(key,local);
+      else result.warning="Sign out and back in with your password to sync RetroAchievements.";
+    }else if(previous!==undefined){
+      try{
+        const restored=previous?await unlockLink(key,previous):null;
+        if(stamp===sagaStore.getItem("linkChange")&&readIdentity()?.id===active.id&&
+          (local?.u!==restored?.u||local?.k!==restored?.k))applyLink(restored);
+      }catch{
+        result.warning="Your progress is saved. Sign in again to unlock RetroAchievements, or relink after a password reset.";
+      }
+    }
+    return result;
+  }
   let stage=sb?"email":"login",email="",message="",recovery="",pending=null;
   let busy=false,saving=false,again=false,timer,status="Checking",last=0;
   const stringify=s=>JSON.stringify(normalize(s));
@@ -38,7 +67,7 @@ function installCloud({get,apply,normalize,describe,merge,backup,esc,toast,canAp
       }
       html+=button("out","Sign out");
     }else{
-      html="<p>Pick up where you left off on any device. Your games and pins stay private.</p>";
+      html="<p>Pick up where you left off on any device. Your games, challenges, cat and settings travel with you. Password accounts also sync your RetroAchievements link encrypted with your password.</p>";
       if(stage==="email"){
         html+=button("google","Continue with Google")+field("Email","email","email","email")+'<button class="primary">Send a sign-in code</button>'+button("login","Use an existing Spin Saga password","link");
       }else if(stage==="verify"){
@@ -66,7 +95,7 @@ function installCloud({get,apply,normalize,describe,merge,backup,esc,toast,canAp
   $("save-close").onclick=()=>{if(!recovery)dlg.close()};
   dlg.oncancel=e=>{if(recovery)e.preventDefault()};
   dlg.onkeydown=e=>e.stopPropagation();
-  dlg.onclose=()=>{body.replaceChildren();message="";stage=sb?"email":"login"};
+  dlg.onclose=()=>{body.replaceChildren();if(status!=="Check link")message="";stage=sb?"email":"login"};
   async function request(path,payload,method){
     if(!worker && ["127.0.0.1","localhost"].includes(location.hostname)) throw Error("Use the hosted site for password sign-in, or continue as a guest.");
     const res=await fetch(saveConfig.worker+"/api/"+path,{method:method||(payload?"POST":"GET"),
@@ -77,10 +106,12 @@ function installCloud({get,apply,normalize,describe,merge,backup,esc,toast,canAp
     return data;
   }
   let continuation;
-  function enter(identity){
+  function enter(identity,creating=false){
     const prefix="spin-saga.private."+identity.id+".";
     if(!localStorage.getItem(prefix+"base")&&!localStorage.getItem(prefix+"game-roullete:v1")){
       localStorage.setItem(prefix+"incoming",JSON.stringify(get()));
+      if(creating&&identity.kind==="worker"&&read(linkName)?.k&&!localStorage.getItem(prefix+linkName))
+        localStorage.setItem(prefix+linkName,JSON.stringify(read(linkName)));
     }
     localStorage.setItem(cloudIdentityKey,JSON.stringify(identity));
     location.reload();
@@ -116,7 +147,8 @@ function installCloud({get,apply,normalize,describe,merge,backup,esc,toast,canAp
         }
         const result=await request(stage,{username,password:input.pass});
         const identity={kind:"worker",id:"w-"+result.profile.username,label:result.profile.username,token:result.token};
-        if(result.recoveryCode){recovery=result.recoveryCode;continuation=()=>enter(identity);show();}
+        await linkKey(identity.id,input.pass).catch(()=>null);
+        if(result.recoveryCode){recovery=result.recoveryCode;continuation=()=>enter(identity,true);show();}
         else enter(identity);
       }
     });
@@ -149,6 +181,9 @@ function installCloud({get,apply,normalize,describe,merge,backup,esc,toast,canAp
       const row=await cloud();
       if(readIdentity()?.id!==active.id)return;
       if(!canApply()){again=true;return}
+      const link=await syncLink(row.state);
+      if(readIdentity()?.id!==active.id)return;
+      if(!canApply()){again=true;return}
       const local=get(),remote=row.state&&normalize(row.state),base=read("base");
       const equal=(a,b)=>stringify(a)===stringify(b);
       let target=local;
@@ -166,24 +201,34 @@ function installCloud({get,apply,normalize,describe,merge,backup,esc,toast,canAp
       pending=null;
       if(!equal(target,local))apply(target,"Before restoring cloud progress");
       const next=get();
-      if(!remote||!equal(next,remote)){
+      if(!remote||!equal(next,remote)||link.box!==row.state?.connection){
         if(remote)backup("Previous cloud save",remote);
-        await cloud(next,row.revision);
+        await cloud({...next,connection:link.box},row.revision);
       }
-      save("base",next);last=Date.now();status="Saved";
+      if(!link.warning&&link.stamp&&link.stamp===sagaStore.getItem("linkChange"))sagaStore.removeItem("linkChange");
+      save("base",next);last=Date.now();status=link.warning?"Check link":"Saved";
+      message=link.warning||"";
       if(!equal(next,get()))again=true;
     }catch(e){status=navigator.onLine?"Retry":"Offline";message=e.message+" Your progress stays on this device."}
     finally{saving=false;paint();if(again){again=false;touch()}}
   }
   function isFresh(s){
-    return !s.companion?.last&&!s.chOn&&!s.challenge&&!s.log.length&&!s.saved.length&&!s.hidden.length&&!s.played.length&&!s.spinPools.length&&!s.recent.length&&!s.trash.length&&!s.packData.badges.length&&!s.packData.packs.length&&s.selected.length===17&&!s.sgdbBridge&&!Object.keys(s.rax.map).length&&!Object.keys(s.rax.skip).length&&!Object.keys(s.rax.noset).length&&s.controller!==false;
+    const p=s.companion;
+    const customized=p&&(p.name||p.hide||p.owned?.length||p.meals?.length||p.pending||
+      Object.keys(p.events||{}).length||Object.keys(p.ra||{}).length||
+      p.life?.lastStroke||p.life?.touched>p.life?.born||p.life?.trips?.length);
+    return !customized&&!s.chOn&&!s.challenge&&!s.log.length&&!s.saved.length&&!s.hidden.length&&!s.played.length&&!s.spinPools.length&&!s.recent.length&&!s.trash.length&&!s.packData.badges.length&&!s.packData.packs.length&&s.selected.length===17&&!s.sgdbBridge&&!Object.keys(s.rax.map).length&&!Object.keys(s.rax.skip).length&&!Object.keys(s.rax.noset).length&&s.controller!==false;
   }
-  body.onclick=e=>{
+  body.onclick=async e=>{
     const action=e.target.closest("[data-save]")?.dataset.save;
     if(!action)return;
     if(action==="close")return dlg.close();
     if(action==="ack"){recovery="";if(continuation)continuation();else paint();return;}
     if(action==="sync")return sync();
+    if(action==="out"&&status==="Saving"&&!saving){
+      clearTimeout(timer);await sync();
+      if(pending||saving||status==="Saving")return;
+    }
     if(["device","cloud","merge"].includes(action)){
       if(action==="device"&&!confirm("Replace your cloud save with this device’s progress?"))return;
       return sync(action);
@@ -198,6 +243,7 @@ function installCloud({get,apply,normalize,describe,merge,backup,esc,toast,canAp
         if(!confirm("Return to guest play? Unsynced progress stays on this device for your next sign-in."))return;
         if(worker){try{await request("logout",{})}catch{if(!confirm("The service is unavailable. Sign out on this device only?"))return}}
         else if(sb){const {error}=await sb.auth.signOut({scope:"local"});if(error)throw error;}
+        if(worker)await linkKey(active.id,null).catch(()=>{});
         localStorage.removeItem(cloudIdentityKey);location.reload();
       }else stage=action;
     });
@@ -217,5 +263,45 @@ function installCloud({get,apply,normalize,describe,merge,backup,esc,toast,canAp
     });
   }
   paint();
-  return {touch};
+  return {touch,linkChanged};
+}
+/* A non-exportable device key unlocks only this account's linked service.
+   The encrypted link travels separately from progress and backup exports. */
+async function linkKey(id, password) {
+  const enc = new TextEncoder();
+  let key;
+  if (password) {
+    const material = await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveKey"]);
+    key = await crypto.subtle.deriveKey({
+      name:"PBKDF2",hash:"SHA-256",iterations:600000,
+      salt:enc.encode("SpinSaga/RetroAchievements/v1/"+id)
+    },material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  }
+  return new Promise((resolve,reject)=>{
+    const open=indexedDB.open("spin-saga-links",1);
+    open.onupgradeneeded=()=>open.result.createObjectStore("keys");
+    open.onerror=()=>reject(open.error);
+    open.onsuccess=()=>{
+      const db=open.result;
+      const tx=db.transaction("keys",password===undefined?"readonly":"readwrite");
+      const store=tx.objectStore("keys");
+      const op=key?store.put(key,id):password===null?store.delete(id):store.get(id);
+      tx.oncomplete=()=>{db.close();resolve(key||op.result)};
+      tx.onabort=()=>{db.close();reject(tx.error)};
+    };
+  });
+}
+async function protectLink(key,account){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=new TextEncoder().encode(JSON.stringify({u:account.u,k:account.k}));
+  const sealed=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,data);
+  return {v:1,iv:Array.from(iv),data:btoa(String.fromCharCode(...new Uint8Array(sealed)))};
+}
+async function unlockLink(key,box){
+  if(box.v!==1||!Array.isArray(box.iv)||box.iv.length!==12||typeof box.data!=="string"||box.data.length>8192)throw Error("Invalid connection");
+  const bytes=Uint8Array.from(atob(box.data),c=>c.charCodeAt(0));
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(box.iv)},key,bytes);
+  const result=JSON.parse(new TextDecoder().decode(plain));
+  if(typeof result.u!=="string"||!result.u||typeof result.k!=="string"||!result.k)throw Error("Invalid connection");
+  return result;
 }

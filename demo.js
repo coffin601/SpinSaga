@@ -57,15 +57,12 @@ function installDemoControls() {
   const note=document.querySelector("#backup-details .list-note");
   if(note) note.textContent="Export or restore test progress in demo mode. Normal backups are kept separate.";
 }
-function demoSeed(S,games,keyOf,packIdFor) {
+function demoSeed(S,games,keyOf) {
   const now=Date.now();
   const picks=["Super Mario World","Sonic the Hedgehog","Kirby's Adventure","Super Metroid","Chrono Trigger","F-Zero","Tetris","Donkey Kong Country"].map((title,i)=>games.find(g=>g.title===title)||games[200+i]);
   picks.slice(0,4).forEach((g,i)=>{
-    const a=now-(i+1)*86400000, b=a+3600000, id=packIdFor(g.i,a);
-    const reward={k:keyOf(g.i),id,title:g.title,platform:g.platform,earnedAt:b,sourceAt:a,rarity:["legendary","rare","uncommon","epic"][i]};
-    S.log.push({i:g.i,a,b,m:"spun",s:"done",packId:id,r:9});
-    S.packData[i<3?"packs":"badges"].push(reward);
-    if(i===3) S.packData.equipped.push(id);
+    const a=now-(i+1)*86400000, b=a+3600000;
+    S.log.push({i:g.i,a,b,m:"spun",s:"done",r:9});
   });
   S.saved.add(picks[4].i);
   S.recent=picks.slice(4).map(g=>g.i);
