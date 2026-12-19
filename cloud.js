@@ -176,7 +176,7 @@ function installCloud({get,apply,normalize,describe,merge,backup,esc,toast,canAp
     finally{saving=false;paint();if(again){again=false;touch()}}
   }
   function isFresh(s){
-    return !s.chOn&&!s.challenge&&!s.log.length&&!s.saved.length&&!s.hidden.length&&!s.played.length&&!s.spinPools.length&&!s.recent.length&&!s.trash.length&&!s.packData.badges.length&&!s.packData.packs.length&&s.selected.length===17&&!s.sgdbBridge&&!Object.keys(s.rax.map).length&&!Object.keys(s.rax.skip).length&&!Object.keys(s.rax.noset).length&&s.controller!==false;
+    return !s.companion?.last&&!s.chOn&&!s.challenge&&!s.log.length&&!s.saved.length&&!s.hidden.length&&!s.played.length&&!s.spinPools.length&&!s.recent.length&&!s.trash.length&&!s.packData.badges.length&&!s.packData.packs.length&&s.selected.length===17&&!s.sgdbBridge&&!Object.keys(s.rax.map).length&&!Object.keys(s.rax.skip).length&&!Object.keys(s.rax.noset).length&&s.controller!==false;
   }
   body.onclick=e=>{
     const action=e.target.closest("[data-save]")?.dataset.save;

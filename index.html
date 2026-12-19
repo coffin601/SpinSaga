@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Spin Saga</title>
+<title>Spin Saga</title><link rel="stylesheet" href="companion.css">
+<script id="cubism-core" async crossorigin="anonymous" integrity="sha384-KshektsgDLeJaInLQF891mST1tYYMpWEuzK4rQ6eYpwBwPohR3CjQEO855CYGgh6" src="https://cubism.live2d.com/sdk-web/core/06/live2dcubismcore.min.js"></script>
+<script src="familiar-live/rig.js"></script><script src="familiar.js"></script><script src="companion-audio.js"></script><script src="companion.js"></script>
 <script src="demo.js"></script>
 <script src="cloud-config.js"></script>
 <script src="supabase.js"></script>
@@ -3472,7 +3474,40 @@ body::before, body::after { content:none !important; display:none !important; }
 
 </style>
 <div class="citadel" aria-hidden="true"></div><canvas id="spin-saga-starfield" aria-hidden="true"></canvas>
-<div class="app">
+<template id="fam-art"><span class="pillow"></span>
+<span class="body">
+  <span class="paint base"></span>
+  <span class="mantle">
+    <span class="paint ear-tip"></span><span class="paint portrait"></span><span class="paint eyelids"></span>
+    <svg class="finery" viewBox="0 0 80 60" aria-hidden="true" stroke="#ffe1a0" stroke-width="2.3" stroke-linejoin="round">
+      <g class="ranger"><path fill="#138768" d="M10 48Q24 10 60 24L71 42Q45 32 10 48Z"/><path fill="#9efed4" d="M47 32Q52 7 78 5L70 16H64L68 18Z"/><path d="M48 34L66 14"/></g>
+      <g class="mage"><path fill="#3143a4" d="M14 42L35 6L61 14L43 17L63 42Z"/><path fill="#7284da" d="M2 48Q39 20 78 47Q45 40 2 48Z"/><path fill="#ffec94" d="M35 19L38 25L45 26L39 29L37 35L34 29L28 27L34 25Z"/></g>
+      <g class="rose"><path fill="#c3376e" d="M37 50Q1 49 5 18L27 35L21 12L41 31L58 13L53 33L76 17Q73 48 37 50Z"/><path fill="#ff91ba" d="M40 22L53 37L40 52L27 37Z"/></g>
+      <g class="regent"><path fill="#ba6325" d="M9 17L28 31L40 4L52 31L71 17L63 48Q40 41 17 48Z"/><path fill="#ffce5e" d="M14 31L28 40L40 21L52 40L66 31L64 44Q40 38 16 44Z"/><path fill="#903ae3" d="M40 23L48 36L40 48L32 36Z"/></g>
+    </svg>
+    <svg class="jewel" viewBox="0 0 48 36" aria-hidden="true">
+      <path class="star" d="M24 1Q26 16 40 18Q26 20 24 35Q22 20 8 18Q22 16 24 1" fill="#fff3af" stroke="#db9c46" stroke-width="2"/>
+      <path class="crown" d="M4 8L16 17 24 2 32 17 44 8 40 28Q24 23 8 28Z" fill="#f0ae4e" stroke="#ffe6a4" stroke-width="3"/>
+    </svg>
+  </span>
+  <svg class="magic" viewBox="0 0 200 250" fill="#ffe8a7" aria-hidden="true"><path d="M24 19l3 12 10 3-10 3-3 12-3-12-10-3 10-3ZM177 110l3 11 9 3-9 3-3 11-3-11-9-3 9-3Z"/><circle cx="17" cy="146" r="3"/><circle cx="184" cy="21" r="2"/></svg>
+  <span class="heart"></span>
+</span>
+<span class="tail"></span><span class="yarn"></span>
+<svg class="meal-dish" aria-hidden="true" viewBox="0 0 160 74">
+ <defs>
+  <linearGradient id="dishEnamel"><stop stop-color="#141134"/><stop offset=".24" stop-color="#7866c0"/><stop offset=".48" stop-color="#5e439c"/><stop offset=".87" stop-color="#241735"/><stop offset="1" stop-color="#917299"/></linearGradient>
+  <linearGradient id="dishGold"><stop stop-color="#97552c"/><stop offset=".32" stop-color="#ffe9b1"/><stop offset=".75" stop-color="#cca154"/><stop offset="1" stop-color="#fff1ad"/></linearGradient>
+ </defs>
+ <ellipse cx="80" cy="61" rx="78" ry="11" fill="#180e2a" opacity=".49"/>
+ <path d="M9 21Q14 54 38 61Q80 70 122 61Q147 53 151 21Z" fill="url(#dishEnamel)" stroke="#291335" stroke-width="3"/>
+ <ellipse cx="80" cy="21" rx="71" ry="14" fill="#261529" stroke="url(#dishGold)" stroke-width="4"/>
+ <g class="serving"><path d="M17 21Q26 12 40 15Q46 3 60 12Q71 1 83 9Q95 0 107 12Q123 7 130 18L143 22Q92 42 17 21Z" fill="#bc6336" stroke="#68301f" stroke-width="2"/>
+ <path d="M34 20l7-3m10-3 3-2m8 8 8-3m8 8 5-3m5-9 5-3m11 10 6-2m8 0 5 4" stroke="#ffc281" stroke-width="5" stroke-linecap="round"/>
+ </g><path d="M12 26Q80 50 148 26M31 57Q80 71 129 57" fill="none" stroke="url(#dishGold)" stroke-width="3"/>
+ <path d="M83 39a10 10 0 1 0 8 14Q74 57 83 39Z" fill="#ffdf94"/>
+</svg>
+</template><div class="app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="top"><div class="bar"><button type="button" class="brand-logo" aria-label="Spin Saga"><img src="vesper-logo.webp" width="1200" height="300" alt="Spin Saga"></button><nav class="tabs" id="nav" aria-label="Sections">
       <button type="button" class="nav-btn" data-go="spin" aria-label="Home" aria-current="page"><span class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><path d="M16.25 13.76L20.31 15.44M13.76 16.25L15.44 20.31M10.24 16.25L8.56 20.31M7.75 13.76L3.69 15.44M7.75 10.24L3.69 8.56M10.24 7.75L8.56 3.69M13.76 7.75L15.44 3.69M16.25 10.24L20.31 8.56"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="3.2" r="1.5" fill="currentColor" stroke="none"/></svg></span><span class="tab-label">Home</span></button>
@@ -3861,6 +3896,7 @@ body::before, body::after { content:none !important; display:none !important; }
   function challengeOut(c) {
     if (!c || !games[c.i]) return null;
     var o = { k: keyOf(c.i), a: c.a };
+    if (c.practice) o.practice = true;
     if (c.s) o.s = c.s;
     if (c.b) o.b = c.b;
     if (c.n) o.n = String(c.n).slice(0, 500);
@@ -3885,6 +3921,7 @@ body::before, body::after { content:none !important; display:none !important; }
     var g = o && typeof o.k === "string" ? byKey[o.k] : null;
     if (!g) return null;
     var c = { i: g.i, a: Number(o.a) || Date.now() };
+    if (o.practice === true) c.practice = true;
     if (o.s === "done" || o.s === "gave-up") { c.s = o.s; c.b = Number(o.b) || c.a; }
     if (o.m === "spun" || o.m === "picked" || o.m === "friend") c.m = o.m;
     if (typeof o.packId === "string" && /^pack-[A-Za-z0-9_-]{6,100}$/.test(o.packId)) c.packId = o.packId;
@@ -5292,6 +5329,7 @@ body::before, body::after { content:none !important; display:none !important; }
         var list = Object.keys(d.Achievements).map(function (k) { return d.Achievements[k]; })
           .sort(function (x, y) { return (x.DisplayOrder || 0) - (y.DisplayOrder || 0) || x.ID - y.ID; });
         raMem[g.i] = { s: "ok", id: hit[0], title: d.Title, total: list.length, got: list.filter(function (x) { return x.DateEarned || x.DateEarnedHardcore; }).length, hc: list.filter(function (x) { return x.DateEarnedHardcore; }).length, list: list };
+        if(familiar) familiar.credit(list);
       });
     }).catch(function (e) {
       raMem[g.i] = { s: "error", m: e && e.message === "auth" ? "RetroAchievements didn't accept your username or API key." : "Couldn't reach RetroAchievements. Check your connection and try again." };
@@ -5803,7 +5841,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!final) { toast("No eligible games left to roll"); return; }
     var finish = function () {
       rolling = null; lastSpinIndex = final.i; setVortexCenter(final);
-      S.challenge = { i: final.i, a: Date.now(), m: "spun" };
+      S.challenge = { i: final.i, a: Date.now(), m: "spun" }; if(familiar) familiar.reward("start",keyOf(S.challenge.i));
       // Challenge wheel results are recent spins too, so keep the homepage rail and
       // the Games > Recent list in sync with normal-mode spins.
       S.recent = [final.i].concat(S.recent.filter(function (x) { return x !== final.i; })).slice(0, 30);
@@ -5826,6 +5864,8 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!S.challenge) return;
     var entry = { i: S.challenge.i, a: S.challenge.a, s: status, b: Date.now() };
     if (status === "done") {
+      if(!sagaDemo && devChallengeBypass()) entry.practice=true;
+      if(familiar && !entry.practice) familiar.reward("complete",keyOf(entry.i));
       var packId = packIdFor(S.challenge.i, S.challenge.a);
       entry.packId = packId;
       S.packData = cleanPackData(S.packData);
@@ -5870,7 +5910,7 @@ body::before, body::after { content:none !important; display:none !important; }
       bridge = typeof rawBridge === "string" ? sgdbNormalizeBridgeURL(rawBridge) : null;
       if (bridge === null) bridge = null;
     }
-    return { selected: srt(d.selected), saved: srt(d.saved), played: srt(d.played), hidden: srt(d.hidden), spinPools: cleanSpinPools(d.spinPools), packData: cleanPackData(d.packData),
+    return { companion:d.companion?Familiar.clean(d.companion):null, selected: srt(d.selected), saved: srt(d.saved), played: srt(d.played), hidden: srt(d.hidden), spinPools: cleanSpinPools(d.spinPools), packData: cleanPackData(d.packData),
       recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
   }
   function syState() { return syNorm(backupObject()); }
@@ -6030,7 +6070,7 @@ body::before, body::after { content:none !important; display:none !important; }
     // The previous concat-only merge treated a cleared list as "no additions" and
     // reintroduced every old item from the cloud on the next refresh.
     var recent = mergeRecent(B.recent, L.recent, R.recent);
-    return syNorm({ selected: mergeSelection(B.selected, L.selected, R.selected), saved: mergeSet(B.saved, L.saved, R.saved), played: mergeSet(B.played, L.played, R.played),
+    return syNorm({ companion:(L.companion||R.companion)?Familiar.merge(L.companion,R.companion):null, selected: mergeSelection(B.selected, L.selected, R.selected), saved: mergeSet(B.saved, L.saved, R.saved), played: mergeSet(B.played, L.played, R.played),
       hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, challenge: ch, log: log.slice(0, 300), trash: trash.slice(0, 100),
       rax: { map: mergeMap(B.rax.map, L.rax.map, R.rax.map), noset: mergeMap(B.rax.noset, L.rax.noset, R.rax.noset), skip: mergeMap(B.rax.skip, L.rax.skip, R.rax.skip) },
       spinPools: mergeSpinPools(B.spinPools, L.spinPools, R.spinPools), packData: mergePackData(L.packData, R.packData),
@@ -6052,7 +6092,7 @@ body::before, body::after { content:none !important; display:none !important; }
       S.trash = trashLoad(d.trash);
       S.saved = new Set(toIdx(d.saved)); S.played = new Set(toIdx(d.played)); S.hidden = new Set(toIdx(d.hidden)); S.recent = toIdx(d.recent);
       var activeBeforeSync = activeSpinPool;
-      S.spinPools = cleanSpinPools(d.spinPools); S.packData = cleanPackData(d.packData);
+      S.spinPools = cleanSpinPools(d.spinPools); if(familiar&&d.companion) familiar.apply(d.companion); S.packData = cleanPackData(d.packData);
       if (activeBeforeSync && activeBeforeSync.id) {
         var refreshedActivePool = S.spinPools.find(function (p) { return p.id === activeBeforeSync.id; });
         activeSpinPool = refreshedActivePool ? { id: refreshedActivePool.id, name: refreshedActivePool.name, keys: refreshedActivePool.games.slice() } : null;
@@ -6067,7 +6107,7 @@ body::before, body::after { content:none !important; display:none !important; }
     } finally { syApplying = false; }
   }
   function backupObject() {
-    return {
+    return { companion:familiar?familiar.read():null,
       app: sagaDemo ? "spin-saga-demo" : "game-roullete", version: 1, exported: new Date().toISOString(),
       selected: S.selected,
       saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
@@ -6127,7 +6167,7 @@ body::before, body::after { content:none !important; display:none !important; }
       var ch = challengeIn(d.challenge);
       S.challenge = ch && !ch.s ? ch : null;
       S.log = (Array.isArray(d.log) ? d.log : []).map(challengeIn).filter(function (c) { return c && c.s; }).slice(0, 300);
-      S.trash = trashLoad(d.trash); S.packData = cleanPackData(d.packData);
+      S.trash = trashLoad(d.trash); if(familiar&&d.companion) familiar.apply(d.companion); S.packData = cleanPackData(d.packData);
     }
     S.saved = new Set(next.saved); S.played = new Set(next.played); S.hidden = new Set(next.hidden); S.recent = next.recent;
     S.spinPools = cleanSpinPools(d.spinPools); activeSpinPool = null;
@@ -6377,7 +6417,7 @@ body::before, body::after { content:none !important; display:none !important; }
 
       if (ii == null || !games[ii]) { incoming = null; renderChallenge(); return; }
       if (doneSet().has(ii)) { incoming = null; renderChallenge(); toast("You already got 100% on this one"); return; }
-      incoming = null; S.chOn = true; S.hidden.delete(ii); S.challenge = { i: ii, a: Date.now(), m: "friend" };
+      incoming = null; S.chOn = true; S.hidden.delete(ii); S.challenge = { i: ii, a: Date.now(), m: "friend" }; if(familiar) familiar.reward("start",keyOf(S.challenge.i));
       renderCard(); renderSummary(); renderChallenge(); renderChallengeSwitch(); persist(); toast("Challenge accepted. Good luck!"); return;
     }
     if (sagaDemo && S.challenge && (act === "demo-next" || act === "demo-all")) {
@@ -6385,6 +6425,7 @@ body::before, body::after { content:none !important; display:none !important; }
       var gameIndex=S.challenge.i;
       progress[gameIndex]=act==="demo-all"?4:Math.min(4,raMem[gameIndex].hc+1);
       sagaStore.setItem("unlocks",JSON.stringify(progress));
+      familiar.credit(demoSet(games[gameIndex],S).list);
       renderChallenge();renderRA();toast("Demo progress: "+progress[gameIndex]+" of 4");return;
     }
     if (act === "ch-done" || act === "ch-done-yes") { var gg = S.challenge && games[S.challenge.i]; var gr = gg && raGate(gg); if (gr && gr.block) { toast(gr.link ? "Link your RetroAchievements account first" : gr.none ? "Find or confirm this game's RetroAchievements set first" : gr.left ? "Earn every achievement in hardcore mode first" : "Checking RetroAchievements…"); doneArm = false; renderChallenge(); return; } }
@@ -6445,7 +6486,7 @@ body::before, body::after { content:none !important; display:none !important; }
       if (S.challenge) { toast("Finish or give up your current challenge first"); return; }
 
       if (!games[pi] || doneSet().has(pi)) return;
-      S.hidden.delete(pi); S.chOn = true; S.challenge = { i: pi, a: Date.now(), m: "picked" }; chPickQ = "";
+      S.hidden.delete(pi); S.chOn = true; S.challenge = { i: pi, a: Date.now(), m: "picked" }; if(familiar) familiar.reward("start",keyOf(S.challenge.i)); chPickQ = "";
       renderCard(); renderSummary(); renderChallenge(); renderChallengeSwitch(); persist(); toast("Challenge started: " + games[pi].title); return;
     }
     if (act === "disc-shuffle") { discIds = []; renderRows(); return; }
@@ -6666,6 +6707,16 @@ body::before, body::after { content:none !important; display:none !important; }
 
   checkHash(); window.addEventListener("hashchange", checkHash);
   renderBackupRestorePoints();
+  var familiar=mountFamiliar({
+    art:$("fam-art").innerHTML,
+    recent:function(){return S.recent.map(keyOf)},
+    save:function(){if(privateSave&&!syApplying)privateSave.touch()},
+    game:function(){return S.challenge?keyOf(S.challenge.i):null}
+  });
+  if(!sagaDemo){
+    familiar.history(S.log.filter(function(e){return e.s==="done"&&!e.practice&&games[e.i]}).map(function(e){return [keyOf(e.i),e.b]}));
+    Object.values(raMem).forEach(function(r){if(r.list)familiar.credit(r.list)});
+  }
   privateSave=installCloud({get:syState,apply:syApply,normalize:syNorm,describe:syDesc,merge:merge3,backup:snapMake,esc:esc,toast:toast,canApply:function(){return !rolling && packModalPhase==="closed";}});
 })();
 
