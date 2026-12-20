@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spin Saga</title><link rel="stylesheet" href="companion.css?v=guide2"><link rel="stylesheet" href="housing.css?v=guild1">
 <script id="cubism-core" async crossorigin="anonymous" integrity="sha384-KshektsgDLeJaInLQF891mST1tYYMpWEuzK4rQ6eYpwBwPohR3CjQEO855CYGgh6" src="https://cubism.live2d.com/sdk-web/core/06/live2dcubismcore.min.js"></script>
-<script src="familiar-live/rig.js?v=guide2"></script><script src="familiar.js?v=guild1"></script><script src="companion-audio.js"></script><script src="companion.js?v=guide3"></script>
+<script src="familiar-live/rig.js?v=guide2"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo1"></script><script src="companion.js?v=echo1"></script>
 <script src="demo.js?v=sync2"></script>
 <script src="cloud-config.js"></script>
 <script src="supabase.js"></script>
@@ -5301,7 +5301,7 @@ body::before, body::after { content:none !important; display:none !important; }
         var list = Object.keys(d.Achievements).map(function (k) { return d.Achievements[k]; })
           .sort(function (x, y) { return (x.DisplayOrder || 0) - (y.DisplayOrder || 0) || x.ID - y.ID; });
         raMem[g.i] = { s: "ok", id: hit[0], title: d.Title, total: list.length, got: list.filter(function (x) { return x.DateEarned || x.DateEarnedHardcore; }).length, hc: list.filter(function (x) { return x.DateEarnedHardcore; }).length, list: list };
-        if(familiar) familiar.credit(list);
+        if(familiar) familiar.achievements(list);
       });
     }).catch(function (e) {
       raMem[g.i] = { s: "error", m: e && e.message === "auth" ? "RetroAchievements didn't accept your username or API key." : "Couldn't reach RetroAchievements. Check your connection and try again." };
@@ -5610,11 +5610,6 @@ body::before, body::after { content:none !important; display:none !important; }
     $("clear-note").textContent = "Removes every entry in your quest log, including ratings and notes. Games you finished at 100% can be rolled again. Your Saved, Played and Hidden lists are not touched.";
   }
   function fmtPlay(m) { var h = Math.floor(m / 60), r = m % 60; return h ? h + "h" + (r ? " " + r + "m" : "") : r + "m"; }
-  function questGold(){
-    var pet=familiar&&familiar.read();
-    if(!pet)return 0;
-    var purse=Familiar.stats(pet);return purse.challengeGold+purse.achievementGold;
-  }
   function renderChallenge() {
     var el = $("challenge-body");
     var st = chStats(), dash = "–";
@@ -5685,21 +5680,21 @@ body::before, body::after { content:none !important; display:none !important; }
     if (S.challenge && games[S.challenge.i]) {
       var cg = games[S.challenge.i], gate = raGate(cg);
       var companionSave=familiar&&familiar.read();
-      var questGoal=S.challenge.practice||(!sagaDemo&&devChallengeBypass())?"Practice · No completion bonus":
-        companionSave&&companionSave.events["complete:"+keyOf(cg.i)]?"Replay · Completion bonus already paid":"100% completion · +150 gold";
+      var questGoal=S.challenge.practice||(!sagaDemo&&devChallengeBypass())?"Practice quest":
+        companionSave&&companionSave.events["complete:"+keyOf(cg.i)]?"Replay · Already mastered":"Goal · 100% completion";
       prog = '<div class="ch-progress"><div class="ch-progress-top"><span class="ch-progress-label">Active quest</span><span class="ch-status-chip">IN PROGRESS</span></div><div class="ch-active">' + coverHTML(cg, "cover-big") +
         '<div class="ch-text"><h3 class="ch-title">' + esc(cg.title) + '</h3><div class="ch-meta">' + esc(NAMES[cg.platform]) + " · started " + esc(fmtDay(S.challenge.a)) + " · " + esc(HOW[S.challenge.m] || "Spun") +
         '</div><p class="ch-goal">' + questGoal + '</p></div></div>' +
         raBlock(cg) +
         '<label class="field-label ch-note-label" for="ch-note">Notes</label><textarea class="backup-text ch-note" id="ch-note" rows="3" maxlength="500" placeholder="Progress, tips, what is left to do" spellcheck="true">' + esc(S.challenge.n || "") + '</textarea>' +
-        '<p class="ch-ready">Each new unlock pays 2 gold per 5 RetroAchievements points. Confirm 100% to finish the quest.</p>' +
+        '<p class="ch-ready">Confirm 100% to finish the quest.</p>' +
         (doneArm
           ? '<p class="list-note ch-confirm" role="alert">Did you really get 100% on <strong>' + esc(games[S.challenge.i].title) + '</strong>? This adds it to your log.</p>' +
             '<div class="ch-actions"><button type="button" class="btn-gold" data-act="ch-done-yes">Yes, confirm 100%</button><button type="button" class="btn-soft" data-act="ch-done-no">Not yet</button></div></div>'
           : '<div class="ch-actions"><button type="button" class="btn-gold' + (gate.block ? " is-locked" : "") + '" data-act="ch-done"' + (gate.block ? ' aria-disabled="true"' : "") + '>' + (gate.block ? "🔒 " : "") + 'I got 100%</button>' +
             '<button type="button" class="btn-soft" data-act="ch-quit">I gave up</button></div></div>');
     } else {
-      prog = '<section class="ch-start"><div class="ch-start-heading"><div><span class="ch-start-kicker">GUILD CONTRACT</span><h2 class="ch-start-title">Choose a quest</h2><p class="ch-start-sub">New RetroAchievements unlocks pay 2 gold per 5 points. Your first 100% on each game pays 150 more.</p></div></div>' +
+      prog = '<section class="ch-start"><div class="ch-start-heading"><div><span class="ch-start-kicker">GUILD CONTRACT</span><h2 class="ch-start-title">Choose a quest</h2><p class="ch-start-sub">Spin for a random game or choose one to master.</p></div></div>' +
         '<div class="ch-start-options"><div class="ch-start-option ch-option-wheel"><span class="relic dice" aria-hidden="true"></span><div class="ch-option-top"><span class="ch-option-kicker">RANDOM PICK</span><span class="ch-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.3 7.7 7.7 4.5 7.7-4.5M12 21v-8.8M8 5.3l8 4.6"/><circle cx="8" cy="8.2" r=".8" fill="currentColor" stroke="none"/><circle cx="16" cy="15.7" r=".8" fill="currentColor" stroke="none"/></svg></span></div>' +
         '<h3 class="ch-option-title">Draw a quest</h3><p class="ch-option-description">The guild will draw one game from your eligible consoles.</p>' +
         '<button type="button" class="btn-gold ch-spin-button" data-act="ch-go-spin"><span>Spin the wheel</span><span class="ch-button-arrow" aria-hidden="true">→</span></button></div>' +
@@ -5761,7 +5756,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!final) { toast("No eligible games left to roll"); return; }
     var finish = function () {
       rolling = null; lastSpinIndex = final.i; setVortexCenter(final);
-      S.challenge = { i: final.i, a: Date.now(), m: "spun" }; if(familiar) familiar.reward("start",keyOf(S.challenge.i));
+      S.challenge = { i: final.i, a: Date.now(), m: "spun" }; if(familiar) familiar.quest("start",keyOf(S.challenge.i));
       // Quest wheel results are recent spins too, so keep the homepage rail and
       // the Games > Recent list in sync with normal-mode spins.
       S.recent = [final.i].concat(S.recent.filter(function (x) { return x !== final.i; })).slice(0, 30);
@@ -5778,19 +5773,17 @@ body::before, body::after { content:none !important; display:none !important; }
   function endChallenge(status) {
     if (!S.challenge) return;
     if(status!=="done"&&familiar)familiar.abandon();
-    var goldBefore=questGold();
     var entry = { i: S.challenge.i, a: S.challenge.a, s: status, b: Date.now() };
     if (status === "done") {
       if(S.challenge.practice||(!sagaDemo && devChallengeBypass())) entry.practice=true;
-      if(familiar && !entry.practice) familiar.reward("complete",keyOf(entry.i));
+      if(familiar && !entry.practice) familiar.quest("complete",keyOf(entry.i));
     }
     if (S.challenge.n) entry.n = S.challenge.n;
     if (S.challenge.m) entry.m = S.challenge.m;
     S.log.unshift(entry);
     S.log = S.log.slice(0, 300); S.challenge = null;
     if(status==="done"){
-      var earned=questGold()-goldBefore;
-      toast(entry.practice?"Practice recorded":earned>0?"Quest complete · +"+earned+" gold":"Quest complete · Saved to your log");
+      toast(entry.practice?"Practice recorded":"Quest complete · Saved to your log");
     }
     renderCard(); renderSummary(); renderChallenge(); renderChallengeSwitch(); renderRA(); persist();
   }
@@ -6316,7 +6309,7 @@ body::before, body::after { content:none !important; display:none !important; }
 
       if (ii == null || !games[ii]) { incoming = null; renderChallenge(); return; }
       if (doneSet().has(ii)) { incoming = null; renderChallenge(); toast("You already got 100% on this one"); return; }
-      incoming = null; S.chOn = true; S.hidden.delete(ii); S.challenge = { i: ii, a: Date.now(), m: "friend" }; if(familiar) familiar.reward("start",keyOf(S.challenge.i));
+      incoming = null; S.chOn = true; S.hidden.delete(ii); S.challenge = { i: ii, a: Date.now(), m: "friend" }; if(familiar) familiar.quest("start",keyOf(S.challenge.i));
       renderCard(); renderSummary(); renderChallenge(); renderChallengeSwitch(); persist(); toast("Quest accepted. Good luck!"); return;
     }
     if (sagaDemo && S.challenge && (act === "demo-next" || act === "demo-all")) {
@@ -6324,7 +6317,7 @@ body::before, body::after { content:none !important; display:none !important; }
       var gameIndex=S.challenge.i;
       progress[gameIndex]=act==="demo-all"?4:Math.min(4,raMem[gameIndex].hc+1);
       sagaStore.setItem("unlocks",JSON.stringify(progress));
-      familiar.credit(demoSet(games[gameIndex],S).list);
+      familiar.achievements(demoSet(games[gameIndex],S).list);
       renderChallenge();renderRA();toast("Demo progress: "+progress[gameIndex]+" of 4");return;
     }
     if (act === "ch-done" || act === "ch-done-yes") { var gg = S.challenge && games[S.challenge.i]; var gr = gg && raGate(gg); if (gr && gr.block) { toast(gr.link ? "Link your RetroAchievements account first" : gr.none ? "Find or confirm this game's RetroAchievements set first" : gr.left ? "Earn every achievement in hardcore mode first" : "Checking RetroAchievements…"); doneArm = false; renderChallenge(); return; } }
@@ -6385,7 +6378,7 @@ body::before, body::after { content:none !important; display:none !important; }
       if (S.challenge) { toast("Finish or give up your current quest first"); return; }
 
       if (!games[pi] || doneSet().has(pi)) return;
-      S.hidden.delete(pi); S.chOn = true; S.challenge = { i: pi, a: Date.now(), m: "picked" }; if(familiar) familiar.reward("start",keyOf(S.challenge.i)); chPickQ = "";
+      S.hidden.delete(pi); S.chOn = true; S.challenge = { i: pi, a: Date.now(), m: "picked" }; if(familiar) familiar.quest("start",keyOf(S.challenge.i)); chPickQ = "";
       renderCard(); renderSummary(); renderChallenge(); renderChallengeSwitch(); persist(); toast("Quest started · " + games[pi].title); return;
     }
     if (act === "disc-shuffle") { discIds = []; renderRows(); return; }
@@ -6614,7 +6607,7 @@ body::before, body::after { content:none !important; display:none !important; }
   });
   if(!sagaDemo){
     familiar.history(S.log.filter(function(e){return e.s==="done"&&!e.practice&&games[e.i]}).map(function(e){return [keyOf(e.i),e.b]}));
-    Object.values(raMem).forEach(function(r){if(r.list)familiar.credit(r.list,true)});
+    Object.values(raMem).forEach(function(r){if(r.list)familiar.achievements(r.list,true)});
   }
   window.addEventListener("saga-preferences",function(){if(privateSave&&!syApplying)privateSave.touch()});
   renderChallenge();

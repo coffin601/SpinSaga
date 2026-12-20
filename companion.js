@@ -99,7 +99,7 @@ function mountFamiliar({save,art,game}){
     <div class="guide-foot"><div><strong id="guide-place"></strong><span id="guide-record"></span></div>
     <button id="guide-settings" aria-expanded="false" aria-controls="guide-options">Settings</button></div>
     <div id="guide-options" hidden><form id="fam-form"><input id="fam-input" aria-label="Guide name" maxlength="24" placeholder="Name your guide" required><button>Save</button></form>
-    <div><button id="fam-audio"></button><input aria-label="Volume" id="fam-volume" type="range" min="0" max="100"></div></div></div>`;
+    <div><button id="fam-audio"></button><input aria-label="Volume" id="fam-volume" type="range" min="0" max="100"></div><a href="https://elevenlabs.io/sound-effects" target="_blank" rel="noopener" style="font:12px system-ui;color:#ded0ef">Sound effects by ElevenLabs ↗</a></div></div>`;
   document.body.append(room);
   const entry=document.createElement('button');
   entry.id='fam-entry';entry.textContent='Visit your quest guide';
@@ -138,7 +138,7 @@ function mountFamiliar({save,art,game}){
     room.dataset.home=home;
     dock.querySelector('#fam-title').textContent=$('fam-name').textContent=name();
     cat.setAttribute('aria-label','Pet '+name());
-    $('fam-activity').textContent='Quest guide · '+s.clears+' mastered · '+(s.achievementGold+s.challengeGold).toLocaleString()+' gold earned';
+    $('fam-activity').textContent='Quest guide · '+s.clears+' mastered';
     $('guide-place').textContent=places[home];
     $('guide-record').textContent=home<4?places[home+1]+' at '+milestones[home+1]+' mastered quest'+(home?'s':''):'All rooms unlocked';
     speak();
@@ -179,7 +179,7 @@ function mountFamiliar({save,art,game}){
   cat.onpointerleave=()=>player.track?.(0);
   cat.onclick=()=>{
     if(Date.now()<petAt||pose==='win')return;
-    petAt=Date.now()+45000;say(pick(['Prrrr…','One more spin and then a nap?','I suppose you’ve earned a purr.']),'pet',4000);fx.play('pet');
+    petAt=Date.now()+45000;say(pick(['Prrrr…','One more spin and then a nap?','I suppose you’ve earned a purr.']),'pet',4000);fx.play('purr');
   };
   setInterval(()=>{
     if(document.hidden)return;
@@ -213,17 +213,17 @@ function mountFamiliar({save,art,game}){
     }
   });
   return {
-    spin(){say(pick(['Let’s see where fate takes us…','I felt the portal stir. Here we go!','Paws crossed…']),'look')},
-    pick(title){say(title+'! '+pick(['Give it one level.','Let’s see what’s hiding in there.','I had a feeling about this one.']),'surprise',16000)},
+    spin(){fx.play('portal');say(pick(['Let’s see where fate takes us…','I felt the portal stir. Here we go!','Paws crossed…']),'look')},
+    pick(title){fx.play('star');say(title+'! '+pick(['Give it one level.','Let’s see what’s hiding in there.','I had a feeling about this one.']),'surprise',16000)},
     abandon(){say('We’ll call that a scouting trip.','look')},
-    reward(type,key){
-      if(F.award(p,type,key))commit();
-      if(type==='start')say('Your quest is '+game()+'. Bring me that 100%!','surprise',16000);
-      else{say(pick(['You did it! I knew you would. Mostly.','Every last achievement! That’s my hero.','Another world conquered. I’m impressed.']),'win');fx.play('win')}
+    quest(type,key){
+      if(F.record(p,type,key))commit();
+      if(type==='start'){fx.play('quest');say('Your quest is '+game()+'. Bring me that 100%!','surprise',16000);}
+      else{say(pick(['You did it! I knew you would. Mostly.','Every last achievement! That’s my hero.','Another world conquered. I’m impressed.']),'win');fx.play('victory')}
     },
-    credit(list,silent=false){
-      const gold=F.credit(p,list);
-      if(gold){commit();if(!silent){say('New treasure! You earned '+gold+' gold from achievements.','win');fx.play('win')}}
+    achievements(list,silent=false){
+      const count=F.achievements(p,list);
+      if(count){commit();if(!silent){say(count===1?'An achievement! I saw that.':count+' achievements unlocked! Look at you go.','win');fx.play('star')}}
     },
     history(entries){
       let changed=false;
