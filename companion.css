@@ -34,7 +34,7 @@
 @keyframes f-shine{from{opacity:.25}to{opacity:1}}
 @keyframes f-hop{50%{transform:translateY(-18px) rotate(-4deg)}}
 @media(max-width:580px){.fam-dock:not([hidden]){gap:8px;padding:6px 8px}#fam-perch{height:72px}.fam-copy strong{font-size:14px}.fam-copy span{font-size:12px}.fam-dock #fam-open{font-size:12px;padding:6px}.fam-stats{font-size:12px}}
-@media(prefers-reduced-motion:reduce){#fam-cat *,#fam-scene .fam-ball{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){#fam-cat *{animation:none!important;transition:none!important}}
 
 #spin-grid .fam-dock{grid-column:1/-1;margin:6px auto 0}
 #spin-grid .fam-dock:not([hidden])+#pool-side-panel{margin-top:0!important}
@@ -54,7 +54,7 @@
 
 #fam-cat{position:relative;aspect-ratio:416/524;isolation:isolate;overflow:visible!important}
 #fam-cat .body,#fam-cat .mantle,#fam-cat .paint,#fam-cat .pillow{position:absolute;inset:0;pointer-events:none}
-#fam-cat .paint{background:url(kitten-motion.webp) var(--cell) /400% 600% no-repeat}
+#fam-cat .paint{background:url(kitten-motion.webp?v=stella1) var(--cell) /400% 600% no-repeat}
 #fam-cat .body{animation:f-breathe 4.4s ease-in-out infinite;transform-origin:50% 94%}
 #fam-cat .mantle{transform-origin:50% 51%;transition:transform .34s cubic-bezier(.18,.8,.3,1)}
 #fam-cat[data-seated=yes] .base{mask-image:linear-gradient(transparent 48%,black 51%)}
@@ -74,22 +74,6 @@
 #fam-cat.bonded[data-pose=pet] .heart:before{content:'♥'}
 #fam-cat.paused *{animation-play-state:paused!important}
 @keyframes f-breathe{44%{translate:0 -.32%}62%{translate:0 -.27%}}
-#fam-cat[data-pose=play] .tail{pointer-events:none}
-#fam-cat[data-pose=play] .yarn{position:absolute;bottom:4%;left:1%;width:15%;aspect-ratio:1;border-radius:50%;background:repeating-linear-gradient(40deg,#a2356e 1px,#f8a2c2 3px);box-shadow:inset -5px -5px 8px #31093e77,0 3px 4px #160d415c;animation:f-bat 2.25s linear both}
-@keyframes f-bat{
- 0%{transform:translateX(470%) rotate(440deg);opacity:0}
- 8%{opacity:1}
- 30.7%{transform:translateX(14%) rotate(0deg)}
- 36%{transform:translate(-55%,-87%) rotate(-90deg)}
- 41.8%{transform:translate(-84%,0) rotate(-145deg)}
- 48%{transform:translate(-34%,-36%) rotate(-55deg)}
- 56.4%{transform:translate(18%,0) rotate(30deg)}
- 62%{transform:translate(142%,-140%) rotate(180deg)}
- 69.8%{transform:translate(287%,0) rotate(330deg)}
- 74%{transform:translate(356%,-48%) rotate(395deg)}
- 78.7%{transform:translate(408%,0) rotate(465deg)}
- 100%{transform:translate(575%,0) rotate(660deg);opacity:0}
-}
 #fam-cat[data-pose=win] .body{animation:f-cheer 1.25s ease-out}
 @keyframes f-cheer{0%,14%,55%,100%{translate:0 0}33%{translate:0 -6%}}
 #fam-room #fam-stage{inset:6% 7% 10%}
@@ -140,17 +124,6 @@
 #fam-cat[data-pose=pet] .heart:before{content:'♥';color:#ffbbd4}
 #fam-cat[data-pose=pet] .heart{position:absolute;right:6%;top:8%;animation:kitten-love 1.37s both;filter:drop-shadow(0 0 5px #ffa2ec)}
 @keyframes kitten-love{0%{opacity:0;transform:translateY(15px) scale(.5)}27%{opacity:1;transform:scale(1.18)}68%{opacity:1}100%{opacity:0;transform:translateY(-17px) scale(.8)}}
-#fam-cat[data-pose=play] .body{animation:paw-dash 2.25s both}
-@keyframes paw-dash{
- 0%,100%{translate:0 0}
- 12%{translate:2% 0}
- 30.7%{translate:-5% -1%}
- 41%{translate:-2% 0}
- 52%{translate:1% 0}
- 56.4%{translate:-5% -1%}
- 72%{translate:0 0}
- 88%{translate:1% -.8%}
-}
 @media(prefers-reduced-motion:reduce){
  #fam-cat[data-seated=yes] .body .mantle{transform:none}
  #fam-cat .previous{display:none}
@@ -168,7 +141,7 @@
 #fam-outfits .fam-look:disabled{cursor:default}
 .fam-look:disabled .fam-price{color:#b5c3e7}
 .fam-sample{position:relative;height:112px;aspect-ratio:240/260;--ax:55%;--ay:13%}
-.fam-sample i{position:absolute;inset:0;background:url(kitten-motion.webp) 0 0 /400% 600% no-repeat}
+.fam-sample i{position:absolute;inset:0;background:url(kitten-motion.webp?v=stella1) 0 0 /400% 600% no-repeat}
 .finery{position:absolute;width:34%;top:var(--ay);left:var(--ax);transform:translate(-50%,-57%) rotate(7deg);filter:drop-shadow(0 1px 1px #140e25);pointer-events:none}
 .finery g{display:none}
 .ranger .finery .ranger,.rose .finery .rose,.mage .finery .mage,.regent .finery .regent{display:block}
@@ -191,11 +164,7 @@
 #fam-room .fam-controls button{flex:none}
 #fam-activity{flex:1;font:italic 15px/1.25 Georgia,serif;color:#ffe3b1}
 #fam-room #fam-join{background:linear-gradient(#865dc6,#4d328a);min-width:84px}
-#fam-scene.fishing .fam-ball{position:absolute;width:32px;aspect-ratio:1;bottom:7%;left:var(--ball-x);transform:translateX(-50%);border-radius:100%;pointer-events:none;background:repeating-linear-gradient(40deg,#a2356e 1px,#f8a2c2 3px);box-shadow:inset -5px -5px 8px #31093e77,0 3px 4px #160d415c}
-#fam-scene.fishing:before{content:"";position:absolute;bottom:6%;left:35.5%;width:29%;height:38px;border:1px solid #fff2b2;border-radius:99px;background:#f6ae4929}
-#fam-scene.in-range .fam-ball,#fam-room #fam-scene.in-range+.fam-controls #fam-join{box-shadow:0 0 16px 5px #ffca60;border:2px solid #fff5c9}
 #fam-cat{cursor:pointer}
-@media(prefers-reduced-motion:reduce){#fam-scene.fishing .fam-ball{left:50%}}
 #fam-care{background:linear-gradient(110deg,#1d335d,#141d40);padding:15px 20px;border-top:1px solid #7798c957}
 .fam-row{display:flex;align-items:center;gap:6px;padding:6px 0;font:14px system-ui}
 .fam-row>div{flex:1}
@@ -209,7 +178,6 @@
 .fam-dock.travelling #fam-perch:before{content:'✦';font-size:34px;color:#ffdc92}
 #fam-room #fam-scene.travelling #fam-stage{visibility:hidden}
 @media(max-width:420px){#fam-care{padding:12px}.fam-row{font-size:12px}#fam-room .fam-row select{max-width:38%}}
-#fam-scene.orb .yarn,#fam-scene.orb .fam-ball{filter:hue-rotate(-75deg) drop-shadow(0 0 6px #a3bfff)}
 #fam-scene.under-weather #fam-cat{filter:saturate(.65) drop-shadow(0 5px 5px #10052966)}
 #fam-scene[data-stage="Kitten"] #fam-cat{scale:.91;transform-origin:bottom center}
 #fam-scene[data-stage="Adolescent"] #fam-cat{scale:.96;transform-origin:bottom center}
@@ -301,7 +269,6 @@
  #fam-room .fam-tools button:not(#fam-cat){min-height:42px;flex-direction:row}
  #fam-room #fam-scene #fam-stage{top:28%}
 }
-#fam-cat[data-live][data-pose=play] .yarn{animation:none;opacity:0}
 #fam-cat[data-live] .jewel{transform:translate(-50%,-64%) rotate(var(--tilt))}
 #fam-cat:not([data-live])[data-pose=eat] .body{transform-origin:50% 95%;animation:kitten-supper 3.5s ease-in-out infinite}
 @keyframes kitten-supper{0%,100%{transform:translateY(0)}22%,55%{transform:translateY(3%) rotate(-3deg)}39%,68%{transform:translateY(1%) rotate(-1deg)}}
@@ -319,9 +286,6 @@
 #fam-room #fam-scene #fam-stage #fam-cat{width:auto;height:100%;max-width:none;transform:none!important;transition:none}
 #fam-cat:hover{transform:none!important}
 #fam-room .meal-dish:not(#fam-cat svg,.fam-sample svg){stroke:none;fill:initial}
-#fam-room #fam-scene.fishing .fam-ball{z-index:2}
-#fam-room #fam-stage[data-walk] #fam-cat:not([data-live]) .body{animation:kitten-step .504s ease-in-out infinite}
-@keyframes kitten-step{0%,50%,100%{translate:0 0;rotate:0deg}25%{translate:0 -2%;rotate:-2deg}75%{translate:0 -2%;rotate:2deg}}
 
 @media(max-width:650px){
  #fam-room #fam-scene{--dish:24%;--dish-size:clamp(65px,21%,92px)}
@@ -441,15 +405,9 @@
 #fam-room #fam-scene #fam-stage{bottom:14%}
 #fam-room:has(#guide-options:not([hidden])) .fam-window{min-height:200px}
 #fam-room .fam-layout{overflow:auto}
-#fam-cat:not([data-live]) .body:after{content:"";position:absolute;left:var(--pin-x);top:var(--pin-y);width:5.9%;height:6.4%;transform:translate(-50%,-50%);clip-path:polygon(24% 0,76% 0,100% 30%,76% 100%,24% 100%,0 30%);background:linear-gradient(125deg,#fff,#9492b0 33%,#fefeff 48%,#756d96 52%,#cbcde2 87%,#fff)}
-#fam-cat:not([data-live]):is([data-frame="7"],[data-frame="11"]) .body:after{display:none}
 @media(max-width:580px){
  #fam-room .guide-foot,#fam-room #guide-options{padding:10px 12px}
  #fam-room #guide-line{font-size:13px}
  .fam-copy span{font-size:13px;line-height:1.35}
  #fam-room #fam-scene #fam-stage{bottom:20%}
 }
-
-#fam-cat:not([data-live]) .body:before{content:"";position:absolute;z-index:1;left:var(--pin-x);top:var(--pin-y);width:11%;height:9%;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(150deg,#36174c,#7b338e 30%,#230a38 60%,#743188);mask-image:radial-gradient(ellipse,#000 62%,transparent 74%)}
-#fam-cat:not([data-live]) .body:after{z-index:2}
-#fam-cat:not([data-live]):is([data-frame="7"],[data-frame="11"]) .body:before{display:none}

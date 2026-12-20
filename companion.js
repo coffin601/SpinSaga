@@ -1,5 +1,4 @@
-/* Timelines are absolute milliseconds from the action, not cumulative timeouts.
-   The two paw contacts at 690 and 1270 ms are shared with the sound score. */
+/* Timelines are absolute milliseconds from the start of each action. */
 function kittenPlayer(cat){
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const clips={
@@ -9,9 +8,8 @@ function kittenPlayer(cat){
     blink:[[0,1],[66,2],[164,1],[240,0]],
     look:[[0,0],[210,12],[340,4],[1500,12],[1660,0]],
     pet:[[0,0],[72,1],[156,2],[340,3],[1110,2],[1280,1],[1400,0]],
-    sleep:[[0,0],[170,1],[320,8],[428,6],[975,8],[1100,2],[1260,8],[1380,16],[1470,9],[1540,17],[1610,18],[1685,10],[1790,19],[1980,11],[2270,7]],
-    wake:[[0,7],[160,11],[265,19],[340,10],[430,18],[520,17],[600,9],[680,16],[780,8],[925,1],[1120,12],[1320,0]],
-    play:[[0,0],[100,12],[190,4],[345,20],[428,21],[505,13],[580,14],[640,22],[690,23],[755,15],[827,5],[940,22],[1050,14],[1190,22],[1270,23],[1340,15],[1410,5],[1530,14],[1660,13],[1730,21],[1810,20],[1890,4],[2070,12],[2200,0]],
+    sleep:[[0,0],[250,1],[390,2],[1520,7]],
+    wake:[[0,7],[270,2],[910,1],[1010,0]],
     win:[[0,0],[100,12],[205,4],[290,20],[375,21],[460,13],[540,21],[615,20],[735,4],[1050,12],[1210,3],[2040,2],[2240,1],[2390,0]],
     yawn:[[0,0],[210,1],[360,8],[515,6],[1280,8],[1440,2],[1650,1],[1840,0]],
     surprise:[[0,0],[134,12],[260,4],[810,12],[1000,0]],
@@ -35,18 +33,13 @@ function kittenPlayer(cat){
     cat.style.setProperty('--cell',((f%4)*100/3)+'% '+(Math.floor(f/4)*20)+'%');
     cat.style.setProperty('--ax',x+'%');cat.style.setProperty('--ay',y+'%');
     cat.dataset.frame=f;
-    const [cx,cy]=[[60,73],[60,73],[60,73],[60,73],[61,72],[45,109],[57,70],[0,0],[58,73],[53,88],[46,115],[0,0],[55,73],[46,93],[44,116],[44,116],[55,74],[52,89],[45,112],[44,116],[55,73],[46,93],[44,114],[45,116]][f];
-    cat.style.setProperty('--pin-x',cx/112*100+'%');cat.style.setProperty('--pin-y',cy/141*100+'%');
     cat.dataset.seated=[0,1,2,3,4,6,8,12,16,20].includes(f)?'yes':'no';
   }
   // Offset, neck angle and nod height, in the local coordinate system of the clasp.
   const gestures={
     pet:[[0,0,0],[.21,-5,1.4],[.43,4,-1.4],[.72,6,.8],[1,0,0]],
     look:[[0,0,0],[.19,5,-1],[.29,-3,0],[.76,1,.6],[.92,-5,0],[1,0,0]],
-    sleep:[[0,0,0],[.18,3,1.1],[.3,-4,-1.4],[.5,0,.3],[.61,-4,2],[.68,-6,4],[1,0,0]],
-    wake:[[0,0,0],[.55,0,0],[.68,-3,-1],[.82,4,-1.2],[1,0,0]],
     surprise:[[0,0,0],[.15,-6,-1.8],[.48,3,0],[1,0,0]],
-    play:[[0,0,0],[.11,4,-1],[.19,-5,2],[.26,0,0],[.81,0,0],[.9,5,-1],[1,0,0]],
     doze:[[0,0,0],[.47,-5,2],[.78,-4,1.4],[1,0,0]],
     yawn:[[0,0,0],[.2,3,1],[.46,-6,-2],[.8,2,1],[1,0,0]]
   };
@@ -64,11 +57,18 @@ function kittenPlayer(cat){
     active=clips[name]?name:({catch:'surprise'})[name]||'idle';
     // A tap halfway through settling reverses from the current drawing.
     index=waking?clips.wake.findIndex(([at,f])=>f===frame):0;
-    if(index<0)index=frame===19?2:frame===6?6:8;
+    if(index<0)index=0;
     clock=clips[active][index][0];last=performance.now();
     cancelAnimationFrame(raf);raf=0;
     animations.forEach(a=>a.cancel());animations.clear();
-    if(reduce.matches){paint(({sleep:7,eat:19,groom:17,play:5,win:4,pet:3,surprise:4})[active]??0);return}
+    if(reduce.matches){paint(({sleep:7,eat:19,groom:17,win:4,pet:3,surprise:4})[active]??0);return}
+    // The fallback uses the same two poses and changes drawings only in the fade.
+    if(active==='sleep'||(active==='wake'&&index===0)){
+      const falling=active==='sleep';
+      animate('rest',body,[{opacity:1,offset:0},{opacity:1,offset:falling ? .575:.07},
+        {opacity:0,offset:falling ? .735:.43},{opacity:0,offset:falling ? .8:.56},
+        {opacity:1,offset:1}],falling?1980:550);
+    }
     const keys=gestures[active];
     if(keys)animate('neck',mantle,keys.map(([offset,angle,y])=>({offset,rotate:angle+'deg',translate:'0 '+y+'%',easing:'cubic-bezier(.36,0,.34,1)'})),clips[active].at(-1)[0]);
     paint(clips[active][index][1]);
@@ -111,7 +111,7 @@ function mountFamiliar({save,art,game}){
   const painted=kittenPlayer(cat),fx=familiarSound($('fam-audio'),$('fam-volume'));
   let player=painted,pose='idle',until=0,next=0,activity=Date.now(),petAt=0,visible=true,message='',expires=0,view;
   const pick=list=>list[Math.floor(Math.random()*list.length)];
-  const name=()=>p.name||'Vesper';
+  const name=()=>p.name||'Stella';
   const places=['Attic','Cottage','Townhouse','Estate','Sky Castle'];
   const milestones=[0,1,5,15,40];
   function line(){
@@ -143,7 +143,10 @@ function mountFamiliar({save,art,game}){
     $('guide-record').textContent=home<4?places[home+1]+' at '+milestones[home+1]+' mastered quest'+(home?'s':''):'All rooms unlocked';
     speak();
   }
+  let wakingUntil=0;
   function play(key,duration=0){
+    if(pose==='sleep'&&key==='wake')wakingUntil=Date.now()+1170;
+    if(key!=='wake'&&duration)duration+=Math.max(0,wakingUntil-Date.now());
     pose=key;cat.dataset.pose=key;player.play(key);
     until=duration?Date.now()+duration:Infinity;
     next=Date.now()+13000+Math.random()*24000;
@@ -187,8 +190,8 @@ function mountFamiliar({save,art,game}){
     if(now-activity>180000){if(pose!=='sleep')play('sleep')}
     else if(now>=until){play('idle')}
     else if(visible&&pose==='idle'&&now>next){
-      const key=pick(['look','groom','yawn','play','look','surprise']);
-      play(key,key==='groom'?3400:2500);
+      const key=pick(['look','groom','yawn','look','surprise']);
+      play(key,key==='groom'?4200:2500);
     }
     speak();
   },650);

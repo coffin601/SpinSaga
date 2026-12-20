@@ -1,13 +1,14 @@
 /* This renderer targets Familiar's seven normal-blended meshes and single atlas. */
-async function familiarRig(cat, fallback) {
+async function familiarRig(cat, fallback, {manual=false}={}) {
   const root='familiar-live/', canvas=document.createElement('canvas');
   const load=async(name,json=false)=>{
     const res=await fetch(root+name);
     if(!res.ok)throw Error(name);
     return json?res.json():res.arrayBuffer();
   };
-  const img=new Image();img.src=root+'texture_00.png';
-  const [bytes,motion]=await Promise.all([load('Familiar.moc3'),load('Curious.motion3.json',true),img.decode()]);
+  const img=new Image();img.src=root+'texture_00.png?v=stella1';
+  const sleepArt=new Image();sleepArt.src="kitten-motion.webp?v=stella1";
+  const [bytes,motion,limbs]=await Promise.all([load('Familiar.moc3'),load('Curious.motion3.json',true),companionLimbs(root),img.decode(),sleepArt.decode()]);
   const script=document.getElementById('cubism-core');
   if(script&&!window.Live2DCubismCore){
     await new Promise(resolve=>{
@@ -38,9 +39,8 @@ async function familiarRig(cat, fallback) {
       precision highp float;
       varying vec2 tex;
       uniform sampler2D atlas;
-      uniform float alpha,part,lid,fold;
+      uniform float alpha,part,lid,fold,doze;
       uniform vec4 box;
-      uniform vec2 clasp;
       void main(){
         vec4 ink=texture2D(atlas,tex);
         vec2 local=(tex-box.xy)/box.zw;
@@ -51,45 +51,33 @@ async function familiarRig(cat, fallback) {
           float edge=.24+.14*lid+.115*(local.x-.53)+4.*x*x;
           opacity=(1.-smoothstep(edge-.008,edge+.008,local.y))*smoothstep(.01,.25,lid);
         }
-        if(part==2.)opacity*=1.-smoothstep(.467,.482,local.y);
+        if(part==2.){
+          opacity*=1.-smoothstep(.467,.482,local.y);
+          // Tuck away the tongue as the muzzle relaxes.
+          vec2 pt=local*vec2(418.,526.)-vec2(218.,201.);
+          float seam=.32*abs(pt.x)+.109*pt.x;
+          float lip=(1.-smoothstep(10.,14.,abs(pt.x)))*smoothstep(-.6,.8,pt.y-seam);
+          float jaw=max(0.,19.-.67*pt.y);
+          vec4 muzzle=texture2D(atlas,tex-vec2(0.,jaw/2048.));
+          ink=mix(ink,muzzle,doze*lip);
+        }
+        if(part==5.){
+          // Soften the hairline where the gold piping meets the tail root.
+          opacity*=smoothstep(398.,404.,local.y*526.);
+        }
         if(part==6.){
           opacity*=smoothstep(.417,.428,local.y);
-          // Fold the sleeve beneath the raised foreleg.
-          float inset=(1.-smoothstep(.051,.069,abs(local.x-.411)))*smoothstep(.62,.73,local.y);
-          vec2 under=vec2(.309+.38*(local.x-.414),.70+.42*(local.y-.66));
+          // Reveal shaded belly fur behind the independently lifted foreleg.
+          float height=smoothstep(.65,.86,local.y);
+          float center=mix(.417,.462,height);
+          float width=mix(.088,.057,height);
+          float r=abs(local.x-center)/width;
+          float mask=fold*smoothstep(.604,.712,local.y)*(1.-smoothstep(.83,1.13,r));
+          vec2 under=vec2(.316+.52*(local.x-center),.701+.44*(local.y-.63));
           vec4 fur=texture2D(atlas,box.xy+under*box.zw);
-          ink=mix(ink,vec4(fur.rgb*.68,fur.a),fold*inset*(1.-smoothstep(.872,.884,local.y)));
-          float contact=smoothstep(.835,.9,local.y);
-          ink=mix(ink,vec4(.083,.049,.123,1.),contact*fold*inset);
-          opacity*=1.-fold*inset*smoothstep(.897,.928,local.y);
-        }
-        if(part==7.){
-          vec2 q=(local-vec2(.415,.817))/vec2(.064,.116);
-          opacity*=1.-smoothstep(.86,1.,length(q));
-        }
-        // Engraved silver clasp in unwarped cloth coordinates. The final
-        // skin pass carries it through the same deformation as the cloak.
-        if(part<0.){
-          vec2 q=(vec2(tex.x,1.-tex.y)-clasp)*vec2(416.,524.);
-          if(abs(q.x)<30. && abs(q.y)<36.){
-            // Pull the neighbouring purple folds under the small silver pin.
-            vec2 patchOffset=vec2(sign(q.x)*max(0.,24.-abs(q.x))*.85/416.,0.);
-            float cloth=1.-smoothstep(16.,23.,length(q));
-            ink=mix(ink,texture2D(atlas,tex+patchOffset),cloth*(1.-smoothstep(.015,.07,fold)));
-            q*=1.95;
-            float x=abs(q.x), y=q.y;
-            float edge=min(32.-abs(y),min(24.+(y+12.)*.55-x,24.-(y+12.)*.23-x));
-            float gleam=.5+.5*cos(.13*y+.08*q.x);
-            vec3 silver=mix(vec3(.30,.30,.43),vec3(1.,.99,1.),gleam);
-            if(edge>2. && edge<4.)silver=vec3(.22,.18,.34);
-            if(edge>=4. && edge<6.)silver=vec3(.94,.94,1.);
-            if(edge>=6.)silver=mix(vec3(.34,.33,.49),vec3(.85,.87,.99),1.-gleam*.7-step(0.,q.x)*.19);
-            if(x*.24+abs(y+3.)*.09<1.)silver=vec3(.99,.98,1.);
-            if(edge<1.)silver=vec3(.12,.08,.21);
-            float open=1.-smoothstep(.032,.09,fold);
-
-            ink=mix(ink,vec4(silver,1.),open*smoothstep(-.8,.3,edge));
-          }
+          float shade=.67-.32*smoothstep(.74,.89,local.y);
+          ink=mix(ink,vec4(fur.rgb*shade,fur.a)*ink.a,mask);
+          opacity*=1.-mask*smoothstep(.885,.898,local.y-.02*r*r);
         }
         gl_FragColor=ink*opacity;
       }`);
@@ -100,9 +88,8 @@ async function familiarRig(cat, fallback) {
   }
   const mesh=program('gl_Position=vec4(pos*vec2(2.,1.58778626),0.,1.);');
   const loc=name=>gl.getUniformLocation(mesh.p,name);
-  const part=loc('part'),box=loc('box'),lid=loc('lid'),fold=loc('fold');
+  const part=loc('part'),box=loc('box'),lid=loc('lid'),fold=loc('fold'),doze=loc('doze');
   const body=program('gl_Position=vec4(pos,0.,1.);');
-  const clasp=gl.getUniformLocation(body.p,'clasp'),cover=gl.getUniformLocation(body.p,'fold');
   gl.useProgram(body.p);gl.uniform1f(gl.getUniformLocation(body.p,'part'),-1);gl.uniform4f(gl.getUniformLocation(body.p,'box'),0,0,1,1);
   function texture(source){
     const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);
@@ -141,7 +128,7 @@ async function familiarRig(cat, fallback) {
     uv.push(x,1-y);
     if(i<cols&&j<rows)idx.push(k,k+1,k+cols+1,k+1,k+cols+2,k+cols+1);
     const weight=(a,b,w,h)=>Math.exp(-(((x-a)/w)**2+((y-b)/h)**2));
-    bones.push([x,y,smooth((.91-y)/.54),weight(.35,.84,.13,.16),weight(.68,.88,.15,.086),weight(.53,.38,.04,.026),weight(.5,.6,.24,.22)]);
+    bones.push([x,y,weight(.68,.88,.15,.086),weight(.5,.6,.24,.22)]);
   }
   const skin=make(new Float32Array(uv),new Uint16Array(idx)),xy=new Float32Array(uv.length);
   // Curious uses cubic segments with equally spaced time handles.
@@ -160,75 +147,130 @@ async function familiarRig(cat, fallback) {
   const parts=order.map(i=>({i,points:new Float32Array(d.vertexPositions[i].length),head:[0,2,3,4].includes(i)}));
   // The clasp belongs behind the hood as the kitten curls up.
   parts.splice(2,0,parts.splice(parts.findIndex(q=>q.i===1),1)[0]);
-  const pawPoints=new Float32Array(8);
+  const overlay=texture(null);
+  const quad=make(new Float32Array([0,1,1,1,0,0,1,0]),new Uint16Array([0,1,2,2,1,3]));
+  const clipSpace=new Float32Array([-1,1,1,1,-1,-1,1,-1]);
+  function display(layer){
+    gl.useProgram(body.p);gl.bindTexture(gl.TEXTURE_2D,overlay);
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,layer);
+    draw(body,quad,clipSpace,1);
+  }
   function region(i){
     gl.uniform1f(part,i);
-    const uv=d.vertexUvs[i===7?6:i];
+    const uv=d.vertexUvs[i];
     gl.uniform4f(box,uv[2],uv[1],uv[0]-uv[2],uv[5]-uv[1]);
   }
-  let stride=0,heading=0,walk=0;
-  let breathTime=0,bow=0,lick=0,reach=0,hop=0,headX=0,nod=0,ear=0;
-  const yarn=cat.querySelector('.yarn');
-  // The two strikes and the landings share the sound score's timeline.
-  const arcs=[[0,.91,0],[.69,.25,0],[.94,.07,.14],[1.27,.25,.07],[1.57,.73,.23],[1.77,.88,.07],[2.25,1.1,0]];
-  function roll(t){
-    const n=arcs.findIndex(a=>a[0]>t);
-    if(n<1){yarn.style.opacity=0;return 1}
-    const [at,x]=arcs[n-1],[end,to,h]=arcs[n],u=clamp((t-at)/(end-at));
-    const pos=x+(to-x)*u;
-    yarn.style.opacity=String(smooth(t/.12)*smooth((2.25-t)/.28));
-    yarn.style.transform='translate('+((pos-.085)*100/.15)+'%,'+(-4*h*u*(1-u)*840)+'%) rotate('+(pos*760)+'deg)';
-    return pos*2-1;
+  let settle=0;
+  // Use the painted sleeping pose intact. Movement stays local to the ribs,
+  // tail tip and ear. The cheek and front paws keep their contact points.
+  const sleepSpan=1.98,cut=1.52;
+  const curled=document.createElement('canvas');
+  curled.width=416;curled.height=524;
+  curled.getContext('2d').drawImage(sleepArt,1248,524,416,524,0,0,416,524);
+  const asleep=texture(curled);
+  const rest=bones.map(([x,y])=>{
+    const weight=(a,b,w,h)=>Math.exp(-(((x-a)/w)**2+((y-b)/h)**2));
+    return [weight(.73,.563,.206,.189),weight(.23,.412,.074,.085),weight(.448,.862,.10,.048)];
+  });
+  function sleeping(still,visibility){
+    const phase=time*1.57;
+    const breath=still?0:Math.sin(phase)+.16*Math.sin(phase*2);
+    const beat=time%11.2;
+    const twitch=still?0:Math.exp(-(((beat-5.24)/.09)**2))-.4*Math.exp(-(((beat-5.4)/.14)**2));
+    const tip=still?0:Math.exp(-(((beat-8.5)/.53)**2));
+    let n=0;
+    for(let i=0;i<bones.length;i++){
+      const [x,y]=bones[i],[ribs,ear,tail]=rest[i];
+      xy[n++]=2*x-1+(1.4*ribs*breath+4*ear*twitch-2*tail*tip)/208;
+      xy[n++]=1-2*y+(4*ribs*breath+2.7*ear*twitch+3.2*tail*tip-11)/262;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(body.p);gl.bindTexture(gl.TEXTURE_2D,asleep);
+    draw(body,skin,xy,visibility);
   }
+  // A brief glint marks the change of pose. At no point are two faces visible.
+  const glint=document.createElement('canvas');glint.width=416;glint.height=524;
+  const light=glint.getContext('2d');
+  function dream(t){
+    const u=(t-cut)/.55;
+    if(Math.abs(u)>=.83)return;
+    light.clearRect(0,0,416,524);
+    const glow=light.createRadialGradient(206,314,0,206,314,144);
+    glow.addColorStop(0,'rgba(249,218,186,.5)');glow.addColorStop(.36,'rgba(193,153,248,.26)');glow.addColorStop(1,'rgba(146,111,235,0)');
+    light.globalAlpha=(1-u*u)**3;light.fillStyle=glow;
+    light.fillRect(45,156,322,320);
+    for(const [x,y,r,delay] of [[208,309,30,0],[163,335,10,-.19],[237,268,9,.08],[265,329,13,.17],[149,273,6,-.16],[198,369,6,.23]]){
+      const fade=smooth(1-Math.abs(u-delay)/.74);
+      if(!fade)continue;
+      light.save();light.translate(x,y-u*28);light.scale(.69*r*fade,r*fade);
+      light.globalAlpha=fade;light.fillStyle='#fff2d0';light.shadowColor='#ffcb88';light.shadowBlur=13;
+      light.beginPath();light.moveTo(0,-1);
+      for(let i=0;i<4;i++){light.quadraticCurveTo(.07,-.07,1,0);light.rotate(Math.PI/2)}
+      light.fill();light.restore();
+    }
+    display(glint);
+  }
+  let breathTime=0,bow=0,lick=0,reach=0,hop=0,headX=0,nod=0,ear=0;
   function render(dt){
-    const still=reduced.matches,sin=Math.sin;
-    age+=dt;time+=dt;
+    const still=!manual&&reduced.matches,sin=Math.sin;
+    // Complete an interrupted nap before starting a greeting or a victory hop.
+    if(settle===0||pose==='sleep'||pose==='wake')age+=dt;
+    time+=dt;
     if(still){age=1.3;time=0}
     const pulse=(at,w)=>Math.exp(-(((age-at)/w)**2)),on=name=>pose===name?1:0;
     const ease=(v,target,k)=>still?target:v+(target-v)*(1-Math.exp(-dt*k));
-    const idle=time%8,play=on('play'),pet=on('pet')*pulse(.67,.44);
-    const bat=play*(pulse(.65,.112)+pulse(1.23,.106))+on('catch')*pulse(.12,.095);
-    const jump=on('win')*(pulse(.38,.165)+.63*pulse(.94,.15));
-    const groom=on('groom')*smooth(age/.52)*smooth((3.25-age)/.53);
-    const waking=on('wake')*pulse(.8,.28),stretch=on('yawn')*pulse(1.14,.62);
+    const idle=time%8,pet=on('pet')*pulse(.67,.44);
+    const bat=on('catch')*pulse(.48,.21);
+    const wash=on('groom')*(pulse(1.17,.148)+pulse(1.76,.146)+pulse(2.57,.19));
+    const pawWeight=still?0:on('groom')*smooth((age-.15)/.18)*smooth((3.95-age)/.18)
+      +on('catch')*smooth(age/.14)*smooth((1.28-age)/.16);
+    const jump=on('win')*(-.27*pulse(.135,.09)+pulse(.42,.16)-.23*pulse(.69,.08)+.64*pulse(.98,.15)-.12*pulse(1.22,.09));
+    const groom=on('groom')*smooth((age-.14)/.85)*smooth((3.79-age)/.85);
+    const waking=on('wake')*pulse(1.35,.26),stretch=on('yawn')*pulse(1.14,.62);
     const look=on('look')*smooth(age/.52)*smooth((2.45-age)/.78);
     const startle=on('surprise')*pulse(.26,.19);
-    const target=walk?heading*walk:play&&!still?roll(age):aim;
-    if(still&&play)yarn.style.opacity=0;
-    // Independent follow-through lets a new gesture interrupt a previous one.
-    nap=ease(nap,on('sleep'),pose==='sleep'?2.2:3.5);
-    const breakTime=smooth((sin(age*1.34)-.58)/.41);
-    bow=ease(bow,on('eat')*(1-.55*breakTime),4.3);
+    // The transition clock reverses without a pop if the user returns early.
+    settle=still?sleepSpan*on('sleep'):Math.max(0,Math.min(sleepSpan,settle+dt*(pose==='sleep'?1:-1.7)));
+    nap=smooth(settle/.72);
+    const visibility=smooth(Math.abs(settle-cut)/.41);
+    if(settle>=cut){
+      sleeping(still,visibility);
+      if(!still)dream(settle);
+      return;
+    }
+    const drowsy=smooth((settle-.24)/.92);
+    const breakTime=pulse(1.98,.44)+.5*pulse(3.62,.32);
+    bow=ease(bow,on('eat')*smooth(age/.72)*smooth((4.47-age)/.64)*(1-.51*breakTime),4.3);
     lick=ease(lick,groom,10);
     reach=ease(reach,bat,28);
     hop=ease(hop,jump,20);
-    focus=ease(focus,target*(1-nap)*(1-bow),9);
-    breathTime+=dt*(1.95-.68*nap+.52*play);
+    focus=ease(focus,aim*(1-nap)*(1-bow)*(1-lick),9);
+    breathTime+=dt*(1.95-.68*nap);
     const breath=still?0:sin(breathTime)+.13*sin(2*breathTime);
     const attentive=1-Math.max(nap,bow,lick);
     const surprise=on('surprise')*pulse(.35,.32);
-    const eye=Math.max(smooth((nap-.05)/.55),lick*.93,smooth((bow-.42)/.42),pet*1.55,stretch*1.6,on('blink')*pulse(.13,.08),1-sample(curves[2],idle));
+    const eye=Math.max(smooth((nap-.05)/.55),lick*1.08,smooth((bow-.42)/.42),pet*1.55,stretch*1.6,on('blink')*pulse(.13,.08),1-sample(curves[2],idle));
     closed=ease(closed,smooth(eye),40);
-    ear=ease(ear,sample(curves[1],idle)*(.76-.63*nap)+startle*18+nap*12*pulse(4,.12),23);
-    lean=ease(lean,.065*focus+.105*pet*sin(age*4)+.115*look-.205*nap-.135*lick-.10*reach+.08*surprise+.05*waking,10);
-    headX=ease(headX,.038*focus-.036*look-.055*reach-.055*lick+.027*pet-.037*nap,14);
+    ear=ease(ear,sample(curves[1],idle)*(.76-.63*nap)+startle*18+nap*10*pulse(4,.12),23);
+    lean=ease(lean,.065*focus+.105*pet*sin(age*4)+.115*look-.074*lick-.027*wash-.068*reach+.08*surprise+.05*waking,10);
+    headX=ease(headX,.038*focus-.036*look-.046*reach-.081*lick-.012*wash+.027*pet,14);
     nod=ease(nod,.04*reach-.033*startle-.022*waking-.023*stretch+.027*pet-.009*hop,14);
-    const lowered=.324*nap+bow*(.472+.013*sin(age*10.4)) +lick*(.194+.025*sin(age*8.1));
-    const lift=nod-.009*breath;
-    const step=Math.sin(stride)*walk;
-    const jumpY=-.036*hop-.017*Math.abs(step);
-    const squat=.51*nap+.69*bow+.34*lick;
+    const lowered=bow*(.333+.009*sin(age*10.4)) +lick*(.129+.044*wash);
+    const lift=nod-.009*breath+.03*drowsy;
+
+    const jumpY=-.052*Math.max(0,hop);
+    const squat=.46*bow+.115*lick+.3*Math.max(0,-hop);
     const tilt=still?0:sample(curves[0],idle)*.38*attentive+focus*3;
     set('ParamAngleZ',0);set('ParamAngleX',still?0:ear);set('ParamEyeLOpen',1-closed);
     model.update();
     gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(mesh.p);gl.bindTexture(gl.TEXTURE_2D,atlas);
+    gl.uniform1f(doze,nap);
     // Only deep folds slide the face down over the cloak. Apply the
     // head tilt to the shared skin so it cannot lift the hood off the collar.
-    const angle=lean-tilt*Math.PI/180;
+    const angle=lean-tilt*Math.PI/180-.037*drowsy;
     const c=Math.cos(angle),s=Math.sin(angle);
-    const pawLift=Math.max(lick,reach);
-    gl.uniform1f(lid,closed);gl.uniform1f(fold,pawLift);
+    gl.uniform1f(lid,closed);gl.uniform1f(fold,pawWeight);
     for(const {i,points,head} of parts){
       region(i);
       const a=d.vertexPositions[i];
@@ -244,47 +286,26 @@ async function familiarRig(cat, fallback) {
       }
       draw(mesh,layers[i],points,d.opacities[i]);
     }
-    if(lowered+lift<.095){
-      region(1);
-      draw(mesh,layers[1],parts[2].points,1-smooth((lowered+lift-.032)/.063));
-    }
-    if(pawLift>.005){
-      region(7);
-      const a=d.vertexPositions[6],angle=2.54*lick+1.25*reach;
-      const ca=Math.cos(angle),sa=Math.sin(angle);
-      for(let k=0;k<8;k+=2){
-        const x=a[k]+.085,y=a[k+1]+.399;
-        pawPoints[k]=ca*x-sa*y-.085-.112*reach-.034*lick;
-        pawPoints[k+1]=sa*x+ca*y-.399+.16*lick+.025*reach;
-      }
-      draw(mesh,layers[6],pawPoints,smooth(pawLift*1.45));
-    }
     const flick=still?0:(.019*sin(3.4*time)+.008*sin(6.9*time))*(.55+.45*sin(1.3*time))*(1-.86*nap);
     // The hood and clasp move together. Taper the neck movement through
     // the shoulders and torso, keeping the planted paws in place.
     const pivotY=.3055+lowered+jumpY;
     const collar=.50+.385*squat+jumpY;
     let n=0;
-    for(const [x,y,w,paw,tip,mouth,chest] of bones){
+    for(const [x,y,tip,chest] of bones){
       const follow=1-smooth((y-collar)/(.87-collar));
       const rx=x-.5,ry=(y-pivotY)*524/416;
       const neckX=follow*(headX+(c-1)*rx-s*ry);
       const neckY=follow*(lift+(s*rx+(c-1)*ry)*416/524);
-      // Alternate the leading and planted forepaws, with a smaller counter-swing at the hips.
-      const ankles=smooth((y-.65)/.24);
-      const side=1-2*smooth((x-.45)/.07);
-      const swing=side*step;
-      const hip=1-smooth((Math.abs(x-.47)-.095)/.115);
-      const advance=heading*walk*Math.cos(stride)*side;
-      const dx=neckX-.057*advance*ankles*(hip-.32)-.017*paw*reach+tip*flick+chest*(x-.5)*breath*.03;
-      const dy=neckY+ankles*(.017*Math.abs(step)-.058*Math.max(0,swing)*hip-.021*Math.max(0,-swing)*(1-hip))-.018*paw*reach-.02*paw*lick+tip*flick*.64-.006*chest*breath;
+      const dx=neckX+tip*flick+chest*(x-.5)*breath*.03;
+      const dy=neckY+tip*flick*.64-.006*chest*breath;
       xy[n++]=2*(x+dx)-1;xy[n++]=1-2*(y+dy);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(body.p);
-    gl.uniform2f(clasp,224/416,270/524+jumpY+.37*squat);
-    gl.uniform1f(cover,lowered+lift);
-    gl.bindTexture(gl.TEXTURE_2D,surface);draw(body,skin,xy,1);
+    gl.bindTexture(gl.TEXTURE_2D,surface);draw(body,skin,xy,visibility);
+    if(!still)dream(settle);
+    if(pawWeight>0)display(limbs.gesture(pose,age,pawWeight));
     cat.style.setProperty('--ax',(50+100*(headX+.05*c+.216*s))+'%');
     cat.style.setProperty('--ay',(30.55+100*(lowered+lift+jumpY+.04*s-.1755*c))+'%');
     cat.style.setProperty('--tilt',angle+'rad');
@@ -297,11 +318,117 @@ async function familiarRig(cat, fallback) {
   }
   function start(){
     cancelAnimationFrame(raf);last=performance.now();
-    if(!paused&&!failed){render(0);if(!reduced.matches)raf=requestAnimationFrame(tick)}
+    if(!manual&&!paused&&!failed){render(0);if(!reduced.matches)raf=requestAnimationFrame(tick)}
   }
   render(0);
   canvas.setAttribute('aria-hidden','true');cat.querySelector('.body').prepend(canvas);cat.dataset.live='yes';
   canvas.addEventListener('webglcontextlost',()=>{failed=true;canvas.remove();delete cat.dataset.live;fallback()});
   reduced.addEventListener('change',start);
-  return {stride(phase,dir,amount){stride=phase;heading=dir;walk=amount},play(name){pose=name;age=0;last=performance.now();if(name!=='play')yarn.removeAttribute('style');if(reduced.matches)start()},pause(v){if(paused!==v){paused=v;start()}},track(x){aim=clamp((x+1)/2)*2-1}};
+  return {
+    // The review player owns its timeline. Normal site playback uses tick().
+    advance(seconds){
+      if(manual&&!failed&&Number.isFinite(seconds)&&seconds>=0)render(seconds);
+    },
+    // Reproduce the same pose on a backward seek without rendering a warmup.
+    reset(sleeping=false){
+      if(!manual)return;
+      time=breathTime=bow=lick=reach=hop=nod=ear=aim=focus=0;
+      nap=closed=sleeping?1:0;
+      settle=sleepSpan*nap;lean=headX=0;
+    },
+    play(name){
+      pose=name;age=0;last=performance.now();
+      if(!manual&&reduced.matches)start();
+    },
+    pause(v){if(paused!==v){paused=v;start()}},
+    track(x){aim=clamp((x+1)/2)*2-1}
+  };
+}
+
+// Independent artwork for the articulated limbs. Coordinates throughout are
+// in the model's 416 × 524 drawing space, with the ground at y=487.
+async function companionLimbs(root){
+  const paws=new Image();paws.src=root+'paws.webp';await paws.decode();
+  const canvas=document.createElement('canvas');canvas.width=416;canvas.height=524;
+  const ctx=canvas.getContext('2d');
+  const {sin,cos,PI,hypot,atan2}=Math;
+  const clamp=x=>Math.min(1,Math.max(0,x));
+  function smooth(x){x=clamp(x);return x*x*(3-2*x)}
+  const mix=(a,b,f)=>a+(b-a)*f;
+  // Prepare the limb textures once, matching the shade under the cape.
+  function cut(img,x,y,w,h,dark=0){
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const g=c.getContext('2d');
+    g.drawImage(img,x,y,w,h,0,0,w,h);
+    if(dark){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(9,5,26,'+dark+')';g.fillRect(0,0,w,h)}
+    return c;
+  }
+  const arm=cut(paws,58,18,157,236,.16),wrist=cut(paws,313,11,132,251,.16);
+  const pads=cut(paws,48,272,179,215,.1);
+  const curl=cut(paws,283,300,202,191,.08),flex=cut(paws,538,274,189,210,.13);
+  function part(img,x,y,w,h,ang=0,px=.5,py=.5){
+    ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.drawImage(img,-w*px,-h*py,w,h);ctx.restore();
+  }
+  function link(img,a,b,w,overA,overB,turn=0){
+    const dx=b[0]-a[0],dy=b[1]-a[1],h=hypot(dx,dy)+overA+overB;
+    part(img,a[0],a[1],w,h,atan2(-dx,dy)+turn,.5,overA/h);
+  }
+  function shadow(x,y,w,h,a){
+    ctx.save();ctx.translate(x,y);ctx.scale(w,h);
+    const g=ctx.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(0,'rgba(12,4,23,'+a+')');g.addColorStop(1,'rgba(12,4,23,0)');
+    ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  }
+  // Cubic interpolation through the authored shoulder, elbow and wrist poses.
+  // Each pose carries its own rotation and depth for wrist foreshortening.
+  function track(keys,t){
+    let j=1;while(j<keys.length-1&&keys[j][0]<t)j++;
+    const p=keys[j-1],q=keys[j],a=keys[Math.max(0,j-2)],b=keys[Math.min(keys.length-1,j+1)];
+    const span=q[0]-p[0],k=clamp((t-p[0])/span);
+    return p.slice(1).map((v,i)=>{
+      const n=i+1,delta=q[n]-v;
+      const slope=(l,r)=>delta===0?0:Math.sign(delta)*Math.min(Math.abs(delta)*1.8,Math.max(0,(r[n]-l[n])*span/(r[0]-l[0])*Math.sign(delta)));
+      return mix(v,q[n],smooth(k))+k*(1-k)*((1-k)*slope(a,q)-k*slope(p,b));
+    });
+  }
+  const rest=[186,410,192,467,0,0];
+  // Elbow XY, paw XY, wrist angle, visible pads.
+  const catchKeys=[[0,...rest],[.19,148,397,121,420,.65,0],[.46,132,378,94,344,2.2,1],
+    [.65,134,381,91,351,2.08,1],[.88,154,398,131,421,.7,0],[1.2,...rest],[1.6,...rest]];
+  // Fold the forearm inward once. The head does the work during the licks.
+  const groomKeys=[[0,...rest],[.28,...rest],[.52,155,406,127,442,.68,0],
+    [.72,136,397,106,378,1.96,0],[.93,139,386,151,317,3.18,0],
+    [1.14,147,385,184,320,3.58,0],[1.51,146,381,179,315,3.54,0],
+    [1.79,147,385,183,320,3.58,0],[2.23,144,385,175,314,3.52,0],
+    [2.61,147,385,183,320,3.58,0],[2.97,144,387,173,315,3.5,0],
+    [3.23,135,391,120,344,2.72,0],[3.47,149,401,114,417,1.2,0],
+    [3.75,...rest],[4.2,...rest]];
+  function gesture(key,t,weight){
+    ctx.clearRect(0,0,416,524);
+    if(!weight)return canvas;
+    const grooming=key==='groom';
+    const [ex,ey,px,py,angle,show]=track(grooming?groomKeys:catchKeys,t);
+    const elbow=[ex,ey],w=[px+12*sin(angle),py-12*cos(angle)];
+    ctx.globalAlpha=weight;
+    const shoulder=[176-6*weight,346+(grooming?7*weight:0)];
+    shadow(ex+6,ey+9,43,39,.34);
+    link(arm,shoulder,elbow,71,32,29);
+    // When the paw turns towards the camera the wrist tucks behind it.
+    // Let the pieces overlap rather than compressing the painted fur.
+    const tuck=Math.max(0,50-hypot(w[0]-ex,w[1]-ey));
+    link(wrist,elbow,w,67,27+tuck*.4,22+tuck*.6);
+    const turn=smooth((angle-1.86)/.64);
+    if(grooming&&turn>.01){
+      if(turn<1)part(flex,px,py,52,51,angle);
+      ctx.globalAlpha=weight*turn;
+      ctx.save();ctx.translate(px,py);ctx.rotate(angle-3.53);ctx.scale(-1,1);
+      part(curl,0,0,60,55);ctx.restore();
+    }else{
+      if(show<1)part(flex,px,py,55,51,angle);
+      if(show>0){ctx.globalAlpha=weight*show;part(pads,px,py,55,57,angle-PI)}
+    }
+    ctx.globalAlpha=1;
+    return canvas;
+  }
+  return {gesture};
 }
