@@ -28,7 +28,7 @@ const ChapterRanks = (() => {
     const [,code,name] = item || [null, "?", "Unranked"];
     const description = item ? "Chapter rank " + code + " · " + name : "Unranked · Standard Gold unavailable";
     return '<span class="chapter-rank" role="img" data-tier="' + code + '" aria-label="' +
-      description + '" title="' + description + '"><span class="chapter-rank-mark">' + (item ? '<i class="rank-crest" aria-hidden="true"></i>' : "") + code + '</span>' +
+      description + '" title="' + description + '"><span class="chapter-rank-mark">' + (item ? '<i class="rank-crest" aria-hidden="true"></i>' : "") + (item ? '<img class="rank-letter" src="icons/letter-' + code + '.webp" alt="' + code + '">' : code) + '</span>' +
       (compact ? "" : name) + '</span>';
   }
 
@@ -45,6 +45,6 @@ const ChapterRanks = (() => {
       '<dl aria-label="Standard Gold by rank">' + rows + '</dl></details>';
   }
 
-  return Object.freeze({rank, badge, guide});
+  return Object.freeze({rank, badge, guide, codes: Object.freeze(tiers.map(t=>t[1]))});
 })();
 if (typeof module !== "undefined") module.exports = ChapterRanks;

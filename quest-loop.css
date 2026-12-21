@@ -15,16 +15,10 @@
 .b-panel strong,.b-panel b,.b-record b{color:#ffdc94}
 .b-panel small,.b-panel .b-muted{color:var(--mist);font:500 13px/1.4 var(--body-font,system-ui)}
 .b-panel small{display:block}
-.b-heading,.b-row,.b-panel form,.b-goal{display:flex;align-items:center;gap:10px}
+.b-heading,.b-row,.b-panel form{display:flex;align-items:center;gap:10px}
 .b-heading,.b-row{justify-content:space-between;flex-wrap:wrap}
 .b-heading>b,.b-intro>b{font:700 13px var(--display,Georgia,serif);letter-spacing:1.3px;text-transform:uppercase}
-.b-panel progress{appearance:none;border:none;background:#040c20;border-radius:8px;width:100%;height:7px;overflow:hidden;margin:12px 0}
-.b-panel progress::-webkit-progress-bar{background:#050d25}
-.b-panel progress::-webkit-progress-value{background:linear-gradient(90deg,#88acff,#84efcf)}
-.b-panel progress::-moz-progress-bar{background:#84efcf}
-.b-goal{cursor:pointer;padding:10px 0;line-height:1.4;border-bottom:1px solid #b3ceff22}
-.b-goal input{accent-color:#84efcf;flex:none;width:20px;height:20px;margin:0 2px 0 0;cursor:pointer;appearance:auto}
-.b-goal:has(:checked){color:#95e6cd}
+
 .b-link,.b-panel .b-muted{display:block;margin-top:16px}
 .b-panel :is(textarea,select,input[type=number]){
   box-sizing:border-box;width:100%;display:block;min-width:0;margin-top:6px;padding:10px 12px;background:#071127;
@@ -53,8 +47,7 @@
 .b-clock form label{flex:1 1 130px;min-width:0;color:#d2ddf6;font-size:14px}
 .b-clock form button{flex:1 0 auto}
 .b-clock input{height:44px}
-.b-exit button{width:100%;margin-top:6px}
-.b-exit small{margin-top:8px}
+
 .b-record{font:500 14px/1.5 var(--body-font,system-ui);white-space:normal;overflow-wrap:anywhere;margin-top:5px;color:#dce8ff}
 .b-record .rank-crest{width:28px;height:28px}
 .b-record details{display:block!important}
@@ -72,13 +65,6 @@
 .b-panel .ra-item.is-got .ra-title{color:#95e6cd}
 .b-panel .ra-text{min-width:0;overflow-wrap:anywhere}
 
-.gold-track{padding-top:16px;margin-top:16px;border-top:1px solid #b3ceff30}
-.gold-track ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0;margin:10px 0;gap:7px;list-style:none}
-.gold-track li{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:8px;background:#071633b3;border:1px solid #9db9ea45;padding:9px 3px;color:#c1d1f0;font-size:13px;font-variant-numeric:tabular-nums}
-.gold-track li strong{font:700 17px/1.3 var(--display,Georgia,serif)}
-.gold-track li.next{border-color:#ddba72;background:linear-gradient(160deg,#494065,#1e2541)}
-.gold-track li.paid{border-color:#66dbb585;background:#0b333a}
-.gold-track .paid :is(strong,small){color:#99f7d7}
 .b-panel #gold-preview:not(:empty){margin-top:10px;color:#91edce}
 .b-panel .b-clock{margin-top:16px}
 .gold-guide .list-note b{color:#ffdd97}
@@ -125,7 +111,7 @@
 #challenge-body .q-nav button[aria-pressed=true],#challenge-body .q-nav button:hover,#challenge-body button.q-toggle:hover,#challenge-body button.q-sync:hover{color:var(--q-accent)}
 .q-nav button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:3px;background:#ffd174;box-shadow:0 0 12px #efbc6466}
 #challenge-body .q-wallet{margin-left:auto;font:700 15px/1.3 var(--body-font,system-ui);color:var(--q-accent);font-variant-numeric:tabular-nums}
-#challenge-body .q-layout{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(285px,1fr);gap:16px;align-items:start}
+#challenge-body .q-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 #challenge-body .q-layout>.b-panel,#challenge-body .q-rest>.b-panel,#challenge-body .q-ledger{
   background:linear-gradient(140deg,#162850fa,#0b1634fa 85%);
   border:1px solid #94aee559;box-shadow:0 10px 24px #0408243b;
@@ -161,43 +147,11 @@
 #challenge-body .q-line{min-width:0;flex-wrap:wrap}
 #main-content #view-challenge #challenge-body .q-line h3{font:600 18px/1.3 var(--display,Georgia)!important;letter-spacing:-.2px!important;margin:0!important;color:#ecf1ff!important}
 #challenge-body .q-line strong{margin-left:auto;font:650 16px/1.4 var(--body-font,system-ui);font-variant-numeric:tabular-nums}
-#challenge-body .q-line .q-count{color:#fff}
-#challenge-body .q-count span{color:var(--q-label);font-weight:500}
+
 #challenge-body .q-line>.q-icon{color:var(--q-accent);width:20px;height:20px}
-#challenge-body .q-line .q-sync{min-width:32px;min-height:32px;margin:-4px 0;border-radius:50%}
-#challenge-body .q-sync .q-icon{width:16px}
-#challenge-body .b-main progress{height:6px;margin:14px 0 8px;display:block;background:#091127}
-#challenge-body .b-main progress::-webkit-progress-bar{background:#07122c}
-#challenge-body .b-main progress::-webkit-progress-value{background:linear-gradient(90deg,#8d9aff,#80e6d3)}
-#main-content #view-challenge #challenge-body .q-next .ra-list{display:grid;max-height:none!important;overflow:visible!important}
-#main-content #view-challenge #challenge-body .b-main .ra-list{padding:0!important;gap:0!important;margin:0!important}
-#main-content #view-challenge #challenge-body .b-main .ra-item{
-  display:flex!important;gap:13px!important;opacity:1!important;align-items:center;min-width:0;
-  border:0!important;border-bottom:1px solid var(--q-line)!important;
-  border-radius:0!important;box-shadow:none!important;background:none!important;padding:13px 0!important
-}
-#main-content #view-challenge #challenge-body .b-main .ra-item[hidden]{display:none!important}
-#challenge-body .b-main .ra-badge{height:40px;width:40px;border-radius:7px;object-fit:cover}
-#challenge-body .b-main .ra-text{display:grid;gap:4px;flex:1}
-#main-content #view-challenge #challenge-body .b-main .ra-title{
-  font:650 15px/1.35 var(--body-font,system-ui)!important;color:#f3f6ff!important;letter-spacing:0!important;
-  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;display:block!important
-}
-#main-content #view-challenge #challenge-body .b-main .ra-desc{
-  font:400 14px/1.4 var(--body-font,system-ui)!important;color:#bdcdec!important;
-  display:block!important;white-space:normal!important;overflow:visible!important;max-height:none!important
-}
-#challenge-body .b-main .ra-pts{color:var(--q-label)!important;font:500 13px var(--body-font,system-ui)!important}
-#main-content #view-challenge #challenge-body .b-main .ra-item.is-got .ra-title{color:#95e6cd!important}
-#challenge-body .q-next:has(+.q-awards [aria-expanded=true]),#challenge-body .q-toggle[aria-expanded=true] [data-show],#challenge-body .q-toggle[aria-expanded=false] [data-hide]{display:none}
 #challenge-body .q-toggle{width:100%;gap:9px;justify-content:flex-start}
 #challenge-body .q-toggle svg:last-child{margin-left:auto;width:16px}
 #challenge-body .q-toggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
-#challenge-body .q-awards .q-toggle{color:#b8ccff;min-height:47px}
-#challenge-body .q-awards .q-toggle svg:last-child{margin-left:0}
-#challenge-body .q-awards .q-drawer-content{margin:0 0 10px}
-#challenge-body .q-find{display:flex;align-items:center;gap:10px}
-#challenge-body #q-search{background:#091330;color:#fff;border:1px solid #4c6395;border-radius:7px;width:100%;min-width:0;flex:1;font:400 15px var(--body-font,system-ui);padding:11px 12px}
 #challenge-body .b-side .q-payout .gold-coin{width:1.12em;height:1.12em;margin-right:8px;vertical-align:-.18em}
 #challenge-body .b-side .q-payout{display:block;font:700 clamp(26px,2.3vw,32px)/1.2 var(--body-font,system-ui);color:#93edce;margin:10px 0 5px}
 #challenge-body .b-side small{font:500 13px/1.45 var(--body-font,system-ui);color:var(--q-label)}
@@ -205,19 +159,25 @@
 #challenge-body .q-stat div{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
 #challenge-body .q-stat dt{color:var(--q-label)}
 #challenge-body .q-stat dd{margin:0;color:#f1f5ff;font-weight:600;font-variant-numeric:tabular-nums}
-#challenge-body .q-gold .q-toggle{min-height:46px}
-#challenge-body .q-gold .q-drawer-content{padding:0 0 16px}
-#challenge-body .b-exit{border-top:1px solid var(--q-line);padding-top:16px}
-#challenge-body .b-exit .q-line strong{font-size:16px}
-#challenge-body .b-exit .q-line>.q-icon{color:var(--q-label)}
-#challenge-body .b-exit button{margin-top:12px}
-#challenge-body .b-exit button[data-b=master]{margin-top:0}
+
+#challenge-body .q-layout>.b-side {
+  display:flex; flex-direction:column; align-self:stretch; min-width:0;
+}
+#challenge-body .b-side .q-stat, #challenge-body .b-side .q-cost {
+  margin:12px 0 16px; padding:14px 0; border-block:1px solid var(--q-line);
+  display:grid; flex:1; gap:9px; align-content:center;
+}
+#challenge-body .b-side .q-cost small {font-size:14px}
+#challenge-body .b-side .q-cost small:first-child {color:#f1f5ff}
+#challenge-body .b-side.q-buyout .q-payout {color:#ffdc94}
+#challenge-body .b-side button {width:100%; min-height:44px}
+#challenge-body .b-side button + small {margin-top:6px}
 #challenge-body .q-rest .b-intro{padding:clamp(25px,4vw,54px);text-align:center}
 #challenge-body .q-rest .b-intro p{max-width:58ch;margin:14px auto}
 #main-content #view-challenge #challenge-body .q-page .ch-details{border:1px solid var(--q-line)!important;padding:0 18px!important;margin:10px 0 0!important}
 #main-content #view-challenge #challenge-body .q-page .ch-details[open]{padding-bottom:18px!important}
 @media(min-width:761px){
-  #challenge-body .q-layout:has(.q-next):not(:has(.q-toggle[aria-expanded=true])) .b-side{align-self:stretch;display:flex;flex-direction:column}
+
   #challenge-body .b-side .q-stat{flex:auto;align-content:space-evenly}
 }
 @media (max-width:760px){
@@ -251,8 +211,19 @@
   #challenge-body .q-layout>.b-panel{padding:16px}
   #challenge-body .q-line .q-icon{width:16px;height:16px}
   #main-content #view-challenge #challenge-body .q-line h3{font-size:16px!important}
-  #challenge-body .b-main .ra-badge{width:33px;height:33px}
+
   #challenge-body #q-search{font-size:16px}
   #view-challenge .fam-dock:not([hidden]){padding:3px 10px;gap:8px}
   #view-challenge .fam-copy span{font-size:12px}
 }
+
+#challenge-body .q-verification {
+  display:flex; align-items:center; gap:4px 12px; flex-wrap:wrap;
+  margin:-3px 0 13px; color:#c5d7f8; font:500 14px/1.45 var(--body-font,system-ui);
+}
+#challenge-body .q-verification span {flex:1 1 175px}
+#challenge-body .q-verification button {
+  display:inline-flex; width:auto; min-height:32px; padding:3px 0;
+  color:#ffda8d; background:none; box-shadow:none; border:0; font:600 14px/1.4 var(--body-font,system-ui)
+}
+#challenge-body .q-verification button:hover {text-decoration:underline}

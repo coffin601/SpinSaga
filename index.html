@@ -6,9 +6,10 @@
 <title>Spin Saga</title><link rel="stylesheet" href="companion.css?v=stella1"><link rel="stylesheet" href="housing.css?v=guild1">
 <script id="cubism-core" async crossorigin="anonymous" integrity="sha384-KshektsgDLeJaInLQF891mST1tYYMpWEuzK4rQ6eYpwBwPohR3CjQEO855CYGgh6" src="https://cubism.live2d.com/sdk-web/core/06/live2dcubismcore.min.js"></script>
 <script src="familiar-live/rig.js?v=stella1"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo1"></script><script src="companion.js?v=stella2"></script>
-<script src="chapter-ranks.js?v=regalia1"></script>
+<script src="chapter-ranks.js?v=regalia3"></script>
 <script src="chapter-gold.js"></script>
-<script src="quest-loop.js?v=7"></script>
+<script src="release-data.js?v=2"></script>
+<script src="quest-loop.js?v=10"></script>
 <script src="demo.js?v=sync2"></script>
 <script src="cloud-config.js"></script>
 <script src="supabase.js"></script>
@@ -36,7 +37,7 @@ The app front end is a static GitHub Pages site. Core files are index.html and s
 so keep it current whenever behaviour changes (see "How to keep this guide true" at the end).
 
 1. WHAT IT IS
-   A responsive progressive web app: pick consoles, spin a wheel, get a random game from 19,194 catalog entries across
+   A responsive progressive web app: pick consoles, spin a wheel, get a random game from audited catalog entries across
    17 consoles (NES, SNES, N64, GameCube, Wii, WiiWare, Wii U, Game Boy, GBC, GBA, DS, DSiWare, 3DS, PS1, PS2, PSP,
    Genesis). NO Switch games, on purpose. It is a responsive multi-device experience for desktop and phones, with
    controller and keyboard support. Vanilla JS/HTML/CSS, no framework, no build step, no dependencies besides
@@ -140,10 +141,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
    RA_CONSOLE. Current mappings: NES 7, SNES 3, N64 2, GameCube 16, Wii/WiiWare 19, GB 4, GBC 6, GBA 5, DS 18,
    DSiWare 78, PS1 12, PS2 21, PSP 41, Genesis 1. Wii U and 3DS are not yet supported as RA achievement systems.
    Games are matched by normalised title (auto), or linked by hand (raManual) / marked "no set" (raNoSet).
-   HARD RULE FROM THE OWNER: RA never completes a challenge. It only decides whether the "100% complete" button is
-   allowed: raGate(game) blocks it until RA is linked and every achievement is earned in HARDCORE mode (skippable ones
-   excluded). The person still presses the button themselves. Games without an RA set must be explicitly confirmed by the person,
-   including consoles that RA does not yet support.
+   Mastery requires synced unlocks for games with an official set.
    The "Achievements" tab lists challenge-game achievements and the Badge Cabinet. Completing a Challenge Mode game grants one unopened foil pack; opening it reveals a game-themed collectible badge. Badges can be equipped in up to three featured badge slots.
 
 9. CHALLENGE FLOW
@@ -3599,8 +3597,41 @@ body::before, body::after { content:none !important; display:none !important; }
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input class="search-input" id="q" type="search" placeholder="Search every game" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search every game">
         </div>
-        <p class="list-note" id="list-note"></p>
+        <div id="lib-tools">
+          <div class="lib-filters">
+            <select id="lib-sort" aria-label="Sort games">
+              <option value="">Default</option>
+              <option value="high">Rank: SSS to F</option>
+              <option value="low">Rank: F to SSS</option>
+              <option value="short">Shortest first</option>
+              <option value="long">Longest first</option>
+              <option value="name">Title: A to Z</option>
+            </select>
+            <select id="lib-tier" aria-label="Filter by rank"><option value="">All ranks</option></select>
+            <select id="lib-platform" aria-label="Filter by system"><option value="">All systems</option></select>
+            <select id="lib-source" aria-label="Filter by time source">
+              <option value="">All releases</option>
+              <option value="reported">HLTB Completionist</option>
+              <option value="estimated">Estimated times</option>
+            </select>
+          </div>
+          <details class="lib-help">
+            <summary>How are ranks and Gold calculated?</summary>
+            <p>Rank follows the mastery payout. Each difficulty step adds 2.5 percentage points to a base of 20% of the completion time. Multiply those hours by 900 Gold, round down, then multiply by 1.25 and round to the nearest Gold. The Library shows new Quest values. Accepted Quests keep their original terms.</p>
+            <p>All releases can appear on the wheel. Games without a difficulty rating use a provisional 3/5.</p>
+            <p>HLTB links show HowLongToBeat Completionist averages from 2026 or 2025. Times can combine platforms. Estimates use story or extras times when available, otherwise a median for similar games. Hover over a time for details.</p>
+          </details>
+        </div>
+        <div class="lib-summary">
+          <p class="list-note" id="list-note" aria-live="polite"></p>
+          <div id="lib-pages" hidden>
+            <button type="button" id="lib-prev" aria-label="Previous page">&#8249;</button>
+            <span id="lib-page"></span>
+            <button type="button" id="lib-next" aria-label="Next page">&#8250;</button>
+          </div>
+        </div>
         <ul class="rows" id="rows"></ul>
+        <div id="lib-bottom" hidden><button class="btn-soft" type="button" id="lib-back">Previous</button><button class="btn-soft" type="button" id="lib-forward">Next</button></div>
         <div class="spin-pools-root" id="spin-pools-root" hidden></div>
       </div>
     </section>
@@ -3779,10 +3810,15 @@ body::before, body::after { content:none !important; display:none !important; }
       art: (r[5] || r[0]) + (r[4] ? " " + r[4] : ""),
       dec: r[2] ? Math.floor(r[2] / 10) * 10 : null };
   });
-  var byPlatform = {}, byKey = {};
+  // Retain original indexes for existing saves. Only audited games are selectable.
+  var libraryGames = [], byPlatform = {}, byKey = {};
   games.forEach(function (g) {
+    var key = g.platform + "|" + g.title;
+    byKey[key] = g;
+    g.value = QuestLoop.valuation(key);
+    if (!g.value) return;
+    libraryGames.push(g);
     (byPlatform[g.platform] = byPlatform[g.platform] || []).push(g);
-    byKey[g.platform + "|" + g.title] = g;
   });
   // Same game released under a different regional title: old saved keys still resolve to the kept entry.
   var ALIAS = {"3ds|50 Classic Games":"3ds|50 Classic Games 3D","3ds|Driver: Renegade 3D":"3ds|Driver: Renegade","3ds|Harvest Moon: The Lost Valley":"3ds|Harvest Moon 3D: The Lost Valley","3ds|Hello Kitty Picnic with Sanrio Characters":"3ds|Hello Kitty Picnic with Sanrio Friends","3ds|Imagine: Fashion Designer 3D":"3ds|Imagine: Fashion Designer","3ds|James Noir's Hollywood Crimes 3D":"3ds|James Noir's Hollywood Crimes","3ds|LEGO Der Hobbit":"3ds|LEGO The Hobbit","3ds|LEGO Marvel Super Heroes: L'Univers en Peril":"3ds|LEGO Marvel Super Heroes: Universe in Peril","3ds|LEGO Marvel Super Heroes: Universum in Gefahr":"3ds|LEGO Marvel Super Heroes: Universe in Peril","3ds|Mario & Luigi: Dream Team Bros.":"3ds|Mario & Luigi: Dream Team","3ds|Mario & Luigi: Paper Jam Bros.":"3ds|Mario & Luigi: Paper Jam","3ds|New Super Mario Bros. 2 Special Edition":"3ds|New Super Mario Bros. 2 Gold Edition","3ds|Pinball Hall of Fame 3D: The Williams' Collection":"3ds|Pinball Hall of Fame: The Williams' Collection","3ds|SpongeBob SquigglePants":"3ds|SpongeBob SquigglePants 3D","3ds|The Legend of Zelda: Majora's Mask":"3ds|The Legend of Zelda: Majora's Mask 3D","3ds|Zen Pinball 3D":"3ds|Zen Pinball","ds|3 Game Pack!: Uno & Skip-Bo & Uno Free Fall":"ds|3 Game Pack!: Uno + Skip-Bo + Uno Free Fall","ds|Challenge Me: Maths Workout":"ds|Challenge Me: Math Workout","ds|Dragon Quest VI: Realms of Reverie":"ds|Dragon Quest VI: Realms of Revelation","ds|Harvest Moon: The Tale of Two Towns":"ds|Harvest Moon DS: The Tale of Two Towns","ds|Imagine: Teacher: School Trip":"ds|Imagine: Teacher: Class Trip","ds|Junior Brain Trainer: Maths Edition":"ds|Junior Brain Trainer: Math Edition","ds|LEGO Marvel Super Heroes: L'Univers en Peril":"ds|LEGO Marvel Super Heroes: Universe in Peril","ds|Looney Tunes: Cartoon Concerto":"ds|Looney Tunes: Cartoon Conductor","ds|My Word Coach: Develop Your Vocabulary":"ds|My Word Coach: Improve Your Vocabulary","ds|Mystery Stories: Curse of the Ancient Spirits":"ds|Mystery Quest: Curse of the Ancient Spirits","ds|Nintendogs: Labrador & Friends":"ds|Nintendogs: Lab & Friends","ds|Petz: Hamster Superstar":"ds|Petz: Hamsterz Superstars","ds|Petz: My Horse Family":"ds|Petz: Horsez Family","ds|Princess Isabella: Witch's Curse":"ds|Princess Isabella: A Witch's Curse","ds|Professor Layton and the Lost Future":"ds|Professor Layton and the Unwound Future","ds|Safecracker: The Ultimate Puzzle Adventure":"ds|Safecracker: The Ultimate Puzzle Challenge!","ds|Sherlock Holmes DS and the Mystery of Osborne House":"ds|Sherlock Holmes and the Mystery of Osborne House","ds|Sherlock Holmes DS: The Mystery of the Mummy":"ds|Sherlock Holmes: The Mystery of the Mummy","ds|Sonic Colours":"ds|Sonic Colors","ds|Tamagotchi Connexion: Corner Shop":"ds|Tamagotchi Connection: Corner Shop","ds|Tamagotchi Connexion: Corner Shop 2":"ds|Tamagotchi Connection: Corner Shop 2","ds|Tamagotchi Connexion: Corner Shop 3":"ds|Tamagotchi Connection: Corner Shop 3","dsiware|Art Style: AQUITE":"dsiware|Art Style: AQUIA","game-boy|Nigel Mansell's World Championship":"game-boy|Nigel Mansell's World Championship Racing","game-boy|Teenage Mutant Hero Turtles II: Back from the Sewers":"game-boy|Teenage Mutant Ninja Turtles II: Back from the Sewers","game-boy|Teenage Mutant Hero Turtles III: Radical Rescue":"game-boy|Teenage Mutant Ninja Turtles III: Radical Rescue","game-boy|Teenage Mutant Hero Turtles: Fall of the Foot Clan":"game-boy|Teenage Mutant Ninja Turtles: Fall of the Foot Clan","game-boy|Top Ranking Tennis":"game-boy|Top Rank Tennis","game-boy-advance|2 Game Pack!: Matchbox Missions: Emergency Response & Air, Land and Sea Rescue":"game-boy-advance|2 Game Pack!: Matchbox Missions: Emergency Response + Air, Land and Sea Rescue","game-boy-advance|2 Game Pack!: Uno & Skip-Bo":"game-boy-advance|2 Game Pack!: Uno + Skip-Bo","game-boy-advance|2 in 1 Game Pack: Shrek 2 & Shark Tale":"game-boy-advance|2 in 1 Game Pack: Shrek 2 + Shark Tale","game-boy-advance|2 in 1 Game Pack: Spider-Man & Spider-Man 2":"game-boy-advance|2 in 1 Game Pack: Spider-Man + Spider-Man 2","game-boy-advance|Jurassic Park III: Dino Attack":"game-boy-advance|Jurassic Park III: Island Attack","game-boy-advance|Yu-Gi-Oh!: Ultimate Masters Edition: World Championship Tournament 2006":"game-boy-advance|Yu-Gi-Oh!: Ultimate Masters: World Championship Tournament 2006","game-boy-color|Harvest Moon GB":"game-boy-color|Harvest Moon GBC","game-boy-color|Legend of the River King GB":"game-boy-color|Legend of the River King GBC","game-boy-color|Looney Tunes Collector: Martian Alert!":"game-boy-color|Looney Tunes Collector: Alert!","game-boy-color|Ms. Pac-Man: Special Colour Edition":"game-boy-color|Ms. Pac-Man: Special Color Edition","game-boy-color|Pac-Man: Special Colour Edition":"game-boy-color|Pac-Man: Special Color Edition","genesis|Teenage Mutant Hero Turtles: The Hyperstone Heist":"genesis|Teenage Mutant Ninja Turtles: The Hyperstone Heist","genesis|Teenage Mutant Hero Turtles: Tournament Fighters":"genesis|Teenage Mutant Ninja Turtles: Tournament Fighters","genesis|World Class Leader Board":"genesis|World Class Leaderboard Golf","n64|PGA European Tour Golf":"n64|PGA European Tour","n64|Twisted Edge: Snowboarding":"n64|Twisted Edge: Extreme Snowboarding","nes|Nigel Mansell's World Championship":"nes|Nigel Mansell's World Championship Racing","nes|Teenage Mutant Hero Turtles II: The Arcade Game":"nes|Teenage Mutant Ninja Turtles II: The Arcade Game","nes|Teenage Mutant Hero Turtles: Tournament Fighters":"nes|Teenage Mutant Ninja Turtles: Tournament Fighters","ps1|Dragon Ball: Final Bout":"ps1|Dragon Ball GT: Final Bout","ps1|Fisherman's Bait: Bass Challenge":"ps1|Fisherman's Bait: A Bass Challenge","ps1|Gex 3D: Enter the Gecko":"ps1|Gex: Enter the Gecko","ps1|No Fear Downhill Mountain Biking":"ps1|No Fear Downhill Mountain Bike Racing","ps1|Street Skater":"ps1|Street Sk8er","ps1|Street Skater 2":"ps1|Street Sk8er 2","ps1|Tiger Woods 99 USA Tour Golf":"ps1|Tiger Woods 99 PGA Tour Golf","ps1|Tiger Woods USA Tour 2000":"ps1|Tiger Woods PGA Tour 2000","ps1|Tiger Woods USA Tour 2001":"ps1|Tiger Woods PGA Tour 2000","ps2|Arc: Twilight of the Spirits":"ps2|Arc the Lad: Twilight of the Spirits","ps2|Conflict: Global Storm":"ps2|Conflict: Global Terror","ps2|Guitar Hero: Rocks the 80s":"ps2|Guitar Hero Encore: Rocks the 80s","ps2|Jet Li: Rise to Honour":"ps2|Jet Li: Rise to Honor","ps2|Red Ninja: End of Honour":"ps2|Red Ninja: End of Honor","ps2|Sly 3: Honour Among Thieves":"ps2|Sly 3: Honor Among Thieves","ps2|Tiger Woods USA Tour 2001":"ps2|Tiger Woods PGA Tour 2001","ps2|Tiger Woods USA Tour 2002":"ps2|Tiger Woods PGA Tour 2002","snes|Super Mario All-Stars and Super Mario World":"snes|Super Mario All-Stars + Super Mario World","snes|Teenage Mutant Hero Turtles IV: Turtles in Time":"snes|Teenage Mutant Ninja Turtles IV: Turtles in Time","snes|Teenage Mutant Hero Turtles: Tournament Fighters":"snes|Teenage Mutant Ninja Turtles: Tournament Fighters","snes|Winter Olympics: Lillehammer '94":"snes|Winter Olympic Games: Lillehammer '94","wii|101-in-1 Party Megamix Wii":"wii|101-in-1 Party Megamix","wii|Bomberman Land Wii":"wii|Bomberman Land","wii|Charm Girls Club: Pyjama Party":"wii|Charm Girls Club: Pajama Party","wii|Hasbro Family Game Night Vol 2":"wii|Hasbro: Family Game Night 2","wii|Hasbro Family Game Night Vol 3":"wii|Hasbro: Family Game Night 3","wii|Kidz Sports: Crazy Mini Golf":"wii|Kidz Sports: Crazy Golf","wii|Sesame Street: Ready, Set, Grover! The Videogame":"wii|Sesame Street: Ready, Set, Grover! with Elmo: The Videogame","wii|Shimano Extreme Fishing":"wii|Shimano Xtreme Fishing","wii|Sonic Colours":"wii|Sonic Colors","wii|Think: Logik Trainer":"wii|Think Logic Trainer","wii-u|Batman Arkham City: Armoured Edition":"wii-u|Batman Arkham City: Armored Edition","wii-u|Pic-a-Pix Colour":"wii-u|Pic-a-Pix Color","wii-u|Transformers: The Dark Spark":"wii-u|Transformers: Rise of the Dark Spark","wiiware|Pop Them, Drop Them SameGame":"wiiware|Pop 'Em, Drop 'Em SameGame"};
@@ -3994,7 +4030,7 @@ body::before, body::after { content:none !important; display:none !important; }
       var seen = Object.create(null), custom = [];
       (activeSpinPool.keys || []).forEach(function (key) {
         var g = byKey[key];
-        if (g && !seen[g.i] && !S.played.has(g.i) && !S.hidden.has(g.i)) { seen[g.i] = 1; custom.push(g); }
+        if (g && g.value && !seen[g.i] && !S.played.has(g.i) && !S.hidden.has(g.i)) { seen[g.i] = 1; custom.push(g); }
       });
       return custom;
     }
@@ -4878,19 +4914,77 @@ body::before, body::after { content:none !important; display:none !important; }
     else if (tab === "played") ids = Array.from(S.played).reverse();
     else if (tab === "hidden") ids = Array.from(S.hidden).reverse();
     else ids = S.recent.slice();
-    return ids.map(function (i) { return games[i]; });
+    return ids.map(function (i) { return games[i]; }).filter(function(g){return g && g.value;});
+  }
+  var libraryPage = 0, pageSize = 30;
+  var libTier = $("lib-tier");
+  ChapterRanks.codes.slice().reverse().forEach(function (code) { libTier.add(new Option("Rank " + code,code)); });
+  var libSort = $("lib-sort"), libSystem = $("lib-platform"), libSource = $("lib-source");
+  PLATFORMS.forEach(function (p) { libSystem.add(new Option(p[1],p[0])); });
+  [libSort,libTier,libSystem,libSource].forEach(function (control) {
+    control.addEventListener("change", function () { libraryPage = 0; renderRows(); });
+  });
+  $("lib-prev").onclick = function () { libraryPage--; renderRows(); };
+  $("lib-next").onclick = function () { libraryPage++; renderRows(); };
+  function changeLibraryPage(step) {
+    libraryPage+=step;
+    renderRows();
+    $("lib-tools").scrollIntoView({block:"start"});
+    $("lib-sort").focus({preventScroll:true});
+  }
+  $("lib-back").onclick = function () { changeLibraryPage(-1); };
+  $("lib-forward").onclick = function () { changeLibraryPage(1); };
+  function libraryFilter(g) {
+    if (libTier.value && ChapterRanks.rank(g.value.payout) !== libTier.value) return false;
+    if (libSystem.value && g.platform !== libSystem.value) return false;
+    if (libSource.value === "reported") return g.value.basis === "completionist";
+    if (libSource.value === "estimated") return g.value.basis !== "completionist";
+    return true;
   }
   function searchResults() {
     var tokens = norm(S.query).split(" ").filter(Boolean);
-    if (!tokens.length || norm(S.query).length < 2) return null;
-    var hits = games.filter(function (g) {
-      return tokens.every(function (t) { return g.norm.indexOf(t) > -1; });
+    return libraryGames.filter(function (g) {
+      return libraryFilter(g) && tokens.every(function (t) { return g.norm.includes(t); });
     });
-    var first = tokens[0];
-    hits.sort(function (a, b) {
-      return (b.norm.indexOf(first) === 0) - (a.norm.indexOf(first) === 0);
+  }
+  var titleOrder = new Intl.Collator("en", {numeric:true, sensitivity:"base"});
+  function sortGames(list) {
+    var mode = libSort.value, query = norm(S.query);
+    if (!mode && S.tab !== "search") return;
+    function relevance(g) {
+      if (!query) return 0;
+      return g.norm === query ? 0 : g.norm.startsWith(query) ? 1 : 2;
+    }
+    list.sort(function (a,b) {
+      var x=a.value, y=b.value, order=0;
+      // Rank thresholds are monotone, so payout also sorts within each tier.
+      if (mode === "high") order = y.payout-x.payout;
+      else if (mode === "low") order = x.payout-y.payout;
+      else if (mode === "short") order = x.hours-y.hours;
+      else if (mode === "long") order = y.hours-x.hours;
+      else if (!mode) order = relevance(a)-relevance(b);
+      return order || titleOrder.compare(a.title,b.title) || a.i-b.i;
     });
-    return hits;
+  }
+  function timeLabel(g) {
+    var v=g.value, minutes=Math.max(1,Math.round(v.hours*60));
+    var duration=(minutes>=60 ? Math.floor(minutes/60)+"h " : "")+(minutes%60 ? minutes%60+"m" : "");
+    var reported=v.basis==="completionist";
+    var detail=reported ? "Completionist average from "+v.samples.toLocaleString()+" submission"+(v.samples===1?"":"s") :
+      v.basis==="median" ? "Estimated from the median for "+({"system+genre":"this system and genre",system:"this system",genre:"this genre",all:"all systems"}[v.cohort]) :
+      "Estimated from HLTB "+(v.basis==="story" ? "Main Story" : "Main + Extras")+" and typical completion ratios";
+    if(v.id) detail+=" (20"+v.year+" snapshot)";
+    var label=reported ? "HLTB "+duration : "Est. "+duration;
+    var time=v.id ? '<a href="https://howlongtobeat.com/game/'+v.id+'" target="_blank" rel="noopener noreferrer" title="'+esc(detail)+'">'+label+'</a>' :
+      '<span title="'+esc(detail)+'">'+label+'</span>';
+    return '<span class="lib-time">'+time+(reported && v.samples<5 ? ' &middot; '+v.samples+' poll'+(v.samples===1?'':'s') : '')+
+      '</span>';
+  }
+  function libraryPrice(g) {
+    var v=g.value;
+    return '<div class="lib-worth" title="Mastery payout &middot; '+(v.provisional ? 'Provisional difficulty ' : 'Difficulty ')+v.difficulty+'/5">'+
+      ChapterRanks.badge(v.payout,true)+'<span class="lib-gold"><i class="gold-coin" aria-hidden="true"></i>'+
+      v.payout.toLocaleString("en-US")+' Gold</span></div>';
   }
   function rowHTML(g) {
     function b(act, label, on, icon) {
@@ -4898,11 +4992,11 @@ body::before, body::after { content:none !important; display:none !important; }
         '" aria-label="' + label + " " + esc(g.title) + '" title="' + label + '">' + icon + "</button>";
     }
     return '<li class="row">' + coverHTML(g, "cover-row") + '<div class="row-main"><span class="row-title">' + esc(g.title) + '</span><span class="row-meta">' +
-      esc(metaText(g)) + '</span></div><div class="row-actions">' + b("save", "Save", S.saved.has(g.i), ICON.heart) +
+      esc(metaText(g)) + '</span>' + timeLabel(g) + '</div>' + libraryPrice(g) + '<div class="row-actions">' + b("save", "Save", S.saved.has(g.i), ICON.heart) +
       b("played", "Mark played", S.played.has(g.i), ICON.checkBtn) + b("hide", "Never show", S.hidden.has(g.i), ICON.eyeOff) + "</div></li>";
   }
   function renderTabs() {
-    var counts = { saved: S.saved.size, played: S.played.size, hidden: S.hidden.size, pools: S.spinPools.length };
+    var counts = { saved: listFor("saved").length, played: listFor("played").length, hidden: listFor("hidden").length, pools: S.spinPools.length };
     $("tabs").innerHTML = TABS.map(function (t) {
       var on = S.tab === t[0], c = counts[t[0]];
       return '<button type="button" role="tab" class="tab" id="tab-' + t[0] + '" data-tab="' + t[0] + '" aria-selected="' + on +
@@ -4912,7 +5006,7 @@ body::before, body::after { content:none !important; display:none !important; }
   function poolBuilderGames() {
     var tokens = norm(poolBuilderQuery).split(" ").filter(Boolean);
     if (!tokens.length || norm(poolBuilderQuery).length < 2) return [];
-    return games.filter(function (g) {
+    return libraryGames.filter(function (g) {
       var hay = g.norm + " " + norm(NAMES[g.platform] || "");
       return tokens.every(function (t) { return hay.indexOf(t) > -1; });
     });
@@ -4934,7 +5028,7 @@ body::before, body::after { content:none !important; display:none !important; }
     return html;
   }
   function poolDraftSelectionHTML() {
-    var selected = poolDraftKeys.map(function (k) { return byKey[k]; }).filter(Boolean);
+    var selected = poolDraftKeys.map(function (k) { return byKey[k]; }).filter(function(g){return g && g.value;});
     if (!selected.length) return '<div class="spin-pool-selected-empty">No games added yet.</div>';
     return '<div class="spin-pool-selected-list">' + selected.slice(0, 8).map(function (g) {
       return '<span class="spin-pool-chip">' + esc(g.title) + '<button type="button" data-act="pool-builder-remove" data-k="' + esc(keyOf(g.i)) + '" aria-label="Remove ' + esc(g.title) + '">×</button></span>';
@@ -4966,8 +5060,8 @@ body::before, body::after { content:none !important; display:none !important; }
       var systems = [], eligibleCount = 0;
       item.games.forEach(function (k) {
         var g = byKey[k];
-        if (g && systems.indexOf(g.platform) < 0) systems.push(g.platform);
-        if (g && !S.played.has(g.i) && !S.hidden.has(g.i)) eligibleCount++;
+        if (g && g.value && systems.indexOf(g.platform) < 0) systems.push(g.platform);
+        if (g && g.value && !S.played.has(g.i) && !S.hidden.has(g.i)) eligibleCount++;
       });
       return '<article class="spin-pool-card"><div class="spin-pool-card-top"><div class="spin-pool-card-copy"><span class="spin-pool-card-kicker">SAVED SPIN POOL</span><h3>' + esc(item.name) + '</h3><p>' + item.games.length.toLocaleString() + (item.games.length === 1 ? ' game' : ' games') + ' · ' + eligibleCount.toLocaleString() + ' available · ' + systems.length + (systems.length === 1 ? ' system' : ' systems') + '</p></div><span class="spin-pool-card-symbol" aria-hidden="true">✳</span></div>' +
         '<div class="spin-pool-card-actions"><button type="button" class="btn-gold" data-act="pool-spin" data-id="' + esc(item.id) + '"' + (eligibleCount ? '' : ' disabled') + '>Spin this list</button><button type="button" class="btn-soft" data-act="pool-edit" data-id="' + esc(item.id) + '">Edit / rename</button><button type="button" class="btn-soft" data-act="pool-duplicate" data-id="' + esc(item.id) + '">Duplicate</button><button type="button" class="btn-soft spin-pool-delete" data-act="pool-delete" data-id="' + esc(item.id) + '">Delete</button></div></article>';
@@ -4998,7 +5092,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!item) return;
     if (S.chOn) { toast("Blind quests draw from your selected consoles"); return; }
     var entry = { id: item.id, name: item.name, keys: item.games.slice() };
-    var eligible = entry.keys.filter(function (k) { var g = byKey[k]; return g && !S.played.has(g.i) && !S.hidden.has(g.i); });
+    var eligible = entry.keys.filter(function (k) { var g = byKey[k]; return g && g.value && !S.played.has(g.i) && !S.hidden.has(g.i); });
     if (!eligible.length) { toast("No eligible games remain in this pool. Edit the list or restore a played / hidden game."); return; }
     activeSpinPool = { id: entry.id || "", name: entry.name, keys: entry.keys };
     picked = null; setView("spin"); renderCard(); refresh(); runSpinAction();
@@ -5013,38 +5107,33 @@ body::before, body::after { content:none !important; display:none !important; }
     picked = null; setView("spin"); renderCard(); refresh(); runSpinAction();
   }
 
-  var CAP = 60, discIds = [];
-  function discList() {
-    var out = [];
-    discIds = discIds.filter(function (i) { return games[i] && !S.hidden.has(i) && !S.played.has(i); });
-    if (discIds.length < 6) {
-      var pool = games.filter(function (g) { return !S.hidden.has(g.i) && !S.played.has(g.i) && discIds.indexOf(g.i) < 0 && (!S.selected.length || S.selected.indexOf(g.platform) > -1); });
-      while (discIds.length < 6 && pool.length) { var k = randomIndex(pool.length); if (k < 0) break; discIds.push(pool[k].i); pool.splice(k, 1); }
-    }
-    discIds.forEach(function (i) { out.push(games[i]); });
-    return out;
-  }
   var animRows = false;
   function renderRows() {
-    var note = $('list-note'), ul = $('rows'), list, extra = '';
-    var poolsRoot = $('spin-pools-root'), poolsView = S.tab === 'pools';
-    $('search-box').hidden = S.tab !== 'search';
-    note.hidden = poolsView; ul.hidden = poolsView; if (poolsRoot) poolsRoot.hidden = !poolsView;
+    var note=$("list-note"), ul=$("rows"), extra="", poolsView=S.tab==="pools";
+    $("search-box").hidden=S.tab!=="search";
+    $("lib-tools").hidden=note.parentNode.hidden=ul.hidden=poolsView;
+    $("lib-bottom").hidden=true;
+    $("spin-pools-root").hidden=!poolsView;
     if (poolsView) { renderSpinPools(); return; }
-    if (S.tab === 'search') {
-      list = searchResults();
-      if (list === null) {
-        var dl = discList();
-        note.textContent = 'Type at least 2 letters to search all ' + games.length.toLocaleString() + ' games. Or try one of these' + (S.selected.length ? ' from your consoles' : '') + ':';
-        ul.innerHTML = dl.map(rowHTML).join('') + '<li class="disc-more"><button type="button" class="btn-soft" data-act="disc-shuffle">Shuffle suggestions</button></li>';
-        ul.classList.add('no-anim'); return;
-      }
-      if (!list.length) { note.textContent = 'No games match “' + S.query.trim() + '”.'; ul.innerHTML = ''; return; }
-      var eligibleSearchCount = list.filter(function (g) { return !S.played.has(g.i) && !S.hidden.has(g.i); }).length;
-      note.textContent = list.length > CAP ? 'Showing the first ' + CAP + ' of ' + list.length.toLocaleString() + ' matches.' : list.length + (list.length === 1 ? ' match' : ' matches');
+    var list=S.tab==="search" ? searchResults() : listFor(S.tab).filter(libraryFilter);
+    libSort.options[0].textContent=S.tab==="search" ? (norm(S.query)?"Best match":"Default") : "Newest first";
+    sortGames(list);
+    var pages=Math.ceil(list.length/pageSize);
+    libraryPage=Math.max(0,Math.min(pages-1,libraryPage));
+    var start=libraryPage*pageSize;
+    $("lib-pages").hidden=pages<=1;
+    $("lib-bottom").hidden=pages<=1;
+    $("lib-back").disabled=libraryPage===0;
+    $("lib-forward").disabled=libraryPage>=pages-1;
+    $("lib-page").textContent=(libraryPage+1)+" / "+pages;
+    $("lib-prev").disabled=libraryPage===0;
+    $("lib-next").disabled=libraryPage>=pages-1;
+    note.textContent=list.length ? (start+1).toLocaleString()+"\u2013"+Math.min(list.length,start+pageSize).toLocaleString()+" of "+list.length.toLocaleString()+(list.length===1?" game":" games") : "No games match these filters.";
+    if (S.tab==="search" && list.length && norm(S.query)) {
+      var eligibleSearchCount=list.filter(function(g){return !S.played.has(g.i) && !S.hidden.has(g.i);}).length;
       extra = '<li class="search-spin-callout"><div class="search-spin-copy"><strong>Spin only these results</strong><span>' + eligibleSearchCount.toLocaleString() + ' eligible ' + (eligibleSearchCount === 1 ? 'game' : 'games') + ' · Played and hidden games are excluded</span></div><button type="button" class="btn-gold" data-act="search-spin"' + (eligibleSearchCount ? '' : ' disabled') + '>Spin ' + eligibleSearchCount.toLocaleString() + ' ' + (eligibleSearchCount === 1 ? 'game' : 'games') + '</button></li>';
-    } else {
-      list = listFor(S.tab).filter(Boolean);
+    } else if (S.tab!=="search") {
+      if (!list.length && (libTier.value || libSource.value || libSystem.value)) { ul.innerHTML=""; return; }
       if (S.tab === 'recent') {
         extra = '<li class="recent-tools"><button type="button" class="recent-clear-all" data-act="recent-clear-all"' + (list.length ? '' : ' disabled') + '>Clear all recent games</button></li>';
       }
@@ -5052,9 +5141,8 @@ body::before, body::after { content:none !important; display:none !important; }
         var emptyTitles={saved:'No saved games yet',played:'No games marked as played',hidden:'Nothing hidden',recent:'Your history starts with a spin'};
         var art={saved:'treasure',played:'shield',hidden:'book',recent:'dice'};
         ul.innerHTML = '<li class="library-blank"><span class="relic '+art[S.tab]+'" aria-hidden="true"></span><h2>'+esc(emptyTitles[S.tab])+'</h2><p>'+esc(EMPTY[S.tab])+'</p><button class="btn-soft" type="button" '+(S.tab==='recent'?'data-go="spin">Go to wheel':'data-tab="search">Browse games')+'</button></li>'; ul.classList.add('no-anim'); return; }
-      note.textContent = list.length > 100 ? 'Showing the latest 100 of ' + list.length + '.' : list.length + (list.length === 1 ? ' game' : ' games');
     }
-    var rowsHtml = list.slice(0, S.tab === 'search' ? CAP : 100).map(function (g) {
+    var rowsHtml = list.slice(start,start+pageSize).map(function (g) {
       if (S.tab !== 'recent') return rowHTML(g);
       return rowHTML(g).replace('</div></li>', '<button type="button" class="recent-remove" data-act="recent-remove" data-i="' + g.i + '" aria-label="Remove ' + esc(g.title) + ' from recent games" title="Remove from recent games">×</button></div></li>');
     }).join('');
@@ -5064,7 +5152,7 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function renderLists() { renderTabs(); renderRows(); }
   function updateTabCounts() {
-    var counts = { saved: S.saved.size, played: S.played.size, hidden: S.hidden.size, pools: S.spinPools.length };
+    var counts = { saved: listFor("saved").length, played: listFor("played").length, hidden: listFor("hidden").length, pools: S.spinPools.length };
     Object.keys(counts).forEach(function (k) {
       var t = $("tab-" + k); if (!t) return;
       var c = t.querySelector(".tab-count");
@@ -5094,24 +5182,6 @@ body::before, body::after { content:none !important; display:none !important; }
   }
 
   // ---------------------------------------------------------------- quest mode
-  // Wheel mechanics; the official rulebook is RULEBOOK below.
-  var CHALLENGE_RULES = [
-    "One quest at a time.",
-    "The roll is completely random across the consoles you pick on the Spin tab (every console if none are picked).",
-    "Games you hid, or already finished at 100%, are skipped.",
-    "Spin again as often as you like. Once you accept a quest, finish it or give it up before starting another.",
-    "To mark 100%, link your RetroAchievements account. For a game with an official set, every achievement must be earned in hardcore mode. Multiplayer achievements never count."
-  ];
-  var RULEBOOK = [["Rule 1 — 100% Completion", "Complete all finite content and objectives that the game identifies or meaningfully tracks as part of its available completion goals.", [["1.1", "Achievements", "All single-player in-game achievements and RetroAchievements must be earned, regardless of their requirements or difficulty. Multiplayer achievements are excluded."], ["1.2", "Tracked Completion Goals", "All finite objectives the game meaningfully tracks as relevant to completion must be completed, including collectibles, challenges, and other completion goals."], ["1.3", "Collectibles and Rewards", "Collectibles and rewards count when tied to meaningful completion goals. For example, if breaking every crate in a Crash Bandicoot game earns a gem, that gem must be earned."], ["1.4", "Unlockable Content", "Meaningful content hidden behind secrets or optional objectives must be completed when it qualifies as part of the game’s completion goals, even if the objective is not explicitly tracked."], ["1.5", "Content That Does Not Automatically Count", "The mere existence of content does not make it mandatory. Discovering every location, collecting every possible item, or crafting every item is not automatically required unless it qualifies as a completion goal."], ["1.6", "Legitimate Completion", "Required objectives must be completed legitimately. Using glitches or exploits to bypass a required objective does not count as completing it."], ["1.7", "Single-Player Scope", "Only single-player content is required. Multiplayer-only objectives and achievements are excluded."], ["1.8", "Difficulty", "Players must complete any difficulty-specific requirements tied to achievements or tracked completion goals. Otherwise, they may choose their difficulty."]]], ["Rule 2 — Blind Playthrough", "Players must make a reasonable effort to progress through the game without outside help. If they cannot figure out a specific section after a reasonable effort, they may look up a solution for that section only.\n\nAfter beating the game for the first time, guides and walkthroughs are permitted for 100% completion cleanup, including finding remaining collectibles and hidden objectives.", []], ["Rule 3 — Cheat Codes", "Cheat codes are prohibited.", []], ["Rule 4 — External Gameplay Assistance", "Features or modifications outside the game that make it easier than it would be under its own mechanics are prohibited. Examples include emulator rewind, save states, and gameplay-altering modifications.\n\nThe game’s own intended mechanics and features remain allowed.", []]];
-  function rulesHTML() {
-    var p = function (t) { return t.split("\n\n").map(function (x) { return "<p>" + esc(x) + "</p>"; }).join(""); };
-    return '<div class="rulebook">' +
-      RULEBOOK.map(function (r) {
-        return '<section class="rb-rule"><h4>' + esc(r[0]) + "</h4>" + p(r[1]) + r[2].map(function (x) {
-          return '<div class="rb-sub"><h5><span>' + x[0] + "</span> " + esc(x[1]) + "</h5>" + p(x[2]) + "</div>"; }).join("") + "</section>";
-      }).join("") + '<p class="rb-foot">These rules apply to the game and console selected by the quest wheel. The rulebook may be revised as new situations arise and additional clarifications are established.</p>' +
-      '<h4 class="rb-how">How the wheel works</h4><ul class="ch-rules">' + CHALLENGE_RULES.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul></div>";
-  }
   var EDIT_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"/></svg>';
   var SHARE_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
   var incoming = null;
@@ -5147,7 +5217,7 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function devSearch(q) {
     var box = $("dev-results"); if (!box) return; var nq = norm(q || ""); if (nq.length < 2) { box.innerHTML = ""; return; }
-    var hits = []; for (var i = 0; i < games.length && hits.length < 8; i++) if (norm(games[i].title).indexOf(nq) > -1) hits.push(games[i]);
+    var hits = []; for (var i = 0; i < games.length && hits.length < 8; i++) if (games[i].value && norm(games[i].title).indexOf(nq) > -1) hits.push(games[i]);
     box.innerHTML = hits.length ? '<ul class="rows">' + hits.map(function (g) {
       return '<li class="row"><button type="button" class="ra-game-head" data-act="dev-pick" data-i="' + g.i + '"><span class="ra-gtext"><span class="row-title">' + esc(g.title) + '</span><span class="row-meta">' + esc(NAMES[g.platform]) + "</span></span></button></li>"; }).join("") + "</ul>" : '<p class="list-note">No matches.</p>';
   }
@@ -5216,23 +5286,9 @@ body::before, body::after { content:none !important; display:none !important; }
   try { raManual = JSON.parse(sagaStore.getItem(RA_MAP_KEY) || "{}") || {}; } catch (e) { raManual = {}; }
   function raSupported(g) { if (sagaDemo) return true; return !!(RA_CONSOLE[g.platform] || raManual[keyOf(g.i)]); }
   var ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
-  function raTokens(k) {
-    return String(k).split(" ").map(function (t) { return ROMAN[t] ? String(ROMAN[t]) : t; })
-      .filter(function (t) { return t && ["the", "of", "and", "a", "an", "in", "to"].indexOf(t) < 0; });
-  }
-  function raFuzzy(m, title) {
-    var a = raTokens(rkey(title)); if (!a.length) return null;
-    var best = null, bs = 0;
-    Object.keys(m).forEach(function (k) {
-      var b = raTokens(k), inter = 0, set = {};
-      b.forEach(function (t) { set[t] = 1; });
-      a.forEach(function (t) { if (set[t]) inter++; });
-      var uni = a.length + b.length - inter, sc = uni ? inter / uni : 0;
-      if (sc > bs || (sc === bs && best && m[k][1] > m[best][1])) { bs = sc; best = k; }
-    });
-    return bs >= 0.75 ? m[best] : null;
-  }
   function raLink(g) {
+    const hit=raMatch(g,raCached(RA_CONSOLE[g.platform]));
+    if (hit?.[1]>0) { toast("This game already has an official set."); return; }
     var v = prompt("Paste the RetroAchievements game link or its number for " + g.title + ":", "");
     if (!v) return;
     var m = /(?:game\/)?(\d{1,8})\s*$/.exec(String(v).trim().replace(/[?#].*$/, "").replace(/\/+$/, ""));
@@ -5245,7 +5301,8 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function raLinked() { if (sagaDemo) return true; return !!(RA.u && RA.k); }
   function rkey(s) {
-    return norm(String(s).replace(/,\s*(the|a|an)\b/i, "")).replace(/^(the|a|an) /, "");
+    return norm(String(s).replace(/,\s*(the|a|an)\b/i, "")).replace(/^(the|a|an) /, "")
+      .replace(/^(pokemon .+) version$/, "$1").replace(/\b(?:ii|iii|iv|v|vi|vii|viii|ix|x)\b/g,t=>ROMAN[t]).replace(/ /g,"");
   }
   function raRequest(username, apiKey, path, params) { 
     if (sagaDemo) return Promise.reject(new Error("Online services are disabled in demo mode."));
@@ -5287,32 +5344,57 @@ body::before, body::after { content:none !important; display:none !important; }
     return "RetroAchievements connection check failed (" + (error.status || "network") + "). Try again.";
   }
   function raGet(path, params) { return raRequest(RA.u, RA.k, path, params); }
+  // A directory contains both published sets and games without achievements.
+  // Cache by console, not by account. User unlocks only live in raMem.
+  const raPending = new Map();
+  function raCached(cid) {
+    if (!cid) return null;
+    let cached=raLists[cid];
+    if (!cached) {
+      try { cached=JSON.parse(sagaStore.getItem(RA_KEY+"-directory-v2-"+cid)); } catch (_) {}
+    }
+    if (!cached?.m || !cached.t || Date.now()-cached.t>=864e5) return null;
+    raLists[cid]=cached;
+    return cached.m;
+  }
   function raList(cid) {
-    if (raLists[cid]) return Promise.resolve(raLists[cid]);
-    var ck = RA_KEY + "-list-" + cid;
-    try {
-      var c = JSON.parse(sagaStore.getItem(ck) || "null");
-      if (c && c.t && Date.now() - c.t < 7 * 864e5) { raLists[cid] = c.m; return Promise.resolve(c.m); }
-    } catch (e) {}
-    return raGet("API_GetGameList.php", { i: cid, f: 1 }).then(function (rows) {
-      if (!Array.isArray(rows)) throw new Error("shape");
-      var m = {};
-      rows.forEach(function (g) {
-        var t = String(g.Title || "");
-        if (/\[Subset|~(Hack|Homebrew|Demo|Prototype|Test Kit|Unlicensed)/i.test(t)) return;
-        var k = rkey(t.replace(/~[^~]*~\s*/g, "")), n = g.NumAchievements || 0;
-        if (k && (!m[k] || m[k][1] < n)) m[k] = [g.ID, n];
-      });
-      raLists[cid] = m;
-      try { sagaStore.setItem(ck, JSON.stringify({ t: Date.now(), m: m })); } catch (e) {}
+    const cached=raCached(cid);
+    if (cached) return Promise.resolve(cached);
+    if (raPending.has(cid)) return raPending.get(cid);
+    const request=raGet("API_GetGameList.php",{i:cid,f:0}).then(rows=>{
+      const m=QuestLoop.setIndex(rows,cid,rkey);
+      const cached=raLists[cid]={t:Date.now(),m};
+      try { sagaStore.setItem(RA_KEY+"-directory-v2-"+cid,JSON.stringify(cached)); } catch (_) {}
       return m;
-    });
+    }).finally(()=>raPending.delete(cid));
+    raPending.set(cid,request);
+    return request;
+  }
+  const raAltNames=new Map();
+  for (const [alias,target] of Object.entries(ALIAS)) {
+    if (!raAltNames.has(target)) raAltNames.set(target,[]);
+    raAltNames.get(target).push(alias.slice(alias.indexOf("|")+1));
+  }
+  function raMatch(g,directory) {
+    if (!directory) return null;
+    const names=[g.title,rows[g.i][5],...(raAltNames.get(keyOf(g.i))||[])];
+    let zero=null;
+    for (const name of names) {
+      if (!name) continue;
+      const key=rkey(name);
+      if (!Object.hasOwn(directory,key)) continue;
+      const hit=directory[key];
+      if (hit[1]>0) return hit;
+      zero=hit;
+    }
+    return zero;
   }
   function raProgress(id) {
     return raGet("API_GetGameInfoAndUserProgress.php", { g: id, u: RA.u, a: 1 }).then(function (d) {
       if (!d || !d.Achievements || typeof d.Achievements !== "object") throw new Error("shape");
       var list = Object.values(d.Achievements)
         .sort(function (x, y) { return (x.DisplayOrder || 0) - (y.DisplayOrder || 0) || x.ID - y.ID; });
+      if (!list.length || list.length!==Number(d.NumAchievements) || list.some(a=>!Number(a.ID)) || new Set(list.map(a=>Number(a.ID))).size!==list.length || /\[Subset|~(Hack|Homebrew|Demo|Prototype|Test Kit|Unlicensed|Subset)/i.test(d.Title)) throw new Error("mismatch");
       return { s: "ok", id: Number(d.ID ?? d.GameID), consoleId: Number(d.ConsoleID),
         title: d.Title, players:d.NumDistinctPlayers, masters:d.NumMasters, total:list.length,
         got:list.filter(x => x.DateEarned || x.DateEarnedHardcore).length,
@@ -5320,26 +5402,40 @@ body::before, body::after { content:none !important; display:none !important; }
     });
   }
   function raLoad(g, force) {
-    if (sagaDemo) { if (S.challenge?.quest && !RA_CONSOLE[g.platform]) raMem[g.i]={s:"none"}; else raMem[g.i]=demoSet(g,S); return; }
+    const cid=RA_CONSOLE[g.platform], manual=Number(raManual[keyOf(g.i)])||0;
+    if (sagaDemo) {
+      raMem[g.i]=cid ? {...demoSet(g,S),consoleId:cid} : {s:"none",verified:true};
+      return;
+    }
     if (!raLinked() || !raSupported(g)) return;
-    var cur = raMem[g.i]; if (cur && cur.s === "loading") return; if (cur && !force && cur.s !== "error") return;
-    var requestState = { s: "loading" };
-    raMem[g.i] = requestState;
-    var man = raManual[keyOf(g.i)];
-    (man ? Promise.resolve(null) : raList(RA_CONSOLE[g.platform])).then(function (m) {
-      if (raMem[g.i] !== requestState) return;
-      var hit = man ? [man, 0] : (m[rkey(g.title)] || (S.challenge?.quest && S.challenge.i===g.i ? null : raFuzzy(m, g.title)));
-      if (!hit) { raMem[g.i] = { s: "none" }; return; }
-      return raProgress(hit[0]).then(function (progress) {
-        if (raMem[g.i] !== requestState) return;
-        raMem[g.i] = progress;
-        var list = progress.list;
-        if(familiar && (S.challenge?.i===g.i || S.log.some(c => c.i===g.i))) familiar.achievements(list);
+    const cur=raMem[g.i];
+    if (cur?.s==="loading" || (cur && !force && cur.s!=="error")) return;
+    const requestState=raMem[g.i]={s:"loading"};
+    const pinned=S.challenge?.i===g.i ? S.challenge.quest?.raSetId || S.challenge.quest?.achievements?.id : null;
+    (cid?raList(cid):Promise.resolve(null)).then(directory=>{
+      if (raMem[g.i]!==requestState) return;
+      const hit=raMatch(g,directory);
+      const id=hit?.[1]>0 ? hit[0] : Number(pinned) || manual;
+      if (!id) {
+        raMem[g.i]={s:"none",verified:!!directory,matched:!!hit};
+        return;
+      }
+      return raProgress(id).then(progress=>{
+        if (raMem[g.i]!==requestState) return;
+        if (progress.id!==id || (cid && progress.consoleId!==cid) ||
+            !progress.list.length || (hit?.[1]>0 && progress.total<hit[1]))
+          throw new Error("mismatch");
+        raMem[g.i]=progress;
+        if (familiar && (S.challenge?.i===g.i || S.log.some(c=>c.i===g.i))) familiar.achievements(progress.list);
       });
-    }).catch(function (e) {
-      if (raMem[g.i] !== requestState) return;
-      raMem[g.i] = { s: "error", m: e && e.message === "auth" ? "RetroAchievements didn't accept your username or API key." : "Couldn't reach RetroAchievements. Check your connection and try again." };
-    }).then(function () { if (S.challenge && S.challenge.i === g.i) renderChallenge(); else refreshGoldPreview(); renderRA(); });
+    }).catch(error=>{
+      if (raMem[g.i]!==requestState) return;
+      raMem[g.i]={s:"error",m:error.message==="mismatch"?"Check the game and console for this set.":raConnectionMessage(error)};
+    }).then(()=>{
+      if (S.challenge?.i===g.i) renderChallenge();
+      else refreshGoldPreview();
+      renderRA();
+    });
     renderChallenge();
   }
   // Multiplayer-only achievements can be marked "not required" per game; stored on this device.
@@ -5349,25 +5445,6 @@ body::before, body::after { content:none !important; display:none !important; }
   try { raNoSet = JSON.parse(sagaStore.getItem(RA_NOSET_KEY) || "{}") || {}; } catch (e) { raNoSet = {}; }
   // Every achievement is shown and required. Tapping one reveals a quiet option to take it out of the requirements (for multiplayer).
   function raSkipped(gid, aid) { return (raSkip[gid] || []).indexOf(aid) > -1; }
-  // 100% gate: an account must be linked, and for a game with an official set every required achievement must be earned in hardcore mode.
-  function raGate(g) {
-    if (sagaDemo) raLoad(g);
-    if (!raLinked()) return { block: true, link: true, note: "Link your RetroAchievements account to mark a quest complete." };
-    if (!raSupported(g)) {
-      return raNoSet[keyOf(g.i)] ? { block: false, note: "" } : {
-        block: true, none: true, unsupported: true,
-        note: "RetroAchievements does not currently support this console. Manually link a set if one exists, or confirm that this game has no official set."
-      };
-    }
-    var st = raMem[g.i];
-    if (!st || st.s === "loading") return { block: true, note: "Checking your RetroAchievements…" };
-    if (st.s === "error") return { block: true, left: 1, note: st.m };
-    if (st.s === "none") return raNoSet[keyOf(g.i)] ? { block: false, note: "" } : { block: true, none: true, note: "Couldn't find an official RetroAchievements set for this game. If it has one, link it manually. If it truly has none, confirm that below." };
-    var left = st.list.filter(function (x) { return !raSkipped(st.id, x.ID) && !x.DateEarnedHardcore; });
-    if (!left.length) return { block: false, note: "" };
-    var soft = left.filter(function (x) { return x.DateEarned; }).length;
-    return { block: true, left: left.length, note: left.length + (left.length === 1 ? " achievement is" : " achievements are") + " still missing in hardcore mode" + (soft ? " (" + soft + " earned in softcore only)" : "") + ". Every achievement must be earned in hardcore mode, except multiplayer ones." };
-  }
   function raItemHTML(x) {
     var got = !!(x.DateEarned || x.DateEarnedHardcore), hc = !!x.DateEarnedHardcore;
     return '<li class="ra-item' + (got ? " is-got" : "") + (hc ? " is-hc" : "") + '">' + ((sagaDemo || !x.BadgeName) ? '<span aria-hidden="true" class="ra-badge relic shield"></span>' : '<img class="ra-badge" loading="lazy" alt="" src="https://media.retroachievements.org/Badge/' + esc(x.BadgeName) + (got ? "" : "_lock") + '.png">') +
@@ -5389,31 +5466,6 @@ body::before, body::after { content:none !important; display:none !important; }
     var one = function (x) { return st ? raItemSkip(x, st) : raItemHTML(x); };
     var sec = function (label, arr) { return arr.length ? '<li class="ra-sep" role="presentation">' + label + " · " + arr.length + "</li>" + arr.map(one).join("") : ""; };
     return '<ul class="ra-list">' + todo.map(one).join("") + sec("Softcore only", soft) + sec("Hardcore", hard) + "</ul>";
-  }
-  function raBlock(g) {
-    var head = '<div class="ra-block"><span class="ra-label">RetroAchievements</span>';
-    if (sagaDemo) {
-      head = '<div class="ra-block"><span class="ra-label">Simulated achievements</span>';
-      if (raMem[g.i].hc < 4) head += '<div class="demo-buttons"><button class="btn-soft" data-act="demo-next">Unlock next</button><button class="btn-soft" data-act="demo-all">Unlock all</button></div>';
-      else head += '<p>All objectives unlocked. Choose “I got 100%” to earn a pack.</p>';
-    }
-    if (!raLinked()) return head + '<p class="ra-note">Link your account in the Achievements tab to verify this game\'s completion requirements.</p>' +
-      (!raSupported(g) ? '<p class="ra-note">RetroAchievements does not currently support ' + esc(NAMES[g.platform]) + ' as an achievement system. After linking, you can manually link a set or confirm this game has no official set.</p>' : '') + '</div>';
-    if (!raSupported(g)) {
-      var ns = !!raNoSet[keyOf(g.i)];
-      return head + '<p class="ra-note">RetroAchievements does not currently support ' + esc(NAMES[g.platform]) + ' as an achievement system. If you find an official set for this game, you can link it manually.</p>' +
-        '<button type="button" class="btn-text" data-act="ra-link" data-i="' + g.i + '">I found it on RetroAchievements</button>' +
-        (ns ? '<p class="ra-note">You confirmed this game has no official RetroAchievements set.</p>' : '<button type="button" class="btn-text" data-act="ra-noset" data-i="' + g.i + '">Confirm this game has no official set</button>') + '</div>';
-    }
-    var st = raMem[g.i];
-    if (!st || st.s === "loading") return head + '<p class="ra-note">Checking RetroAchievements…</p></div>';
-    if (st.s === "none") return head + '<p class="ra-note">Couldn\'t find this game on RetroAchievements.</p><button type="button" class="btn-soft" data-act="ra-link" data-i="' + g.i + '">Link it manually</button>' + (raNoSet[keyOf(g.i)] ? '<p class="ra-note">You confirmed this game has no official set.</p>' : '<button type="button" class="btn-text" data-act="ra-noset" data-i="' + g.i + '">This game has no official set</button>') + '</div>';
-    if (st.s === "error") return head + '<p class="ra-note">' + esc(st.m) + '</p><button type="button" class="btn-soft" data-act="ra-refresh">Try again</button></div>';
-    var pct = st.total ? Math.round(st.got / st.total * 100) : 0;
-    return head + '<p class="ra-sum"><strong>' + st.got + " / " + st.total + "</strong> achievements · " + pct + '%</p>' +
-      (st.got ? '<p class="ra-note ra-modes"><b class="hc-text">★ ' + st.hc + " hardcore</b> · " + (st.got - st.hc) + " softcore</p>" : "") +
-      '<div class="ra-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' +
-      '<details class="backup ra-list-details"><summary>Achievements</summary>' + raListUL(st.list, st) + '</details><button type="button" class="btn-text ra-refresh" data-act="ra-refresh">Refresh progress</button></div>';
   }
   function raSettings(open, uv) {
     return '<details class="backup ch-details ra-settings"' + (open ? " open" : "") + "><summary>RetroAchievements" + (raLinked() ? " · " + esc(RA.u) : "") + "</summary>" +
@@ -5519,7 +5571,7 @@ body::before, body::after { content:none !important; display:none !important; }
     var uv = el.querySelector("#ra-u") ? el.querySelector("#ra-u").value : "", kv = el.querySelector("#ra-k") ? el.querySelector("#ra-k").value : "";
     var h = "";
     if (!raLinked()) {
-      h = '<div class="ra-connect-panel panel"><span class="ra-connect-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 4h8v4a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v2a4 4 0 0 0 4 4M16 6h3v2a4 4 0 0 1-4 4M12 12v4m-4 4h8m-7-4h6l1 4H8l1-4Z"/></svg></span><span class="ra-eyebrow">RETROACHIEVEMENTS</span><h2>Achievement tracker</h2><p>Connect your RetroAchievements account to see progress across your Quest Mode games, including Hardcore unlocks.</p><div class="ra-connect-points"><span>Live progress</span><span>Hardcore tracking</span><span>Quest history</span></div></div>' +
+      h = '<div class="ra-connect-panel panel"><span class="ra-connect-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 4h8v4a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v2a4 4 0 0 0 4 4M16 6h3v2a4 4 0 0 1-4 4M12 12v4m-4 4h8m-7-4h6l1 4H8l1-4Z"/></svg></span><span class="ra-eyebrow">RETROACHIEVEMENTS</span><h2>Achievement tracker</h2><p>Link your account to verify mastery for games with RetroAchievements. Both Softcore and Hardcore unlocks count.</p><div class="ra-connect-points"><span>Live progress</span><span>Hardcore tracking</span><span>Quest history</span></div></div>' +
         '<div class="panel ra-connection-panel">' + raSettings(true, uv) + "</div>";
     } else {
       var rows = raChGames();
@@ -5721,27 +5773,13 @@ body::before, body::after { content:none !important; display:none !important; }
       (current?'<p class="list-note"><b>This Quest.</b> Difficulty '+Number(active.difficulty)+'/5 sets the commitment at '+active.commitmentPercent+'% of the '+Number(active.hours)+'h estimate. From zero Gold, '+QuestLoop.clock(active.openingSeconds)+' of play earns the full '+goldLabel(active.price)+'.</p>':
         active?'<p class="list-note"><b>Current chapter.</b> Your saved rate and rewards still apply. These new rules start on your next Quest.</p>':'')+
       '<p class="list-note"><b>Buyout.</b> Difficulty 1 starts at 22.5% of estimated 100% playtime. Each difficulty step adds 2.5 percentage points, up to 32.5% at level 5. The price is fixed at the draw. Pay immediately if you have enough Gold.</p>'+
-      '<p class="list-note"><b>Active play.</b> Earn 15 Gold per minute until play alone covers the fee, then 1 Gold per minute. Savings and bonuses shorten the wait and leave the higher rate intact. Confirmed seconds carry across sessions, even with no checklist progress.</p>'+
-      '<p class="list-note"><b>Milestones.</b> At 25%, 50% and 75% progress, you earn 1%, 2% and 3% of the buyout price, rounded to whole Gold. Each pays once per game, even across chapters. You keep the Gold if you leave.</p>'+
-      '<p class="list-note"><b>Mastery.</b> Complete every requirement to earn a bonus of 125% of the buyout, rounded to whole Gold. You keep your playtime and milestone earnings too. Finishing early pays the full bonus.</p>'+
+      '<p class="list-note"><b>Active play.</b> Earn 15 Gold per minute until play alone covers the fee, then 1 Gold per minute. Savings shorten the wait. Confirmed seconds carry across sessions.</p>'+
+      '<p class="list-note"><b>Mastery.</b> Confirm 100% to collect the displayed payout. You keep all Gold from logged playtime.</p>'+
       '<p class="list-note">The wheel skips recent draws and favors games you have drawn the fewest times when enough choices remain. Earlier chapters keep their original Gold rules.</p></details>';
   }
-  function rewardTrack(q,state) {
-    const steps=QuestLoop.milestones(q,state.record,S.journal);
-    if (!steps.length) return "";
-    const next=steps.find(m=>!m.paid);
-    const caption=!next ? "All three bonuses collected" :
-      next.remaining===null ? "Waiting for progress" :
-      next.remaining===0 ? "Save progress to collect" :
-      next.remaining+" more "+(state.mode==="ra"?"unlock":"objective")+(next.remaining===1?"":"s")+" for +"+goldLabel(next.value);
-    return '<section class="gold-track" aria-label="Progress bonuses"><div class="b-heading"><b>Milestones</b><small>Once per game</small></div>'+
-      '<ol>'+steps.map(m=>'<li class="'+(m.paid?"paid":m===next?"next":"")+'"><span>'+m.percent+'%</span><strong>'+
-        (m.paid?'&#10003; ':'+')+(m.paid||m.value)+'</strong>'+(m.paid?'<small>Paid</small>':'')+'</li>').join("")+
-      '</ol><small>'+caption+'</small></section>';
-  }
   function rewardsText(q) {
-    const marks=QuestLoop.bonus(q);
-    return 'Play +'+goldLabel(QuestLoop.earned(q))+(marks?' &middot; Milestones +'+goldLabel(marks):'');
+    const credit=QuestLoop.legacyCredit(q);
+    return 'Play +'+goldLabel(QuestLoop.earned(q))+(credit?' &middot; Prior credit +'+goldLabel(credit):'');
   }
   function rateNote(q) {
     if (q.economy!==2) return 'Original terms &middot; '+goldLabel(q.rate)+' per hour';
@@ -5770,7 +5808,7 @@ body::before, body::after { content:none !important; display:none !important; }
     return '<svg class="q-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+questGlyphs[key]+'</svg>';
   }
   // Local view preferences stay separate from the Chapter and Gold journal.
-  let questPage="current", questRenderId, questSearch="";
+  let questPage="current", questRenderId;
   const questDrawers=new Set();
   function questNavigation() {
     return '<nav class="q-nav" aria-label="Quest pages">'+
@@ -5783,22 +5821,9 @@ body::before, body::after { content:none !important; display:none !important; }
     return '<div class="q-drawer '+cls+'"><button class="q-toggle" type="button" data-q-open="'+id+'" aria-expanded="'+open+'" aria-controls="qd-'+id+'">'+label+qIcon("chevron")+'</button>'+
       '<div id="qd-'+id+'" class="q-drawer-content" '+(open?'':'hidden')+'>'+html+'</div></div>';
   }
-  function qSearchList() {
-    const area=$("qd-awards");
-    if(!area) return;
-    const text=questSearch.trim().toLowerCase();
-    let matches=0;
-    area.querySelectorAll(".ra-item").forEach(item=>{
-      item.hidden=!!text && !item.textContent.toLowerCase().includes(text);
-      if (!item.hidden) matches++;
-    });
-    area.querySelectorAll(".ra-sep").forEach(line=>{line.hidden=!!text;});
-    $("q-results").textContent=text ? matches+(matches===1?" match":" matches") : "";
-  }
-
   function renderChallenge() {
+    if (sagaDemo && S.challenge && !rolling) raLoad(games[S.challenge.i]);
     if (S.challenge && !S.challenge.quest) {
-      if (sagaDemo) raLoad(games[S.challenge.i]);
       syncChapterGold(S.challenge);
     }
     refreshGoldPreview();
@@ -5867,54 +5892,51 @@ body::before, body::after { content:none !important; display:none !important; }
       : '<p class="list-note">Every game you start shows up here with when you first started it and when you finished.</p>';
     var openSheet = el.querySelector(".ch-sheet-details") && el.querySelector(".ch-sheet-details").open;
     const inputBefore=document.activeElement;
-    const focusSearch=inputBefore?.id==="q-search", caret=focusSearch ? inputBefore.selectionStart : 0;
     const focusManual=!!inputBefore?.closest("#b-manual");
-    const listOffset=el.querySelector(".q-awards .ra-list")?.scrollTop || 0;
     const minutesBefore=$("b-manual")?.elements.minutes.value;
     var noteEl = el.querySelector("#ch-note"), noteFocus = noteEl && document.activeElement === noteEl ? [noteEl.selectionStart, noteEl.selectionEnd] : null;
     var raOpen = el.querySelector(".ra-settings") && el.querySelector(".ra-settings").open, raU = el.querySelector("#ra-u") ? el.querySelector("#ra-u").value : "", raK = el.querySelector("#ra-k") ? el.querySelector("#ra-k").value : "", raListOpen = el.querySelector(".ra-list-details") && el.querySelector(".ra-list-details").open;
     const currentId=S.challenge?.quest?.id || null;
     if(currentId!==questRenderId){
       questRenderId=currentId;
-      questDrawers.clear(); questSearch=""; questPage="current";
+      questDrawers.clear(); questPage="current";
     }
     var prog;
     var guildIntro=document.querySelector("#view-challenge .hero-sub");
     if (guildIntro) guildIntro.textContent = rolling ? "Revealing your saved chapter..." : S.challenge ?
       chapterLabel(S.challenge) + " · " + games[S.challenge.i].title :
       "Accept a quest to begin " + chapterTitle(S.lastChapter + 1) + ".";
-    var challengePoolCount = questPool().length;
     if (S.challenge?.quest) {
       if (!QuestLoop.valid(S.challenge.quest)) { settleBlind("invalid"); return; }
       if (rolling) { prog='<section class="b-panel">Revealing your saved chapter...</section>'; }
       else {
-        const state=syncQuestProgress(S.challenge);
-        prog=renderBlind(S.challenge,state);
-        stats=renderSession(S.challenge.quest,state);
+        prog=renderBlind(S.challenge);
+        stats=renderSession(S.challenge.quest);
       }
     }
     else if (S.challenge && games[S.challenge.i]) {
-      var cg = games[S.challenge.i], gate = raGate(cg);
+      var cg = games[S.challenge.i];
+      const legacyGate=questGate(S.challenge);
       var companionSave=familiar&&familiar.read();
       var questGoal=S.challenge.practice||(!sagaDemo&&devChallengeBypass())?"Practice quest":
         companionSave&&companionSave.events["complete:"+keyOf(cg.i)]?"Replay · Already mastered":"Goal · 100% completion";
       prog = '<div class="ch-progress"><div class="ch-progress-top"><span class="ch-progress-label">' + chapterLabel(S.challenge) + '</span><span class="ch-status-chip">IN PROGRESS</span></div><div class="ch-active">' + coverHTML(cg, "cover-big") +
         '<div class="ch-text"><h3 class="ch-title">' + esc(cg.title) + '</h3><div class="ch-meta">' + esc(NAMES[cg.platform]) + " · started " + esc(fmtDay(S.challenge.a)) + " · " + esc(HOW[S.challenge.m] || "Spun") +
         '</div><p class="ch-goal">' + questGoal + '</p></div></div>' +
-        activeGold(S.challenge) + raBlock(cg) +
+        activeGold(S.challenge) +
         '<label class="field-label ch-note-label" for="ch-note">Notes</label><textarea class="backup-text ch-note" id="ch-note" rows="3" maxlength="500" placeholder="Progress, tips, what is left to do" spellcheck="true">' + esc(S.challenge.n || "") + '</textarea>' +
-        '<p class="ch-ready">Confirm 100% to finish the quest.</p>' +
+        questGateHTML(S.challenge,legacyGate) +
         (doneArm
           ? '<p class="list-note ch-confirm" role="alert">Did you really get 100% on <strong>' + esc(games[S.challenge.i].title) + '</strong>? This adds it to your log.</p>' +
             '<div class="ch-actions"><button type="button" class="btn-gold" data-act="ch-done-yes">Yes, confirm 100%</button><button type="button" class="btn-soft" data-act="ch-done-no">Not yet</button></div></div>'
-          : '<div class="ch-actions"><button type="button" class="btn-gold' + (gate.block ? " is-locked" : "") + '" data-act="ch-done"' + (gate.block ? ' aria-disabled="true"' : "") + '>' + (gate.block ? "🔒 " : "") + 'I got 100%</button>' +
+          : '<div class="ch-actions"><button type="button" class="btn-gold" data-act="ch-done"' + (legacyGate.allowed?"":" disabled") + '>I got 100%</button>' +
             '<button type="button" class="btn-soft" data-act="ch-quit">I gave up</button></div></div>');
     } else {
       const last=S.log[0], recent=last?.quest;
       prog='<section class="b-panel b-intro"><b>'+(recent?chapterLabel(last):chapterTitle(S.lastChapter+1))+'</b>'+
         (recent?'<h2>'+esc(games[last.i].title)+' &middot; '+outcomeLabel(last)+'</h2>'+
           '<p>'+(last.s==="invalid"?"This version cannot be completed. No charge.":rewardsText(recent)+' &middot; '+(last.s==="done"?'Mastery +'+goldLabel(recent.payout):'Buyout &minus;'+goldLabel(recent.price)))+'</p>':'<h2>Start a blind quest</h2>')+
-        '<p>Choose your consoles, then spin to commit. Complete the checklist or spend Gold to leave. Pausing is free.</p>'+
+        '<p>Choose your consoles, then spin to commit. Earn the required RetroAchievements when available, then confirm 100% or spend Gold to leave. Pausing is free.</p>'+
         '<button class="btn-gold" data-go="spin">Go to the wheel</button></section>';
     }
     S.trash = S.trash.filter(function (c) { return c.d > Date.now() - TRASH_MS; });
@@ -5934,16 +5956,10 @@ body::before, body::after { content:none !important; display:none !important; }
       '<details class="backup ch-details"><summary>Quest record</summary>'+recordCard+'</details>'+trashH+
       '<details class="backup ch-details ch-sheet-details"' + (openSheet ? " open" : "") + "><summary>Game sheet export" + (rows.length ? " (" + rows.length + ")" : "") + "</summary>" + sheet + "</details>";
     const guide=goldGuide(el)+ChapterRanks.guide(!!el.querySelector(".chapter-rank-guide")?.open)+
-      '<details class="backup ch-details"><summary>100% completion rules</summary>' + (S.challenge && !S.challenge.quest ? rulesHTML() : '<p class="list-note">Earn every required RetroAchievement, then confirm mastery. If the game has no achievement set, complete its manual checklist. Pausing keeps your quest active.</p>') + "</details>";
+      '<details class="backup ch-details"><summary>100% completion rules</summary><p class="list-note">If a game has a RetroAchievements set, earn every required achievement in Softcore or Hardcore and sync before confirming 100%. Games without a set use your own confirmation. End your session before collecting Gold. You can still buy out at any time between sessions.</p></details>';
     el.innerHTML=nav+page("current",'<div class="'+activeGrid+'">'+prog+(S.challenge && !rolling?stats:"")+'</div>')+
       page("history",history)+page("guide",guide);
     if (window.SpinSagaDrawerState) window.SpinSagaDrawerState.restore(el);
-    if (questSearch) qSearchList();
-    const list=el.querySelector(".q-awards .ra-list");
-    if(list) list.scrollTop=listOffset;
-    if (focusSearch && $("q-search")) {
-      $("q-search").focus({preventScroll:true}); $("q-search").setSelectionRange(caret,caret);
-    }
     if (focusManual && questDrawers.has("manual") && $("b-manual")) $("b-manual").elements.minutes.focus({preventScroll:true});
 
     if (minutesBefore && questDrawers.has("manual") && $("b-manual")) {
@@ -5961,7 +5977,7 @@ body::before, body::after { content:none !important; display:none !important; }
   function chPickHTML(q) {
     var nq = norm(q || ""); if (nq.length < 2) return "";
     var done = doneSet(), hits = [];
-    for (var i = 0; i < games.length && hits.length < 8; i++) if (!done.has(i) && norm(games[i].title).indexOf(nq) > -1) hits.push(games[i]);
+    for (var i = 0; i < games.length && hits.length < 8; i++) if (games[i].value && !done.has(i) && norm(games[i].title).indexOf(nq) > -1) hits.push(games[i]);
     if (!hits.length) return '<p class="list-note">No games match. Games you already got 100% on are left out.</p>';
     return '<ul class="rows">' + hits.map(function (g) {
       return '<li class="row">' + coverHTML(g, "cover-row") + '<div class="row-main"><span class="row-title">' + esc(g.title) + '</span><span class="row-meta">' + esc(NAMES[g.platform]) + '</span></div>' +
@@ -5976,7 +5992,7 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function questPool() {
     var done = doneSet();
-    const options=games.filter(g => S.selected.includes(g.platform) && !S.hidden.has(g.i) &&
+    const options=libraryGames.filter(g => S.selected.includes(g.platform) && !S.hidden.has(g.i) &&
       !done.has(g.i) && QuestLoop.eligible(keyOf(g.i),questVersion(g)));
     return QuestLoop.freshPool(options,S.log);
   }
@@ -5984,76 +6000,10 @@ body::before, body::after { content:none !important; display:none !important; }
     if (rolling) return "Your chapter is saved. Revealing your game...";
     if (S.challenge) return "Your chapter is in progress. Open Quests to continue.";
     return n ? "One blind spin starts a chapter. Reach 100% or pay Gold to leave." :
-      "No eligible quests. Choose another console with a checklist.";
+      "No eligible games. Try selecting another console or unhiding a game.";
   }
   function questBalance() {
     return ChapterGold.balance(S.gold) + Object.values(S.journal).reduce((a,b)=>a+b,0);
-  }
-  // Manual objectives and achievement sets never share completion flags.
-  function questProgress(c) {
-    const q=c.quest, g=games[c.i], key=keyOf(c.i), st=raMem[c.i];
-    const manual={mode:"manual",record:q};
-    if (!RA_CONSOLE[g.platform] && !raManual[key]) return manual;
-    if (!raLinked()) {
-      if (!q.achievements && !raManual[key] && (q.noSet || raNoSet[key])) return manual;
-      return {mode:"link"};
-    }
-    if (!st || st.s==="loading") return {mode:"loading"};
-    if (st.s==="error") return {mode:"error",message:st.m};
-    if (st.s==="none" || (st.s==="ok" && !st.list.length)) {
-      if (q.achievements || raManual[key]) return {mode:"error",message:"The linked set could not be found. Check its game link or retry."};
-      return manual;
-    }
-    const direct=+raManual[key]===st.id;
-    if (!sagaDemo && ((RA_CONSOLE[g.platform] && st.consoleId!==RA_CONSOLE[g.platform]) ||
-        (!direct && rkey(st.title)!==rkey(g.title)))) {
-      return {mode:"error",message:"This set does not match your game and console. Check the game link."};
-    }
-    const list=st.list.filter(a=>!raSkipped(st.id,+a.ID));
-    if (!list.length) return {mode:"error",message:"No required achievements remain. Check the multiplayer exclusions."};
-    const record={id:st.id,goals:[],checks:{}};
-    list.forEach((a,i)=>{
-      record.goals.push(a.Title+(a.Description?" · "+a.Description:""));
-      if (a.DateEarnedHardcore || a.DateEarned) record.checks[i]=true;
-    });
-    return {mode:"ra",record,list};
-  }
-  function syncQuestProgress(c) {
-    if (sagaDemo) raLoad(games[c.i]);
-    const state=questProgress(c), q=c.quest;
-    if (state.mode==="ra" && JSON.stringify(q.achievements)!==JSON.stringify(state.record)) {
-      updateQuest(next=>{next.achievements=state.record; delete next.noSet;},false,"ra");
-    } else if (state.mode==="manual" && !q.noSet && raLinked() && RA_CONSOLE[games[c.i].platform]) {
-      updateQuest(next=>{next.noSet=true;},false);
-    }
-    return state;
-  }
-  function renderObjectives(c,state) {
-    const {mode,record,list}=state, n=record?QuestLoop.count(record):0;
-    const title=mode==="manual"?"100% checklist":"RetroAchievements";
-    const refresh=mode==="ra" && !sagaDemo ?
-      '<button type="button" class="q-sync" data-act="ra-refresh" title="Refresh progress" aria-label="Refresh progress">'+qIcon("sync")+'</button>':"";
-    const summary='<div class="q-line"><h3>'+title+'</h3>'+refresh+
-      (record?'<strong class="q-count">'+n+' <span>/ '+record.goals.length+'</span></strong>':'')+'</div>';
-    const relink='<button type="button" data-act="ra-link" data-i="'+c.i+'">Link game</button>';
-    if (mode==="link") return summary+'<p>Link your account to sync this game’s achievements.</p><button data-go="achievements">Link RetroAchievements</button>';
-    if (mode==="loading") return summary+'<p role="status">Checking RetroAchievements…</p>';
-    if (mode==="error") return summary+'<p role="status">'+esc(state.message)+'</p><div class="b-row"><button data-act="ra-refresh">Retry sync</button>'+relink+'</div>';
-    const bar='<progress value="'+n+'" max="'+record.goals.length+'" aria-label="'+title+'"></progress>';
-    if (mode==="ra") {
-      const pending=list.filter(a=>!a.DateEarned && !a.DateEarnedHardcore);
-      const preview=pending.length ? raListUL(pending.slice(0,3)) : '<p>All achievements earned.</p>';
-      const more=list.length>3 || n>0 ? qDrawer("awards",
-        '<span data-show>View all '+list.length+' achievements</span><span data-hide>Show fewer</span>',
-        '<div class="q-find"><input id="q-search" type="search" placeholder="Search achievements" aria-label="Search achievements" value="'+esc(questSearch)+'"><small id="q-results" role="status"></small></div>'+raListUL(list),"q-awards") : "";
-      const demo=sagaDemo?'<div class="b-row"><button data-act="demo-next">Unlock next</button><button data-act="demo-all">Unlock all</button></div>':"";
-      return summary+bar+'<div class="q-next">'+preview+'</div>'+more+demo;
-    }
-    const goals=record.goals.map((text,i)=>
-      '<label class="b-goal"><input type="checkbox" data-goal="'+i+'" '+(record.checks[i]?'checked':'')+'><span>'+esc(text)+'</span></label>'
-    ).join("");
-    return summary+bar+'<div class="b-goals">'+goals+'</div>'+
-      (raLinked() && RA_CONSOLE[games[c.i].platform] && !sagaDemo ? relink : "");
   }
   function questTimer(q) {
     const t=q.timer, {clock,elapsed}=QuestLoop;
@@ -6067,31 +6017,70 @@ body::before, body::after { content:none !important; display:none !important; }
     return '<section class="b-clock" aria-label="Play session">'+timer+
       '<small id="gold-preview">'+(t?sessionPreview(q,Math.floor(elapsed(t)/1000)):'')+'</small></section>';
   }
-  function renderBlind(c,state) {
+  function renderBlind(c) {
     const q=c.quest, g=games[c.i], rank=ChapterRanks.badge(q.payout);
     return '<section class="b-panel q-banner">'+coverHTML(g,"cover-big")+'<div class="q-title">'+
       '<div class="q-chapter">'+chapterLabel(c)+rank+'</div><h2>'+esc(g.title)+'</h2>'+
-      '<div class="q-version">'+esc(q.version)+'</div></div>'+questTimer(q)+'</section>'+
-      '<section class="b-panel b-main">'+renderObjectives(c,state)+'</section>';
+      '<div class="q-version">'+esc(q.version)+'</div></div>'+questTimer(q)+'</section>';
   }
-  function renderSession(q,state) {
-    const {clock,earned,seconds,complete}=QuestLoop, balance=questBalance();
-    const {gap,needed}=QuestLoop.terms(q,balance), t=q.timer;
-    const finished=state.record && complete(state.record);
-    const milestones=rewardTrack(q,state);
-    const next=QuestLoop.milestones(q,state.record,S.journal).find(m=>!m.paid);
-    const rewards=qDrawer("gold","Gold details",'<small>'+rateNote(q)+'</small>'+
-      (QuestLoop.bonus(q)?'<small>'+rewardsText(q)+'</small>':"")+milestones,"q-gold");
-    const exit=finished ? '<button class="b-primary" data-b="master" '+(t?"disabled":"")+'>Master &amp; collect '+goldLabel(q.payout)+'</button>' :
-      '<div class="q-line">'+qIcon("exit")+'<h3>Buyout</h3><strong>'+goldLabel(q.price)+'</strong></div>'+
-      (gap ? '<small class="q-gap">'+goldLabel(gap)+' short &middot; '+clock(needed)+' of play</small>' :
-      '<small>You would keep '+goldLabel(balance-q.price)+'.</small><button data-b="release" '+(t?'disabled':'')+'>Buy out for '+goldLabel(q.price)+'</button>');
-    return '<aside class="b-panel b-side" aria-label="Quest rewards">'+
-      '<div class="q-line">'+qIcon("trophy")+'<h3>Mastery</h3></div><strong class="q-payout"><i class="gold-coin" aria-hidden="true"></i>+'+goldLabel(q.payout)+'</strong>'+
-      (next?'<small>Next milestone &middot; +'+goldLabel(next.value)+' at '+next.percent+'%</small>':'')+
-      '<dl class="q-stat"><div><dt>Time played</dt><dd>'+clock(seconds(q))+'</dd></div>'+
-      '<div><dt>Gold earned</dt><dd>+'+(earned(q)+QuestLoop.bonus(q)).toLocaleString("en-US")+'</dd></div></dl>'+
-      rewards+'<div class="b-exit">'+exit+(t && (!gap || finished)?'<small>End your session to close the chapter.</small>':'')+'</div></aside>';
+  function questGate(c) {
+    const g=games[c.i], key=keyOf(g.i), cid=RA_CONSOLE[g.platform];
+    const linked=raLinked(), cached=sagaDemo?null:raCached(cid);
+    const hit=raMatch(g,cached), manual=Number(raManual[key])||0;
+    const knownId=hit?.[1]>0 ? hit[0] : Number(c.quest?.raSetId || c.quest?.achievements?.id) || manual;
+    let state=raMem[g.i];
+    if (!linked && hit?.[1]===0 && !knownId) state={s:"none",verified:true,matched:true};
+    if (cid && !sagaDemo && !knownId && state?.s==="none" && !state.matched && !raNoSet[key])
+      return {mode:"unknown",allowed:false};
+    const gate=QuestLoop.mastery({supported:!!cid,linked,knownId,consoleId:cid,state,skipped:raSkip[state?.id]});
+    return {...gate,id:state?.id};
+  }
+  function questGateHTML(c,gate) {
+    const button=(act,text)=>'<button type="button" data-i="'+c.i+'" data-act="'+act+'">'+text+'</button>';
+    const linkGame=button("ra-link","Link game");
+    const account='<button type="button" data-go="achievements">Link account</button>';
+    let text="",actions="";
+    if (gate.mode==="manual") {
+      text="No RetroAchievements set. Confirm 100% yourself.";
+      if (raLinked() && !sagaDemo && RA_CONSOLE[games[c.i].platform]) actions=linkGame;
+    } else if (gate.mode==="link") {
+      text="Link RetroAchievements to check this game for a required set.";
+      actions=account;
+    } else if (gate.mode==="unknown") {
+      text="No matching title found. Link the correct set or confirm this game has none.";
+      actions=linkGame+button("ra-noset","Confirm no set");
+    } else if (gate.mode==="loading") {
+      text="Checking RetroAchievements...";
+    } else if (gate.mode==="error") {
+      text=raMem[c.i]?.m || "Could not verify the required achievement set.";
+      actions=button("ra-refresh","Retry sync")+(raManual[keyOf(c.i)]?linkGame:"");
+    } else {
+      text="RetroAchievements "+gate.earned+" / "+gate.total+(gate.allowed?" complete":" required");
+      actions=sagaDemo ? (gate.allowed?"":button("demo-next","Unlock next")+button("demo-all","Unlock all")) :
+        '<button type="button" data-go="achievements">View set</button>'+button("ra-refresh","Sync");
+    }
+    return '<div class="q-verification" role="status"><span>'+esc(text)+'</span>'+actions+'</div>';
+  }
+  function renderSession(q) {
+    const gate=questGate(S.challenge);
+    const {clock,earned,seconds,terms}=QuestLoop, balance=questBalance();
+    const {gap,needed}=terms(q,balance), disabled=q.timer?" disabled":"";
+    const old=QuestLoop.legacyCredit(q);
+    const stats='<dl class="q-stat"><div><dt>Time played</dt><dd>'+clock(seconds(q))+'</dd></div>'+
+      '<div><dt>Gold earned</dt><dd>+'+goldLabel(earned(q)+old)+'</dd></div></dl>';
+    const mastery='<section class="b-panel b-side q-mastery" aria-label="Mastery">'+
+      '<div class="q-line">'+qIcon("trophy")+'<h3>Mastery</h3></div>'+
+      '<strong class="q-payout"><i class="gold-coin" aria-hidden="true"></i>+'+goldLabel(q.payout)+'</strong>'+
+      stats+questGateHTML(S.challenge,gate)+'<button class="b-primary" data-b="master"'+(gate.allowed?disabled:" disabled")+'>Confirm 100% &amp; collect</button>'+
+      (q.timer?'<small>End your session to close the chapter.</small>':'')+'</section>';
+    const buyout='<section class="b-panel b-side q-buyout" aria-label="Buyout">'+
+      '<div class="q-line">'+qIcon("exit")+'<h3>Buyout</h3></div>'+
+      '<strong class="q-payout"><i class="gold-coin" aria-hidden="true"></i>'+goldLabel(q.price)+'</strong>'+
+      '<div class="q-cost">'+(gap?'<small class="q-gap">'+goldLabel(gap)+' short &middot; '+clock(needed)+' of play</small>':
+      '<small>You would keep '+goldLabel(balance-q.price)+'.</small>')+
+      '<small>'+rateNote(q)+'</small></div>'+
+      '<button data-b="release"'+(gap?' disabled':disabled)+'>Buy out for '+goldLabel(q.price)+'</button></section>';
+    return mastery+buyout;
   }
 
   function outcomeLabel(c) {
@@ -6100,28 +6089,24 @@ body::before, body::after { content:none !important; display:none !important; }
   function blindHistory(c) {
     const q=c.quest;
     if (!q || !QuestLoop.valid(q)) return "";
-    const record=q.achievements || (!q.source || q.source==="manual" ? q : null);
+    const saved=QuestLoop.snapshot(q);
+    const progress=c.s==="done"?"100%":saved.legacyProgress!=null?saved.legacyProgress+"% recorded":"";
     return '<div class="b-record">'+ChapterRanks.badge(q.payout,true)+' '+esc(q.version)+' &middot; '+QuestLoop.clock(QuestLoop.seconds(q))+' played'+
-      '<p>'+(record?QuestLoop.count(record)+'/'+record.goals.length+(q.achievements?' achievements':' complete'):'Achievement progress unavailable')+' &middot; '+rewardsText(q)+' &middot; '+
+      '<p>'+(progress?progress+' &middot; ':'')+rewardsText(q)+' &middot; '+
       (c.s==="done"?'+'+goldLabel(q.payout)+' mastery':c.s==="released"?'-'+goldLabel(q.price)+' buyout':'No charge')+'</p>'+
-      '<details><summary>Checklist'+(q.first||q.verdict?' &amp; reflections':'')+'</summary>'+
-      (q.first||q.verdict?'<div class="b-thoughts"><p><b>First impression</b>'+esc(q.first||"—")+'</p><p><b>Final verdict</b>'+esc(q.verdict||"—")+'</p></div>':'')+
-      (record?record.goals.map((v,i)=>'<p>'+(record.checks[i]?'&#10003; ':'&#9675; ')+esc(v)+'</p>').join(""):'')+'</details></div>';
+      (q.first||q.verdict?'<details><summary>Reflections</summary><div class="b-thoughts"><p><b>First impression</b>'+esc(q.first||"\u2014")+'</p><p><b>Final verdict</b>'+esc(q.verdict||"\u2014")+'</p></div></details>':'')+'</div>';
   }
   // Commit the quest and wallet in the same storage write. The previous
   // objects remain intact until the replacement has been saved.
-  function updateQuest(change,redraw=true,progressField=null) {
+  function updateQuest(change,redraw=true) {
     const old=S.challenge;
     if (!old?.quest || rolling) return false;
-    const q=structuredClone(old.quest);
+    const q=QuestLoop.snapshot(structuredClone(old.quest));
     if (change(q)===false) return false;
     const journal=S.journal;
     S.challenge={...old,quest:q};
     S.journal={...journal,[q.id]:QuestLoop.earned(q)};
-    const record=progressField==='manual'?q:progressField==='ra'?q.achievements:null;
-    const paid=record ? QuestLoop.award(q,record,S.journal) : 0;
     if (!persistCore()) { S.challenge=old; S.journal=journal; return false; }
-    if (paid) toast("Milestones  +"+goldLabel(paid));
     if (privateSave && !syApplying) privateSave.touch();
     if (redraw) renderChallenge();
     return true;
@@ -6131,20 +6116,17 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!q || rolling) return;
     const invalid=!QuestLoop.valid(q);
     if (invalid !== (status==="invalid")) return;
-    const state=invalid?null:questProgress(c);
-    const finished=!!state?.record && QuestLoop.complete(state.record);
-    if (!invalid && (q.timer || finished!==(status==="done"))) return;
+    if (!invalid && (q.timer || !["done","released"].includes(status))) return;
+    if (status==="done" && !questGate(c).allowed) return;
     if (status==="released" && questBalance()<q.price) return;
     const charge=invalid?0:status==="done"?q.payout:-q.price;
     const journal=S.journal, log=S.log;
     const entry={...c,s:status,b:Date.now(),p:invalid?0:Math.floor(QuestLoop.seconds(q)/60)};
     if (!invalid) {
-      entry.quest={...q,source:state.mode,achievements:state.mode==="ra"?state.record:q.achievements};
+      entry.quest=QuestLoop.snapshot(q);
+      const gate=questGate(c);
+      if (gate.mode==="set") entry.quest.raSetId=gate.id;
       S.journal={...journal,[q.id]:QuestLoop.earned(q)+charge};
-      if (q.economy===2 && state.record) {
-        entry.quest.collected=q.collected.slice();
-        QuestLoop.award(entry.quest,state.record,S.journal);
-      }
     }
     S.log=[entry,...log]; S.challenge=null;
     if (!persistCore()) { S.journal=journal; S.log=log; S.challenge=c; return; }
@@ -6195,26 +6177,12 @@ body::before, body::after { content:none !important; display:none !important; }
       if(open) $("b-manual").elements.minutes.focus({preventScroll:true});
       else { $("b-manual").reset(); $("gold-preview").textContent=""; }
     }
-    if(id==="awards" && open) qSearchList();
   });
-  hub.addEventListener("input",event=>{
-    if(event.target.id!=="q-search")return;
-    questSearch=event.target.value;
-    qSearchList();
-  });
-
   hub.addEventListener("input",event=>{
     if (event.target.name==="minutes" && event.target.form?.id==="b-manual" && S.challenge?.quest) {
       const minutes=Number(event.target.value);
       $("gold-preview").textContent=event.target.validity.valid ? sessionPreview(S.challenge.quest,minutes*60) : "";
     }
-  });
-  hub.addEventListener("change",event=>{
-    const box=event.target;
-    if (!box.matches("[data-goal]") || !S.challenge?.quest || questProgress(S.challenge).mode!=="manual") return;
-    const i=Number(box.dataset.goal);
-    if (!updateQuest(q=>{q.checks[i]=box.checked},true,"manual")) box.checked=!box.checked;
-    else hub.querySelector('[data-goal="'+i+'"]')?.focus({preventScroll:true});
   });
   hub.addEventListener("submit",event=>{
     if (event.target.id!=="b-manual") return;
@@ -6227,7 +6195,7 @@ body::before, body::after { content:none !important; display:none !important; }
     const action=event.target.closest("[data-b]")?.dataset.b, c=S.challenge, q=c?.quest;
     if (!action || !q || rolling) return;
     const t=q.timer, ms=QuestLoop.elapsed(t);
-    if (action==="master" && confirm("Confirm 100% mastery and collect "+goldLabel(q.payout)+"?")) settleBlind("done");
+    if (action==="master" && !t && questGate(c).allowed && confirm("Did you reach 100% in "+games[c.i].title+"? This closes the chapter and pays "+goldLabel(q.payout)+".")) settleBlind("done");
     if (action==="release" && confirm("Spend "+goldLabel(q.price)+" to release this chapter?")) settleBlind("released");
     if (action==="start" && !t && updateQuest(v=>{v.timer={id:crypto.randomUUID(),start:Date.now(),ms:0}})) questDrawers.delete("manual");
     if (action==="pause" && t?.start) updateQuest(v=>{v.timer={...t,ms,start:0}});
@@ -6250,6 +6218,7 @@ body::before, body::after { content:none !important; display:none !important; }
   });
   function endChallenge(status) {
     if (!S.challenge || S.challenge.quest) return;
+    if (status==="done" && !questGate(S.challenge).allowed) return;
     if(status!=="done"&&familiar)familiar.abandon();
     var entry = Object.assign({}, S.challenge, {s:status, b:Date.now()});
     if (status === "done") {
@@ -6621,7 +6590,7 @@ body::before, body::after { content:none !important; display:none !important; }
       return;
     }
     if (el.hasAttribute("data-tab")) {
-      S.tab = el.getAttribute("data-tab"); renderTabs(); animRows = true; renderRows(); animRows = false; persist();
+      S.tab = el.getAttribute("data-tab"); libraryPage = 0; renderTabs(); animRows = true; renderRows(); animRows = false; persist();
       var t = $("tab-" + S.tab); if (t) t.focus({ preventScroll: true });
       return;
     }
@@ -6804,8 +6773,7 @@ body::before, body::after { content:none !important; display:none !important; }
       familiar.achievements(demoSet(games[gameIndex],S).list);
       renderChallenge();renderRA();toast("Demo progress: "+progress[gameIndex]+" of 4");return;
     }
-    if (act === "ch-done" || act === "ch-done-yes") { var gg = S.challenge && games[S.challenge.i]; var gr = gg && raGate(gg); if (gr && gr.block) { toast(gr.link ? "Link your RetroAchievements account first" : gr.none ? "Find or confirm this game's RetroAchievements set first" : gr.left ? "Earn every achievement in hardcore mode first" : "Checking RetroAchievements…"); doneArm = false; renderChallenge(); return; } }
-    if (act === "ra-noset") { var ng = games[Number(el.getAttribute("data-i"))]; if (ng && confirm("Confirm that " + ng.title + " has no official RetroAchievements set?")) { raNoSet[keyOf(ng.i)] = 1; try { sagaStore.setItem(RA_NOSET_KEY, JSON.stringify(raNoSet)); } catch (e) {} persist(); renderChallenge(); } return; }
+    if (act === "ra-noset") { if (!S.challenge || questGate(S.challenge).mode!=="unknown" || S.challenge.i!==Number(el.dataset.i)) return; var ng = games[Number(el.getAttribute("data-i"))]; if (ng && confirm("Confirm that " + ng.title + " has no official RetroAchievements set?")) { raNoSet[keyOf(ng.i)] = 1; try { sagaStore.setItem(RA_NOSET_KEY, JSON.stringify(raNoSet)); } catch (e) {} persist(); renderChallenge(); } return; }
     if (act === "ra-item") { var ok = el.getAttribute("data-gid") + ":" + el.getAttribute("data-aid"); raItemOpen[ok] = !raItemOpen[ok]; renderChallenge(); renderRA(); return; }
     if (act === "ra-skip") {
       var sg = Number(el.getAttribute("data-gid")), sa = Number(el.getAttribute("data-aid")), arr = raSkip[sg] || [], ix = arr.indexOf(sa);
@@ -6813,6 +6781,7 @@ body::before, body::after { content:none !important; display:none !important; }
       try { sagaStore.setItem(RA_SKIP_KEY, JSON.stringify(raSkip)); } catch (e) {}
       persist(); renderChallenge(); return;
     }
+    if ((act==="ch-done" || act==="ch-done-yes") && (!S.challenge || !questGate(S.challenge).allowed)) return;
     if (act === "ch-done") { doneArm = true; clearTimeout(doneT); doneT = setTimeout(function () { doneArm = false; renderChallenge(); }, 10000); renderChallenge(); return; }
     if (act === "ch-done-no") { clearTimeout(doneT); doneArm = false; renderChallenge(); return; }
     if (act === "ch-done-yes") { clearTimeout(doneT); doneArm = false; chF.s = "all"; chF.p = ""; chF.sort = "new"; endChallenge("done"); return; }
@@ -6868,7 +6837,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (act === "dev-pick") { devPick = Number(el.getAttribute("data-i")); var dg = games[devPick]; $("dev-picked").textContent = "Selected: " + dg.title + " (" + NAMES[dg.platform] + ")"; $("dev-results").innerHTML = ""; return; }
     if (act === "dev-add") { devAdd(); return; }
     if (act === "ch-go-spin") { if (rolling) return; var goSpin = function () { S.chOn = true; activeSpinPool = null; applyMode(); persist(); setView("spin"); }; goSpin(); return; }
-    if (act === "disc-shuffle") { discIds = []; renderRows(); return; }
+
     if (act === "dev-challenge") return;
     if (act === "dev-lock") { devUnlocked = false; devTaps = 0; devTapWindowStart = 0; clearTimeout(devT); try { sagaStore.removeItem(DEV_KEY); } catch (e) {} devShow(); toast("Developer area hidden"); return; }
     if (act === "trash-restore") {
@@ -6942,7 +6911,7 @@ body::before, body::after { content:none !important; display:none !important; }
     r.onerror = function () { toast("Couldn't read that file"); };
     r.readAsText(f);
   });
-  $("q").addEventListener("input", function (e) { S.query = e.target.value; renderRows(); });
+  $("q").addEventListener("input", function (e) { S.query = e.target.value; libraryPage = 0; renderRows(); });
   document.addEventListener("input", function (e) {
   });
   document.addEventListener("input", function (e) {
@@ -12820,9 +12789,10 @@ body { overscroll-behavior:none !important; }
 <link rel="stylesheet" href="cloud.css?v=plain2">
 <link rel="stylesheet" href="scenery.css?v=home4">
 <script src="scenery.js"></script>
-<link rel="stylesheet" href="chapter-ranks.css?v=regalia1">
+<link rel="stylesheet" href="chapter-ranks.css?v=regalia2">
 <link rel="stylesheet" href="chapter-gold.css?v=regalia1">
-<link rel="stylesheet" href="quest-loop.css?v=regalia2">
+<link rel="stylesheet" href="quest-loop.css?v=ra1">
+<link rel="stylesheet" href="library.css?v=3">
 <style id="chapter-styles">
 #main-content #view-challenge :is(.ch-start-kicker,.ch-progress-label,.chapter-number) {
   display:block!important;color:#ffdf9c!important;letter-spacing:.09em!important;

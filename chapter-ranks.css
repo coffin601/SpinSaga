@@ -93,3 +93,15 @@
 @media (max-width: 520px) {
   .q-chapter .chapter-rank .rank-crest { width: 30px; height: 30px }
 }
+
+.chapter-rank .rank-letter {
+  display:block; flex:none; width:auto; height:22px; max-width:none;
+  object-fit:contain; filter:drop-shadow(0 2px 2px #03051aa6);
+}
+.chapter-rank .chapter-rank-mark { gap:4px }
+.chapter-rank-guide .chapter-rank .rank-letter { height:25px }
+.chapter-receipt .chapter-rank .rank-letter, .b-record .chapter-rank .rank-letter { height:17px }
+@media(max-width:540px) {
+  .chapter-rank .rank-letter, .chapter-rank-guide .chapter-rank .rank-letter { height:19px }
+  .chapter-rank .chapter-rank-mark { gap:2px }
+}

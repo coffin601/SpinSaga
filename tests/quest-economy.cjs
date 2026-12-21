@@ -16,7 +16,10 @@ assert.throws(()=>Q.quote(0,3),RangeError);
 assert.throws(()=>Q.quote(1,6),RangeError);
 assert.throws(()=>Q.quote(NaN,2),RangeError);
 const yields=new Map([[0.5,[]],[1,[]],[2,[]]]);
-for (const [key,route] of Q.routes) {
+// Exercise all tuned difficulties plus representative fallback games.
+const sample=[...Q.ratings.keys(),"wii|Super Mario Galaxy 2","3ds|1001 Spikes"];
+for (const key of sample) {
+  const route=Q.valuation(key);
   const [platform,title]=key.split("|");
   const q=Q.create({platform,title},"test");
   pool.push({i:pool.length});
@@ -27,7 +30,7 @@ for (const [key,route] of Q.routes) {
   assert.ok(q.payout>Q.playGold(q,route.hours*3600));
   assert.equal(q.rate,900);
   assert.equal(q.steadyRate,60);
-  assert.deepEqual(q.marks,[1,2,3].map(n=>Math.round(q.price*n/100)));
+  assert.ok(!("marks" in q) && !("collected" in q));
   assert.equal(Q.terms(q,0).needed,q.openingSeconds);
   assert.ok(q.openingSeconds<=route.hours*3600/3);
   for(let balance=0;balance<=q.price;balance++){
@@ -39,7 +42,7 @@ for (const [key,route] of Q.routes) {
   assert.equal(Q.playGold(q,q.openingSeconds+3600)-q.price,60);
   for (const speed of [0.5,1,2]) {
     const hours=route.hours*speed;
-    const total=Q.playGold(q,hours*3600)+q.payout+q.marks.reduce((a,b)=>a+b,0);
+    const total=Q.playGold(q,hours*3600)+q.payout;
     yields.get(speed).push(total/hours);
   }
   assert.equal(Q.playGold(q,q.openingSeconds),q.price);
@@ -62,21 +65,8 @@ for (const [key,route] of Q.routes) {
     assert.ok(!Q.addSession(q,String(i),n));
   }
   assert.equal(Q.earned(q),Q.playGold(q,q.openingSeconds+93));
-  let journal={};
-  for(const i of [0,1,2]){
-    const completed=Math.ceil(q.goals.length*(i+1)/4);
-    for(let j=0;j<completed;j++)q.checks[j]=true;
-    assert.equal(Q.award(q,q,journal),q.marks[i]);
-    q.checks[completed-1]=false;
-    assert.equal(Q.award(q,q,journal),0);
-    journal=Q.clean(JSON.parse(JSON.stringify(journal)));
-    q.checks[completed-1]=true;
-    assert.equal(Q.award(q,q,journal),0);
-  }
-  assert.equal(Q.bonus(q),q.marks.reduce((sum,n)=>sum+n,0));
-  const again=Q.create({platform,title},"test");
-  assert.equal(Q.award(again,q,journal),0);
-  assert.equal(Q.bonus(again),0);
+  assert.equal(Q.legacyCredit(q),0);
+  assert.deepEqual(Q.snapshot(q),q);
   for(const [h,d] of [[route.hours+1,route.difficulty],[route.hours,route.difficulty+1]]){
     if(d>5) continue;
     const harder=Q.quote(h,d);
@@ -111,7 +101,7 @@ const stored=JSON.parse(JSON.stringify(before));
 assert.ok(Q.valid(stored));
 assert.equal(Q.earned(stored),4260);
 assert.equal(Q.terms(stored,4140).needed,3600);
-assert.equal(Q.award(stored,{goals:[1,2,3,4],checks:{0:true}},{}),42);
+assert.equal(Q.snapshot(stored).payout,stored.payout);
 // At least two possibilities remain when three or more games qualify.
 // While a fresh choice exists, two unseen options beat every released one.
 const rounds=[];
@@ -133,23 +123,29 @@ assert.ok(Q.valid(loaded));
 assert.equal(Q.earned(loaded),1200);
 assert.equal(Q.playGold(loaded,4260),1401);
 assert.equal(Q.terms(loaded,1200).needed,600);
-loaded.checks[0]=true;
-assert.equal(Q.award(loaded,loaded,{}),70);
+const migrated=Q.snapshot({...loaded,goals:["A","B"],checks:{0:true},collected:[70,0,0]});
+assert.equal(migrated.legacyProgress,50);
+assert.equal(Q.legacyCredit(migrated),70);
+assert.equal(Q.earned(migrated),Q.earned(loaded));
+assert.equal(Q.snapshot(migrated).legacyCredit,70);
+assert.equal(Q.snapshot({...loaded,achievements:{goals:["A","B"],checks:{0:true,1:true}}}).legacyProgress,100);
+for(const field of ["goals","checks","collected","marks"])assert(!(field in migrated));
+const previousKey="mark:0:"+loaded.game;
+assert.equal(Q.clean({[previousKey]:70})[previousKey],70);
+assert(!Q.award && !Q.milestones);
 const original={price:545,payout:5500,rate:120,sessions:[{seconds:1800}]};
 assert.equal(Q.earned(original),60);
 assert.equal(Q.terms(original,60).needed,14550);
-assert.equal(Q.award(original,null,{}),0);
-console.log("Passed",pool.length,"routes, including legacy rates, milestone replay, draw variety and buyout boundaries.");
+console.log("Passed",pool.length,"sample games, including legacy rates, prior credits, draw variety and buyout boundaries.");
 // Illustrative campaigns. A player masters at the estimated time, or wants
 // to leave immediately and plays only to earn any missing Gold. No other spending.
 // End each campaign after 30 draws or when all games have been mastered.
 // Break out the first, middle and last draws so late-game savings cannot
-// hide the time needed for early exits. Assume first-time milestone rewards
-// on mastery, no progress on releases and no extra spending.
+// hide the time needed for early exits.
 function simulate(engine,scenario,chance,pace=1,sampleCount=5000) {
   let seed=997;
   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-  const games=Array.from(engine.routes,([game,{hours,difficulty}],i)=>({i,game,...engine.quote(hours,difficulty)}));
+  const games=sample.map((game,i)=>{const {hours,difficulty}=engine.valuation(game); return {i,game,...engine.quote(hours,difficulty)};});
   const stages=["1-5","6-15","16-30"].map(range=>({range,exits:0,paid:0,wait:0,fullRepeat:0}));
   for(let k=0;k<sampleCount;k++){
     let wallet=0,remaining=games.slice(),history=[];
@@ -159,7 +155,7 @@ function simulate(engine,scenario,chance,pace=1,sampleCount=5000) {
       const g=choices[Math.floor(choices.length*rand())];
       const done=rand()<chance(g);
       if(done) {
-        wallet+=engine.playGold(g,g.hours*pace*3600)+g.payout+g.marks.reduce((a,b)=>a+b,0);
+        wallet+=engine.playGold(g,g.hours*pace*3600)+g.payout;
         remaining=remaining.filter(x=>x.i!==g.i);
       } else {
         result.exits++;
