@@ -3704,7 +3704,7 @@ body::before, body::after { content:none !important; display:none !important; }
           <div class="play-time"><span class="play-label">In-game time</span><input class="play-in" id="dev-h" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="In-game time, hours"><span class="play-u">h</span><input class="play-in" id="dev-m" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0" aria-label="In-game time, minutes"><span class="play-u">m</span></div>
           <label class="field"><span class="field-label">Rating (out of 10, 100% only)</span><select class="ra-input" id="dev-r"><option value="">No rating</option></select></label>
           <label class="field"><span class="field-label">Note</span><input class="ra-input" id="dev-n" maxlength="500" autocomplete="off"></label>
-          <div class="backup-actions"><button type="button" class="btn-gold" data-act="dev-add">Add to log</button><button type="button" class="btn-soft" hidden data-act="dev-challenge">Set as current quest</button><button type="button" class="btn-soft" data-act="dev-lock">Hide this area</button></div>
+          <div class="backup-actions"><button type="button" class="btn-gold" data-act="dev-add">Add to log</button><button type="button" class="btn-soft" data-act="dev-challenge">Set as current quest</button><button type="button" class="btn-soft" data-act="dev-lock">Hide this area</button></div>
           <p class="list-note">Set as current quest uses the picked game, the Started time (or now) and the Note.</p>
         </details>
       </div>
@@ -5236,6 +5236,28 @@ body::before, body::after { content:none !important; display:none !important; }
     renderChallenge(); renderSummary(); persist(); toast("Added to your log");
     devPick = null; $("dev-picked").textContent = "No game selected."; $("dev-q").value = ""; $("dev-results").innerHTML = ""; $("dev-n").value = "";
   }
+  function devEmergencyQuest() {
+    if (!devOn() || rolling) { toast("Wait for the spin to finish"); return; }
+    var g = devPick == null ? null : games[devPick];
+    if (!g || !g.value) { toast("Pick a game first"); return; }
+    var version = questVersion(g), a = $("dev-a").value ? new Date($("dev-a").value).getTime() : Date.now();
+    if (isNaN(a)) { toast("Check the Started date"); return; }
+    if (!QuestLoop.eligible(keyOf(g.i), version)) { toast("This game is not eligible for a quest"); return; }
+    if (S.challenge && S.challenge.quest && S.challenge.quest.timer) { toast("Stop the current quest timer first"); return; }
+    if (S.challenge && !confirm("Replace the current quest? Its progress will be saved in a restore point, not the log. Restoring it later replaces subsequent changes.")) return;
+    var q; try { q = QuestLoop.create(g, version); } catch (_) { toast("Could not create this quest"); return; }
+    var prior = { challenge:S.challenge, lastChapter:S.lastChapter, recent:S.recent, chOn:S.chOn };
+    if (S.challenge) { var snap = syState(); snapMake("Before emergency quest swap", snap); if (!snapsGet().some(function(s) { return syStr(s.d) === syStr(snap); })) { toast("Could not save a restore point; quest unchanged"); return; } }
+    var chapter = S.challenge && S.challenge.chapter; if (!chapter) chapter = ++S.lastChapter;
+    S.challenge = { i:g.i, a:a, m:"picked", chapter:chapter, quest:q };
+    var n = $("dev-n").value.trim(); if (n) S.challenge.n = n.slice(0, 500);
+    S.chOn = true; S.recent = [g.i].concat(S.recent.filter(function(i) { return i !== g.i; })).slice(0, 30);
+    if (!persistCore()) { S.challenge=prior.challenge; S.lastChapter=prior.lastChapter; S.recent=prior.recent; S.chOn=prior.chOn; return; }
+    if (privateSave && !syApplying) privateSave.touch();
+    if (familiar) { if (prior.challenge) familiar.abandon(); familiar.pick(g.title); familiar.quest("start", keyOf(g.i)); }
+    picked=null; applyMode(); renderCard(); refresh(); renderChallengeSwitch(); renderChallenge(); renderRA(); toast("Quest set: " + g.title);
+    devPick=null; $("dev-picked").textContent="No game selected."; $("dev-q").value=""; $("dev-results").innerHTML=""; $("dev-n").value="";
+  }  
   function devChallenge() {
     if (devPick == null || !games[devPick]) { toast("Pick a game first"); return; }
     if (S.challenge && S.challenge.chapter) { toast("Close your current chapter before starting practice."); return; }
@@ -6839,7 +6861,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (act === "dev-add") { devAdd(); return; }
     if (act === "ch-go-spin") { if (rolling) return; var goSpin = function () { S.chOn = true; activeSpinPool = null; applyMode(); persist(); setView("spin"); }; goSpin(); return; }
 
-    if (act === "dev-challenge") return;
+    if (act === "dev-challenge") { devEmergencyQuest(); return; }
     if (act === "dev-lock") { devUnlocked = false; devTaps = 0; devTapWindowStart = 0; clearTimeout(devT); try { sagaStore.removeItem(DEV_KEY); } catch (e) {} devShow(); toast("Developer area hidden"); return; }
     if (act === "trash-restore") {
       var tn = Number(el.getAttribute("data-n")), te = S.trash[tn];
