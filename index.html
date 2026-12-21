@@ -3705,7 +3705,7 @@ body::before, body::after { content:none !important; display:none !important; }
           <label class="field"><span class="field-label">Rating (out of 10, 100% only)</span><select class="ra-input" id="dev-r"><option value="">No rating</option></select></label>
           <label class="field"><span class="field-label">Note</span><input class="ra-input" id="dev-n" maxlength="500" autocomplete="off"></label>
           <div class="backup-actions"><button type="button" class="btn-gold" data-act="dev-add">Add to log</button><button type="button" class="btn-soft" data-act="dev-challenge">Set as current quest</button><button type="button" class="btn-soft" data-act="dev-lock">Hide this area</button></div>
-          <p class="list-note">Set as current quest uses the picked game, the Started time (or now) and the Note.</p>
+          <p class="list-note">Set as current quest uses the selected game, How chosen, the Started time (or now) and the Note.</p>
         </details>
       </div>
       <footer class="app-version" aria-label="Spin Saga version 1.2.0 preview">
@@ -5249,7 +5249,7 @@ body::before, body::after { content:none !important; display:none !important; }
     var prior = { challenge:S.challenge, lastChapter:S.lastChapter, recent:S.recent, chOn:S.chOn };
     if (S.challenge) { var snap = syState(); snapMake("Before emergency quest swap", snap); if (!snapsGet().some(function(s) { return syStr(s.d) === syStr(snap); })) { toast("Could not save a restore point; quest unchanged"); return; } }
     var chapter = S.challenge && S.challenge.chapter; if (!chapter) chapter = ++S.lastChapter;
-    S.challenge = { i:g.i, a:a, m:"picked", chapter:chapter, quest:q };
+    S.challenge = { i:g.i, a:a, m:$("dev-how").value === "spun" ? "spun" : "picked", chapter:chapter, quest:q };
     var n = $("dev-n").value.trim(); if (n) S.challenge.n = n.slice(0, 500);
     S.chOn = true; S.recent = [g.i].concat(S.recent.filter(function(i) { return i !== g.i; })).slice(0, 30);
     if (!persistCore()) { S.challenge=prior.challenge; S.lastChapter=prior.lastChapter; S.recent=prior.recent; S.chOn=prior.chOn; return; }
