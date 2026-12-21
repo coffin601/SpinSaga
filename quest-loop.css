@@ -1,0 +1,230 @@
+/* Blind chapter controls share the navy and silver of the existing quest record. */
+#main-content #ch-switch,#main-content #view-spin #pool-side-panel,
+[data-act="pool-spin"],.search-spin-callout,[data-act="share-ch"] {display:none!important}
+.b-panel {
+  --gold:#ffda8b;--mist:#b7c8ea;
+  background:linear-gradient(135deg,#1b315d,#101f42 38%,#0a132d);
+  border:1px solid #819bc67d;box-shadow:inset 0 0 0 3px #0b1426aa,0 12px 34px #02091b56;
+  padding:clamp(16px,2vw,28px);border-radius:14px;min-width:0;
+  color:#f8f9ff;font:500 15px/1.45 var(--body-font,system-ui);overflow-wrap:anywhere
+}
+.b-panel p,.b-record p{margin:.45em 0;color:#c6d6f4}
+.b-panel h2,.b-panel h3{margin:0;line-height:1.2;font-family:var(--display,Georgia,serif);color:#fff}
+.b-panel h2{font-size:clamp(22px,2vw,32px)}
+.b-panel h3{font-size:18px}
+.b-panel strong,.b-panel b,.b-record b{color:#ffdc94}
+.b-panel small,.b-panel .b-muted{color:var(--mist);font:500 13px/1.4 var(--body-font,system-ui)}
+.b-panel small{display:block}
+.b-heading,.b-row,.b-panel form{display:flex;align-items:center;gap:10px}
+.b-heading,.b-row{justify-content:space-between;flex-wrap:wrap}
+.b-heading>b,.b-intro>b{font:700 13px var(--display,Georgia,serif);letter-spacing:1.3px;text-transform:uppercase}
+
+.b-link,.b-panel .b-muted{display:block;margin-top:16px}
+.b-panel :is(textarea,select,input[type=number]){
+  box-sizing:border-box;width:100%;display:block;min-width:0;margin-top:6px;padding:10px 12px;background:#071127;
+  border:1px solid #50658c;border-radius:7px;font:inherit;color:#fff
+}
+.b-panel textarea{min-height:64px;resize:vertical}
+.b-panel :is(input,textarea)::placeholder{color:#96adce}
+.b-panel :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.b-link summary,.b-record summary{color:#abc5ff;cursor:pointer;padding:6px 0}
+.b-panel button{
+  font:650 14px/1.3 var(--body-font,system-ui);color:#edf5ff;padding:11px 16px;border-radius:8px;
+  background:#203966;border:1px solid #607ca9;cursor:pointer;min-height:44px
+}
+.b-panel button:disabled{opacity:.52;cursor:default}
+.b-panel button:enabled:hover{filter:brightness(1.18);border-color:var(--gold)}
+.b-panel button.b-primary,.b-panel.b-intro button{background:linear-gradient(#ffdf95,#eeb45c);color:#251a10;border-color:#ffe9ac;box-shadow:inset 0 0 0 2px #ab6b2750}
+.b-intro h2,.b-intro button,.b-link button{margin-top:12px}
+.b-thoughts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 10px}
+.b-thoughts p{background:#060e2699;border:1px solid #87a6df47;border-radius:9px;padding:12px;font-size:13px;color:#c6d6f4}
+.b-side strong,.b-clock output{font-variant-numeric:tabular-nums}
+.b-thoughts b{display:block}
+.b-clock{border-block:1px solid #8da6cb52;margin:20px 0 16px;padding:18px 0}
+.b-clock output{display:block;margin:10px 0 14px;font:600 clamp(32px,3vw,42px)/1.2 ui-monospace,Consolas,monospace;letter-spacing:1px}
+.b-row button{flex:1 1 auto}
+.b-clock form{align-items:end;margin-top:17px;flex-wrap:wrap}
+.b-clock form label{flex:1 1 130px;min-width:0;color:#d2ddf6;font-size:14px}
+.b-clock form button{flex:1 0 auto}
+.b-clock input{height:44px}
+
+.b-record{font:500 14px/1.5 var(--body-font,system-ui);white-space:normal;overflow-wrap:anywhere;margin-top:5px;color:#dce8ff}
+.b-record .rank-crest{width:28px;height:28px}
+.b-record details{display:block!important}
+.b-thoughts p{white-space:pre-wrap}
+@media(max-width:540px){
+  .b-panel{font-size:14px}
+  .b-panel :is(textarea,input[type=number],select){font-size:16px}
+  .b-thoughts{grid-template-columns:1fr}
+  .b-panel button{padding:10px}
+}
+
+.b-panel .ra-list{margin:12px 0 0;max-height:clamp(260px,48vh,520px);overflow:auto;overscroll-behavior:contain}
+.b-panel .ra-item{align-items:center;text-align:left}
+.b-panel .ra-item.is-got{opacity:1}
+.b-panel .ra-item.is-got .ra-title{color:#95e6cd}
+.b-panel .ra-text{min-width:0;overflow-wrap:anywhere}
+
+.b-panel #gold-preview:not(:empty){margin-top:10px;color:#91edce}
+.b-panel .b-clock{margin-top:16px}
+.gold-guide .list-note b{color:#ffdd97}
+
+/* Quest workspace */
+#main-content #view-challenge.view:not([hidden]){
+  display:flex!important;flex-direction:column;align-items:stretch;
+  padding:clamp(16px,3vw,35px) max(4%,calc((100% - 1080px)/2)) 86px!important;
+  --q-line:#a5c1ff36;--q-label:#b6c8eb;--q-ink:#f4f6ff;--q-accent:#ffdb91;
+}
+#main-content #view-challenge.view header.view-head.challenge-hero{
+  position:absolute!important;clip-path:inset(50%);overflow:hidden!important;
+  width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important
+}
+#view-challenge #ch-collapse,#view-challenge .fam-dock{flex:none;width:100%;min-width:0}
+#main-content #view-challenge #challenge-body{max-width:none!important;width:100%;margin:0!important}
+#view-challenge .fam-dock:not([hidden]){
+  order:3;margin:16px 0 0;gap:12px;padding:2px 20px;
+  background:linear-gradient(110deg,#141f40f5,#0c1532eb);box-shadow:none;
+  border:1px solid var(--q-line);border-radius:12px
+}
+#view-challenge .fam-dock #fam-perch{height:78px;padding:3px 0}
+#view-challenge .fam-copy small{display:none}
+#view-challenge .fam-copy strong{font-size:15px;color:var(--q-accent)}
+#view-challenge .fam-copy span{font:400 14px/1.4 var(--body-font,system-ui);color:#d1ddf4}
+#main-content #view-challenge #challenge-body [hidden]{display:none!important}
+#challenge-body .q-icon{width:18px;height:18px;vertical-align:middle;flex:none}
+#challenge-body .q-nav, #challenge-body .q-nav button, #challenge-body .q-wallet,
+#challenge-body .q-line, #challenge-body .q-chapter,
+#challenge-body .b-clock button, #challenge-body .q-toggle{
+  display:flex;align-items:center;gap:9px
+}
+#challenge-body .q-nav{
+  padding:0 20px;gap:24px;margin-bottom:14px;min-height:54px;background:#0b1534f2;
+  border:1px solid #879edc59;border-radius:12px;color:#c8d5f4;flex-wrap:wrap
+}
+#challenge-body .q-nav button,#challenge-body button.q-toggle,#challenge-body .q-sync{
+  font:600 14px/1.35 var(--body-font,system-ui);border:0;border-radius:0;
+  background:none;box-shadow:none;text-transform:none;letter-spacing:0;color:var(--q-label);
+  padding:0;cursor:pointer;min-height:40px
+}
+#challenge-body .q-nav button:focus-visible{outline:2px solid var(--q-accent);outline-offset:-3px}
+#challenge-body .q-nav button{height:54px;position:relative;padding:0 3px}
+#challenge-body .q-nav button[aria-pressed=true],#challenge-body .q-nav button:hover,#challenge-body button.q-toggle:hover,#challenge-body button.q-sync:hover{color:var(--q-accent)}
+.q-nav button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:3px;background:#ffd174;box-shadow:0 0 12px #efbc6466}
+#challenge-body .q-wallet{margin-left:auto;font:700 15px/1.3 var(--body-font,system-ui);color:var(--q-accent);font-variant-numeric:tabular-nums}
+#challenge-body .q-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+#challenge-body .q-layout>.b-panel,#challenge-body .q-rest>.b-panel,#challenge-body .q-ledger{
+  background:linear-gradient(140deg,#162850fa,#0b1634fa 85%);
+  border:1px solid #94aee559;box-shadow:0 10px 24px #0408243b;
+  border-radius:14px;padding:clamp(19px,2.25vw,28px);color:var(--q-ink)
+}
+#challenge-body .q-layout .q-banner{
+  grid-column:1/-1;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;
+  gap:clamp(16px,2vw,26px);padding-block:22px;
+  background:linear-gradient(105deg,#172855f5,#182951e8 55%,#101a3bf5),url("sky-tide.webp") center 45%/cover;
+  border-color:#bcc9ee78;position:relative;isolation:isolate
+}
+#challenge-body .q-banner .cover{
+  width:98px!important;height:104px!important;min-width:0!important;padding:0!important;
+  border-radius:8px!important;background:#070e23!important;box-shadow:0 5px 15px #0005
+}
+#challenge-body .q-banner .cover img{object-fit:contain}
+#challenge-body .q-title{min-width:0}
+#challenge-body .q-chapter{flex-wrap:wrap;gap:7px 14px;color:var(--q-accent);font:700 12px/1.3 var(--body-font,system-ui);text-transform:uppercase;letter-spacing:.13em}
+#challenge-body .q-chapter .chapter-rank{border-left:1px solid #c1ceff59;padding-left:12px}
+#main-content #view-challenge #challenge-body .q-title h2{
+  margin:6px 0!important;font:650 clamp(23px,2.45vw,32px)/1.2 var(--display,Georgia)!important;color:#fff!important;text-wrap:balance
+}
+#challenge-body .q-version{font-size:14px;color:#c6d4f0;line-height:1.4}
+#challenge-body .q-banner .b-clock{min-width:168px;max-width:300px;border:0;margin:0;padding:0;display:grid;gap:5px;align-items:center;text-align:center}
+#challenge-body .b-clock button{justify-content:center}
+#challenge-body .b-clock .b-primary{background:linear-gradient(#ffdf95,#f1b754);color:#231730;min-height:45px;padding:10px 16px;font-size:15px}
+#challenge-body .b-clock button.q-toggle{margin:auto;min-height:32px;gap:5px;font-size:13px}
+#challenge-body .q-manual .q-toggle .q-icon{width:15px}
+#challenge-body .q-manual .q-toggle .q-icon:last-child{display:none}
+#challenge-body .b-clock form{margin-top:4px;text-align:left}
+#challenge-body .b-clock output{margin:0 0 7px;font-size:29px}
+#challenge-body .b-clock .b-row button{padding:8px 12px;font-size:14px}
+#challenge-body .q-line{min-width:0;flex-wrap:wrap}
+#main-content #view-challenge #challenge-body .q-line h3{font:600 18px/1.3 var(--display,Georgia)!important;letter-spacing:-.2px!important;margin:0!important;color:#ecf1ff!important}
+#challenge-body .q-line strong{margin-left:auto;font:650 16px/1.4 var(--body-font,system-ui);font-variant-numeric:tabular-nums}
+
+#challenge-body .q-line>.q-icon{color:var(--q-accent);width:20px;height:20px}
+#challenge-body .q-toggle{width:100%;gap:9px;justify-content:flex-start}
+#challenge-body .q-toggle svg:last-child{margin-left:auto;width:16px}
+#challenge-body .q-toggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#challenge-body .b-side .q-payout .gold-coin{width:1.12em;height:1.12em;margin-right:8px;vertical-align:-.18em}
+#challenge-body .b-side .q-payout{display:block;font:700 clamp(26px,2.3vw,32px)/1.2 var(--body-font,system-ui);color:#93edce;margin:10px 0 5px}
+#challenge-body .b-side small{font:500 13px/1.45 var(--body-font,system-ui);color:var(--q-label)}
+#challenge-body .q-stat{margin:18px 0 0;border-block:1px solid var(--q-line);padding:12px 0;display:grid;gap:10px}
+#challenge-body .q-stat div{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+#challenge-body .q-stat dt{color:var(--q-label)}
+#challenge-body .q-stat dd{margin:0;color:#f1f5ff;font-weight:600;font-variant-numeric:tabular-nums}
+
+#challenge-body .q-layout>.b-side {
+  display:flex; flex-direction:column; align-self:stretch; min-width:0;
+}
+#challenge-body .b-side .q-stat, #challenge-body .b-side .q-cost {
+  margin:12px 0 16px; padding:14px 0; border-block:1px solid var(--q-line);
+  display:grid; flex:1; gap:9px; align-content:center;
+}
+#challenge-body .b-side .q-cost small {font-size:14px}
+#challenge-body .b-side .q-cost small:first-child {color:#f1f5ff}
+#challenge-body .b-side.q-buyout .q-payout {color:#ffdc94}
+#challenge-body .b-side button {width:100%; min-height:44px}
+#challenge-body .b-side button + small {margin-top:6px}
+#challenge-body .q-rest .b-intro{padding:clamp(25px,4vw,54px);text-align:center}
+#challenge-body .q-rest .b-intro p{max-width:58ch;margin:14px auto}
+#main-content #view-challenge #challenge-body .q-page .ch-details{border:1px solid var(--q-line)!important;padding:0 18px!important;margin:10px 0 0!important}
+#main-content #view-challenge #challenge-body .q-page .ch-details[open]{padding-bottom:18px!important}
+@media(min-width:761px){
+
+  #challenge-body .b-side .q-stat{flex:auto;align-content:space-evenly}
+}
+@media (max-width:760px){
+  #main-content #view-challenge.view:not([hidden]){padding:14px 14px 100px!important}
+  #challenge-body .q-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  #challenge-body .q-layout .q-banner{grid-template-columns:auto minmax(0,1fr);gap:16px}
+  #challenge-body .q-banner .b-clock{grid-column:1/-1;width:100%;max-width:none;display:flex;flex-wrap:wrap;gap:12px}
+  #challenge-body .q-banner .b-clock>*{flex:1 0 auto}
+  #challenge-body .b-clock .q-manual:has([aria-expanded=true]),#challenge-body .b-clock .b-row,#challenge-body .b-clock #gold-preview:not(:empty){flex-basis:100%}
+  #challenge-body .b-clock #gold-preview:empty{display:none}
+  #challenge-body .q-banner .cover{width:72px!important;height:82px!important}
+  #challenge-body .q-banner .b-clock output{margin:0}
+  #challenge-body .q-banner .b-clock .q-manual .q-toggle{border:1px solid #687eaa;border-radius:8px;min-height:45px}
+  #challenge-body .q-nav{gap:16px;padding:0 14px;margin-bottom:12px}
+  #challenge-body .b-main{order:2}
+  #challenge-body .b-side{order:1}
+  #challenge-body .b-side .q-payout{font-size:24px}
+  #challenge-body .q-stat{display:flex;gap:14px;justify-content:space-between;flex-wrap:wrap;margin-top:12px}
+  #challenge-body .q-stat div{font-size:13px}
+  #challenge-body .q-banner .q-title h2{font-size:22px!important}
+}
+@media(max-width:520px){
+  #challenge-body .q-nav{gap:12px;padding:0 12px;min-height:48px}
+  #challenge-body .q-nav button{font-size:13px;padding:0;height:48px;min-height:44px}
+  #challenge-body .q-nav .q-icon{display:none}
+  #challenge-body .q-wallet{font-size:13px;gap:5px;flex-wrap:wrap;max-width:100%}
+  #challenge-body .q-wallet .gold-coin{width:22px;height:22px}
+  #challenge-body .q-chapter{font-size:11px;gap:7px;letter-spacing:.08em}
+  #challenge-body .q-chapter .chapter-rank{font-size:12px;padding-left:7px}
+  #challenge-body .q-version{font-size:13px}
+  #challenge-body .q-layout>.b-panel{padding:16px}
+  #challenge-body .q-line .q-icon{width:16px;height:16px}
+  #main-content #view-challenge #challenge-body .q-line h3{font-size:16px!important}
+
+  #challenge-body #q-search{font-size:16px}
+  #view-challenge .fam-dock:not([hidden]){padding:3px 10px;gap:8px}
+  #view-challenge .fam-copy span{font-size:12px}
+}
+
+
+#challenge-body .q-verification {
+  display:flex; align-items:center; gap:4px 12px; flex-wrap:wrap;
+  margin:-3px 0 13px; color:#c5d7f8; font:500 14px/1.45 var(--body-font,system-ui);
+}
+#challenge-body .q-verification span {flex:1 1 175px}
+#challenge-body .q-verification button {
+  display:inline-flex; width:auto; min-height:32px; padding:3px 0;
+  color:#ffda8d; background:none; box-shadow:none; border:0; font:600 14px/1.4 var(--body-font,system-ui)
+}
+#challenge-body .q-verification button:hover {text-decoration:underline}
