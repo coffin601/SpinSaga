@@ -121,13 +121,9 @@ function mountFamiliar({save,art,game}){
     if(view===homes[2])return 'Which of these would you take through the portal again?';
     if(view===homes[3])return 'Show me the one you worked hardest for.';
     if(title){
-      if(view===homes[1]){
-        const ideas=['Try your next unlock without a walkthrough.','Pick the strangest achievement name and chase it first.','Can you earn two achievements in one sitting?','Go after the highest-point achievement you have left.'];
-        return 'Optional challenge · '+ideas[Array.from(title).reduce((sum,c)=>sum+c.codePointAt(0),0)%ideas.length];
-      }
       return 'Our quest is '+title+'. Let’s go for 100%.';
     }
-    return view===homes[1]?'Spin for a quest or pick your own. I’ll come along.':'Pick your consoles. I’ll see where the portal takes us.';
+    return view===homes[1]?'Spin blind to start a quest. I’ll come along.':'Pick your consoles. I’ll see where the portal takes us.';
   }
   function speak(){
     const text=line();
