@@ -1,0 +1,169 @@
+const QuestLoop = (() => {
+  const ledger = typeof ReleaseData !== "undefined" ? ReleaseData : require("./release-data.js");
+  // Optional difficulty overrides. Every audited release can be drawn.
+  const ratings = new Map([
+    ["snes|Super Mario World", 2],
+    ["3ds|Super Mario 3D Land", 4],
+    ["nes|Kirby's Adventure", 2],
+    ["nes|Mega Man 2", 3],
+    ["snes|Super Metroid", 3],
+    ["snes|Mega Man X", 3],
+    ["n64|Super Mario 64", 3],
+    ["ds|Super Mario 64 DS", 3],
+    ["gamecube|Super Mario Sunshine", 4],
+    ["wii|Super Mario Galaxy", 4],
+    ["wii-u|New Super Mario Bros. U", 4],
+    ["wii-u|Super Mario 3D World", 4],
+    ["game-boy|Kirby's Dream Land", 2],
+    ["game-boy-color|Wario Land 3", 3],
+    ["game-boy-advance|Metroid Fusion", 3],
+    ["ps1|Spyro the Dragon", 2],
+    ["ps2|Jak and Daxter: The Precursor Legacy", 2],
+    ["genesis|Sonic The Hedgehog", 3],
+    ["psp|Mega Man: Maverick Hunter X", 4],
+    ["dsiware|Shantae: Risky's Revenge", 2],
+    ["wiiware|World of Goo", 4]
+  ]);
+  function valuation(key) {
+    const entry=ledger.games[key];
+    if (!entry) return null;
+    const [hours,id,samples,year,basis,match,cohort]=entry;
+    const difficulty=ratings.get(key) ?? 3;
+    const {payout}=quote(hours,difficulty);
+    return {hours,id,samples,year,basis,match,cohort,payout,difficulty,provisional:!ratings.has(key)};
+  }
+  // Only new draws call quote. Economy 2 identifies the two-rate ledger format,
+  // so older snapshots keep using their own rates, transition and rewards.
+  function quote(hours,difficulty) {
+    if (!Number.isFinite(hours) || hours<=0 || !Number.isInteger(difficulty) ||
+        difficulty<1 || difficulty>5) throw new RangeError("Invalid Quest estimate");
+    const rate=900, steadyRate=60;
+    const commitmentPercent=20+2.5*difficulty;
+    const targetMinutes=hours*60*commitmentPercent/100;
+    // Snap down to whole Gold (four seconds each). The opening rate lasts
+    // exactly until play alone pays the fee, even for fractional minutes.
+    const price=Math.max(1,Math.floor(targetMinutes*rate/60));
+    const openingSeconds=price*3600/rate;
+
+    const payout=Math.round(price*1.25);
+    return {economy:2,hours,difficulty,commitmentPercent,price,payout,rate,steadyRate,
+      openingSeconds};
+  }
+  function create(g,version) {
+    const game=g.platform+"|"+g.title;
+    const {hours,difficulty}=valuation(game);
+    return {id:crypto.randomUUID(),game,version,sessions:[],
+      timer:null,first:"",verdict:"",...quote(hours,difficulty)};
+  }
+  // Skip recent draws, then favor the least-drawn games. Keep the last
+  // unseen title in a random field instead of forcing a known final pick.
+  function freshPool(pool,history) {
+    if (pool.length<2) return pool;
+    const recent=new Set(), draws=new Map();
+    for (const c of history) {
+      if (c.practice || c.s==="invalid" || !c.quest) continue;
+      if (recent.size<3) recent.add(c.i);
+      draws.set(c.i,(draws.get(c.i)||0)+1);
+    }
+    const excluded=new Set();
+    for (const i of recent) {
+      if (excluded.size===Math.floor(pool.length/2)) break;
+      if (pool.some(g=>g.i===i)) excluded.add(i);
+    }
+    const available=pool.filter(g=>!excluded.has(g.i));
+    const countDraws=g=>draws.get(g.i)||0;
+    const fewest=Math.min(...available.map(countDraws));
+    const leastDrawn=available.filter(g=>countDraws(g)===fewest);
+    return leastDrawn.length>=2 ? leastDrawn : available;
+  }
+  const clock = seconds => [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
+    .map(v=>String(v).padStart(2,"0")).join(":");
+  const seconds = q => q.sessions.reduce((s,a)=>s+a.seconds,0);
+  // Round once on cumulative time, including across the rate change. A pause or
+  // splitting a session must not change a single Gold of the total.
+  function playGold(q,time) {
+    const opening=q.economy===2 ? Math.min(time,q.openingSeconds) : time;
+    return Math.floor((opening*q.rate+(time-opening)*(q.steadyRate||0))/3600);
+  }
+  const earned=q=>playGold(q,seconds(q));
+  // Old saves can contain previously paid credits. Their journal entries
+  // remain part of the wallet, but no new credits are generated.
+  const legacyCredit=q=>q.legacyCredit ?? (q.collected||[]).reduce((a,b)=>a+b,0);
+  function snapshot(q) {
+    const {goals,checks,achievements,source,noSet,marks,collected,...rest}=q;
+    if (achievements?.id && !rest.raSetId) rest.raSetId=achievements.id;
+    const old=achievements || q;
+    if (old.goals?.length) {
+      const done=old.goals.filter((_,i)=>old.checks?.[i]).length;
+      rest.legacyProgress=Math.floor(100*done/old.goals.length);
+    }
+    if (legacyCredit(q)) rest.legacyCredit=legacyCredit(q);
+    return rest;
+  }
+  const elapsed = t => t ? t.ms + (t.start ? Math.max(0,Date.now()-t.start) : 0) : 0;
+  // Only corrupted or explicitly withdrawn draws can be voided.
+  const withdrawn = new Set();
+  const eligible=(key,version)=>Object.hasOwn(ledger.games,key) && !withdrawn.has(key+"|"+version);
+  // Only a verified absence of a set or a completed sync allows mastery.
+  function mastery({supported,linked,state,knownId,consoleId,skipped=[]}) {
+    if (!supported && !knownId) return {mode:"manual",allowed:true};
+    if (state?.s==="none" && !knownId && state.verified) return {mode:"manual",allowed:true};
+    if (!linked) return {mode:"link",allowed:false};
+    if (!state || state.s==="loading") return {mode:"loading",allowed:false};
+    if (state.s!=="ok" || !state.id || (knownId && state.id!==knownId) ||
+        (consoleId && state.consoleId!==consoleId) || !Array.isArray(state.list) ||
+        !state.list.length || state.list.length!==state.total) return {mode:"error",allowed:false};
+    const required=state.list.filter(a=>!skipped.includes(Number(a.ID)));
+    if (!required.length) return {mode:"error",allowed:false};
+    const earned=required.filter(a=>a.DateEarned || a.DateEarnedHardcore).length;
+    return {mode:"set",earned,total:required.length,allowed:earned===required.length};
+  }
+  function setIndex(rows,consoleId,normalize) {
+    if (!Array.isArray(rows) || !rows.length) throw new Error("Empty game directory");
+    const index=Object.create(null);
+    for(const game of rows) {
+      if (!game?.Title || !Number.isSafeInteger(+game.ID) || +game.ID<=0 ||
+          (game.ConsoleID!=null && +game.ConsoleID!==consoleId) ||
+          game.NumAchievements==null || !Number.isInteger(+game.NumAchievements) || +game.NumAchievements<0)
+        throw new Error("Invalid game directory");
+      if (/\[Subset|~(Hack|Homebrew|Demo|Prototype|Test Kit|Unlicensed|Subset)/i.test(game.Title)) continue;
+      for (const title of game.Title.replace(/~[^~]*~\s*/g,"").split(/\s+\|\s+/)) {
+        const key=normalize(title), n=+game.NumAchievements;
+        if(key && (!index[key] || index[key][1]<n)) index[key]=[+game.ID,n];
+      }
+    }
+    if (!Object.keys(index).length) throw new Error("Missing game directory");
+    return index;
+  }
+  function valid(q) {
+    if (q.economy===2 && (!q.game || !Number.isSafeInteger(q.openingSeconds) || q.openingSeconds<=0 ||
+        !Number.isSafeInteger(q.steadyRate) || q.steadyRate<=0)) return false;
+    return !!q.version && !withdrawn.has(q.game+"|"+q.version) && Array.isArray(q.sessions) &&
+      [q.rate,q.price,q.payout].every(n=>Number.isSafeInteger(n)&&n>0);
+  }
+  function clean(raw) {
+    const ledger = Object.create(null);
+    for(const [id,n] of Object.entries(raw||{})) {
+      if(/^[a-f0-9-]{36}$/.test(id) && Number.isSafeInteger(n)) ledger[id]=n;
+      else if (/^mark:[012]:[^|]+\|.+$/.test(id) && Number.isSafeInteger(n) && n>0) ledger[id]=n;
+    }
+    return ledger;
+  }
+  function addSession(q,id,duration) {
+    if (q.sessions.some(s=>s.id===id) || !Number.isSafeInteger(duration) || duration<1) return false;
+    q.sessions.push({id,seconds:duration,at:Date.now()});
+    return true;
+  }
+  function terms(q,balance) {
+    const gap=Math.max(0,q.price-balance);
+    if (!gap) return {gap:0,needed:0};
+    const t=seconds(q), target=playGold(q,t)+gap;
+    const transition=q.economy===2 ? q.openingSeconds : Infinity;
+    const opening=transition*q.rate;
+    const total=target*3600<=opening ? Math.ceil(target*3600/q.rate)
+      : transition+Math.ceil((target*3600-opening)/q.steadyRate);
+    return {gap,needed:Math.max(0,total-t)};
+  }
+  return {mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
+})();
+if (typeof module!=="undefined") module.exports=QuestLoop;
