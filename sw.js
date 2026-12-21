@@ -1,10 +1,11 @@
-/* Spin Saga V1.2.0 Preview desktop home refinement service worker. */
-const CACHE = "spin-saga-private58-nocabinet-spin-saga-v1.2.0-desktop-redesign-r17";
-const FILES = ["scenery.js","scenery.css?v=home4","sky-tide.webp","sky-wood.webp","sky-rose.webp","sky-falls.webp","familiar-live/rig.js?v=stella1", "familiar-live/paws.webp","familiar-live/Familiar.moc3", "familiar-live/texture_00.png?v=stella1", "familiar-live/Curious.motion3.json","kitten-motion.webp?v=stella1","companion-audio.js?v=echo1","sounds/purr.mp3","sounds/portal.mp3","sounds/star.mp3","sounds/quest.mp3","sounds/victory.mp3","window-seat.webp","companion.css?v=stella1","companion.js?v=stella1","housing.css?v=guild1","home-0.webp","home-1.webp","home-2.webp","home-3.webp","home-4.webp","familiar.js?v=journal1","vesper-logo.webp","heraldry.svg","sky-nav.svg","demo.js?v=sync2","citadel.css", "aether.webp", "astrolabe.svg", "court.css", "badge-shield.svg", "cinzel.ttf", "filigree.svg", "saga.css", "cloud-config.js","supabase.js","cloud.js?v=sync2","cloud.css", "brand-logo.webp",
+/* Spin Saga V1.2.0 Preview Revision 12 service worker. */
+const CACHE = "spin-saga-economy7-questui4-chapters2-regalia2-library2-ra1-spin-saga-v1.2.0-profile-accounts-r12";
+const FILES = ["release-data.js?v=2","library.css?v=3","icons/letter-F.webp","icons/letter-E.webp","icons/letter-D.webp","icons/letter-C.webp","icons/letter-B.webp","icons/letter-A.webp","icons/letter-S.webp","icons/letter-SS.webp","icons/letter-SSS.webp","quest-loop.js?v=10","quest-loop.css?v=ra1","chapter-gold.js","chapter-gold.css?v=regalia1","chapter-ranks.js?v=regalia3","chapter-ranks.css?v=regalia2","scenery.js","scenery.css?v=home4","sky-tide.webp","sky-wood.webp","sky-rose.webp","sky-falls.webp","familiar-live/live2dcubismcore.min.js", "familiar-live/rig.js?v=stella1", "familiar-live/paws.webp","familiar-live/Familiar.moc3", "familiar-live/texture_00.png?v=stella1", "familiar-live/Curious.motion3.json","kitten-motion.webp?v=stella1","companion-audio.js?v=echo1","sounds/purr.mp3","sounds/portal.mp3","sounds/star.mp3","sounds/quest.mp3","sounds/victory.mp3","window-seat.webp","companion.css?v=stella1","companion.js?v=stella2","housing.css?v=guild1","home-0.webp","home-1.webp","home-2.webp","home-3.webp","home-4.webp","familiar.js?v=journal1","vesper-logo.webp","heraldry.svg","sky-nav.svg","demo.js?v=sync2","citadel.css", "aether.webp", "astrolabe.svg", "court.css", "badge-shield.svg", "cinzel.ttf", "filigree.svg", "saga.css", "cloud-config.js","supabase.js","cloud.js?v=chapters1","cloud.css", "brand-logo.webp",
   "./",
   "manifest.webmanifest",
   "wheel-center-logo.png",
   "wheel-center-logo.webp",
+  "icons/quest-emblems.webp",
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
   "icons/icon-512.png",

@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spin Saga</title><link rel="stylesheet" href="companion.css?v=stella1"><link rel="stylesheet" href="housing.css?v=guild1">
-<script id="cubism-core" async crossorigin="anonymous" integrity="sha384-KshektsgDLeJaInLQF891mST1tYYMpWEuzK4rQ6eYpwBwPohR3CjQEO855CYGgh6" src="https://cubism.live2d.com/sdk-web/core/06/live2dcubismcore.min.js"></script>
-<script src="familiar-live/rig.js?v=stella1"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo1"></script><script src="companion.js?v=stella1"></script>
+<script src="familiar-live/live2dcubismcore.min.js"></script><script src="familiar-live/rig.js?v=stella1"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo1"></script><script src="companion.js?v=stella2"></script>
+<script src="chapter-ranks.js?v=regalia3"></script>
+<script src="chapter-gold.js"></script>
+<script src="release-data.js?v=2"></script>
+<script src="quest-loop.js?v=10"></script>
 <script src="demo.js?v=sync2"></script>
 <script src="cloud-config.js"></script>
 <script src="supabase.js"></script>
-<script src="cloud.js?v=sync2"></script>
+<script src="cloud.js?v=chapters1"></script>
 
 <meta name="description" content="Choose your retro consoles, spin for your next game, and keep your saves, challenges, and collections together.">
 <meta name="theme-color" content="#090811">
@@ -33,7 +36,7 @@ The app front end is a static GitHub Pages site. Core files are index.html and s
 so keep it current whenever behaviour changes (see "How to keep this guide true" at the end).
 
 1. WHAT IT IS
-   A responsive progressive web app: pick consoles, spin a wheel, get a random game from 19,194 catalog entries across
+   A responsive progressive web app: pick consoles, spin a wheel, get a random game from audited catalog entries across
    17 consoles (NES, SNES, N64, GameCube, Wii, WiiWare, Wii U, Game Boy, GBC, GBA, DS, DSiWare, 3DS, PS1, PS2, PSP,
    Genesis). NO Switch games, on purpose. It is a responsive multi-device experience for desktop and phones, with
    controller and keyboard support. Vanilla JS/HTML/CSS, no framework, no build step, no dependencies besides
@@ -137,10 +140,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
    RA_CONSOLE. Current mappings: NES 7, SNES 3, N64 2, GameCube 16, Wii/WiiWare 19, GB 4, GBC 6, GBA 5, DS 18,
    DSiWare 78, PS1 12, PS2 21, PSP 41, Genesis 1. Wii U and 3DS are not yet supported as RA achievement systems.
    Games are matched by normalised title (auto), or linked by hand (raManual) / marked "no set" (raNoSet).
-   HARD RULE FROM THE OWNER: RA never completes a challenge. It only decides whether the "100% complete" button is
-   allowed: raGate(game) blocks it until RA is linked and every achievement is earned in HARDCORE mode (skippable ones
-   excluded). The person still presses the button themselves. Games without an RA set must be explicitly confirmed by the person,
-   including consoles that RA does not yet support.
+   Mastery requires synced unlocks for games with an official set.
    The "Achievements" tab lists challenge-game achievements and the Badge Cabinet. Completing a Challenge Mode game grants one unopened foil pack; opening it reveals a game-themed collectible badge. Badges can be equipped in up to three featured badge slots.
 
 9. CHALLENGE FLOW
@@ -3464,6 +3464,11 @@ body::before, body::after { content:none !important; display:none !important; }
 
 
 
+#main-content #view-spin #card .reveal-controls.quest-choice{display:grid;grid-template-columns:repeat(2,minmax(0,196px));gap:12px;padding:18px 16px;justify-content:center}
+#main-content #view-spin #card .quest-choice button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:48px!important;width:100%;margin:0!important;white-space:nowrap}
+#main-content #view-spin #card .quest-choice svg{width:18px;height:18px;flex-shrink:0}
+@media(max-width:520px){#main-content #view-spin #card .reveal-controls.quest-choice{gap:8px;padding:12px 10px}#main-content #view-spin #card .quest-choice button{font-size:13px!important;padding:8px 4px!important;gap:5px}}
+@media(max-width:375px){#main-content #view-spin #card .quest-choice svg{display:none}}
 </style>
 <div class="citadel" aria-hidden="true"></div><canvas id="spin-saga-starfield" aria-hidden="true"></canvas>
 <template id="fam-art"><span class="pillow"></span>
@@ -3540,7 +3545,7 @@ body::before, body::after { content:none !important; display:none !important; }
             <h2 class="section-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.8 2.8l1 3.2a2.6 2.6 0 0 1-4.4 2.5l-2.1-2H8.7l-2.1 2a2.6 2.6 0 0 1-4.4-2.5l1-3.2A4 4 0 0 1 7 8Z"/><path d="M8 10.5v4M6 12.5h4M16.5 11.5h.01M18.5 13.5h.01"/></svg><span>Consoles</span></h2>
             <div class="heading-tools"><button type="button" class="console-collapse-toggle" id="console-collapse-toggle" aria-label="Hide console selector" aria-expanded="true" aria-controls="console-selector-content"><svg class="console-toggle-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg><span class="console-toggle-label">Hide</span></button><button type="button" class="text-action" id="toggle-all" data-act="select-all">Select all</button><button type="button" class="text-action" id="clear-selection" data-act="clear-selection" hidden aria-label="Clear selection">Clear</button><span class="selection-count" id="count" aria-label="0 consoles selected">0</span></div>
           </div>
-          <div class="console-selector-content" id="console-selector-content"><div class="catalog-meta"><span id="header-game-count"></span> games across 17 systems</div><div class="platform-grid" id="platforms" role="group" aria-label="Available consoles"></div></div>
+          <div class="console-selector-content" id="console-selector-content"><div class="catalog-meta"><span id="header-game-count"></span> eligible for this spin</div><div class="platform-grid" id="platforms" role="group" aria-label="Available consoles"></div></div>
         </div>
       </div><div class="game-card game-result-card is-empty" id="card" aria-live="polite" hidden></div><aside class="pool-side-panel" id="pool-side-panel" aria-label="Available games"></aside>
         </div><section class="home-recent-strip" aria-labelledby="home-recent-title">
@@ -3591,8 +3596,41 @@ body::before, body::after { content:none !important; display:none !important; }
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input class="search-input" id="q" type="search" placeholder="Search every game" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search every game">
         </div>
-        <p class="list-note" id="list-note"></p>
+        <div id="lib-tools">
+          <div class="lib-filters">
+            <select id="lib-sort" aria-label="Sort games">
+              <option value="">Default</option>
+              <option value="high">Rank: SSS to F</option>
+              <option value="low">Rank: F to SSS</option>
+              <option value="short">Shortest first</option>
+              <option value="long">Longest first</option>
+              <option value="name">Title: A to Z</option>
+            </select>
+            <select id="lib-tier" aria-label="Filter by rank"><option value="">All ranks</option></select>
+            <select id="lib-platform" aria-label="Filter by system"><option value="">All systems</option></select>
+            <select id="lib-source" aria-label="Filter by time source">
+              <option value="">All releases</option>
+              <option value="reported">HLTB Completionist</option>
+              <option value="estimated">Estimated times</option>
+            </select>
+          </div>
+          <details class="lib-help">
+            <summary>How are ranks and Gold calculated?</summary>
+            <p>Rank follows the mastery payout. Each difficulty step adds 2.5 percentage points to a base of 20% of the completion time. Multiply those hours by 900 Gold, round down, then multiply by 1.25 and round to the nearest Gold. The Library shows new Quest values. Accepted Quests keep their original terms.</p>
+            <p>All releases can appear on the wheel. Games without a difficulty rating use a provisional 3/5.</p>
+            <p>HLTB links show HowLongToBeat Completionist averages from 2026 or 2025. Times can combine platforms. Estimates use story or extras times when available, otherwise a median for similar games. Hover over a time for details.</p>
+          </details>
+        </div>
+        <div class="lib-summary">
+          <p class="list-note" id="list-note" aria-live="polite"></p>
+          <div id="lib-pages" hidden>
+            <button type="button" id="lib-prev" aria-label="Previous page">&#8249;</button>
+            <span id="lib-page"></span>
+            <button type="button" id="lib-next" aria-label="Next page">&#8250;</button>
+          </div>
+        </div>
         <ul class="rows" id="rows"></ul>
+        <div id="lib-bottom" hidden><button class="btn-soft" type="button" id="lib-back">Previous</button><button class="btn-soft" type="button" id="lib-forward">Next</button></div>
         <div class="spin-pools-root" id="spin-pools-root" hidden></div>
       </div>
     </section>
@@ -3641,7 +3679,7 @@ body::before, body::after { content:none !important; display:none !important; }
         </div>
         <label class="controller-controls-option" for="controller-controls-enabled">
           <input type="checkbox" id="controller-controls-enabled" data-act="controller-controls-toggle" checked>
-          <span><strong>Enable controller controls</strong><small>Turn this off to ignore every controller input in Spin Saga, including spinning, switching tabs, toggling Quest Mode, and D-pad scrolling. Keyboard and touchscreen controls remain available.</small></span>
+          <span><strong>Enable controller controls</strong><small>Turn this off to ignore every controller input in Spin Saga, including spinning, switching tabs, and D-pad scrolling. Keyboard and touchscreen controls remain available.</small></span>
         </label>
         <p class="list-note controller-controls-status" id="controller-controls-status" role="status" aria-live="polite">Controller controls are enabled on this device.</p>
       </div>
@@ -3666,7 +3704,7 @@ body::before, body::after { content:none !important; display:none !important; }
           <div class="play-time"><span class="play-label">In-game time</span><input class="play-in" id="dev-h" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="In-game time, hours"><span class="play-u">h</span><input class="play-in" id="dev-m" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0" aria-label="In-game time, minutes"><span class="play-u">m</span></div>
           <label class="field"><span class="field-label">Rating (out of 10, 100% only)</span><select class="ra-input" id="dev-r"><option value="">No rating</option></select></label>
           <label class="field"><span class="field-label">Note</span><input class="ra-input" id="dev-n" maxlength="500" autocomplete="off"></label>
-          <div class="backup-actions"><button type="button" class="btn-gold" data-act="dev-add">Add to log</button><button type="button" class="btn-soft" data-act="dev-challenge">Set as current quest</button><button type="button" class="btn-soft" data-act="dev-lock">Hide this area</button></div>
+          <div class="backup-actions"><button type="button" class="btn-gold" data-act="dev-add">Add to log</button><button type="button" class="btn-soft" hidden data-act="dev-challenge">Set as current quest</button><button type="button" class="btn-soft" data-act="dev-lock">Hide this area</button></div>
           <p class="list-note">Set as current quest uses the picked game, the Started time (or now) and the Note.</p>
         </details>
       </div>
@@ -3698,7 +3736,7 @@ body::before, body::after { content:none !important; display:none !important; }
      render: card ...... renderCard (result card, actions, cover), renderSummary
      render: lists ..... Games subtabs (Search / Saved / Played / Hidden / Recent / Spin Pools), searchResults, renderRows;
                          Search Spin uses every current match; poolBuilder* creates named, reusable custom pools
-     quest mode .... applyMode, rollChallenge, endChallenge, renderChallenge (+ scorecard, log, pick-your-own), devAdd,
+     quest mode .... applyMode, runSpinAction, settleBlind, endChallenge (legacy), renderChallenge, devAdd,
                          shareChallenge / chFromText / incomingIn (friend links in the URL hash #c=...)
      RetroAchievements . raGet/raList (API), raLoad, raFuzzy/raLink (title matching), raGate, raManual/raNoSet/raSkip, RULEBOOK +
                          rulesHTML (the in-app 100% completion rules shown under Quest > Rules), renderRA (Achievements tab)
@@ -3771,10 +3809,15 @@ body::before, body::after { content:none !important; display:none !important; }
       art: (r[5] || r[0]) + (r[4] ? " " + r[4] : ""),
       dec: r[2] ? Math.floor(r[2] / 10) * 10 : null };
   });
-  var byPlatform = {}, byKey = {};
+  // Retain original indexes for existing saves. Only audited games are selectable.
+  var libraryGames = [], byPlatform = {}, byKey = {};
   games.forEach(function (g) {
+    var key = g.platform + "|" + g.title;
+    byKey[key] = g;
+    g.value = QuestLoop.valuation(key);
+    if (!g.value) return;
+    libraryGames.push(g);
     (byPlatform[g.platform] = byPlatform[g.platform] || []).push(g);
-    byKey[g.platform + "|" + g.title] = g;
   });
   // Same game released under a different regional title: old saved keys still resolve to the kept entry.
   var ALIAS = {"3ds|50 Classic Games":"3ds|50 Classic Games 3D","3ds|Driver: Renegade 3D":"3ds|Driver: Renegade","3ds|Harvest Moon: The Lost Valley":"3ds|Harvest Moon 3D: The Lost Valley","3ds|Hello Kitty Picnic with Sanrio Characters":"3ds|Hello Kitty Picnic with Sanrio Friends","3ds|Imagine: Fashion Designer 3D":"3ds|Imagine: Fashion Designer","3ds|James Noir's Hollywood Crimes 3D":"3ds|James Noir's Hollywood Crimes","3ds|LEGO Der Hobbit":"3ds|LEGO The Hobbit","3ds|LEGO Marvel Super Heroes: L'Univers en Peril":"3ds|LEGO Marvel Super Heroes: Universe in Peril","3ds|LEGO Marvel Super Heroes: Universum in Gefahr":"3ds|LEGO Marvel Super Heroes: Universe in Peril","3ds|Mario & Luigi: Dream Team Bros.":"3ds|Mario & Luigi: Dream Team","3ds|Mario & Luigi: Paper Jam Bros.":"3ds|Mario & Luigi: Paper Jam","3ds|New Super Mario Bros. 2 Special Edition":"3ds|New Super Mario Bros. 2 Gold Edition","3ds|Pinball Hall of Fame 3D: The Williams' Collection":"3ds|Pinball Hall of Fame: The Williams' Collection","3ds|SpongeBob SquigglePants":"3ds|SpongeBob SquigglePants 3D","3ds|The Legend of Zelda: Majora's Mask":"3ds|The Legend of Zelda: Majora's Mask 3D","3ds|Zen Pinball 3D":"3ds|Zen Pinball","ds|3 Game Pack!: Uno & Skip-Bo & Uno Free Fall":"ds|3 Game Pack!: Uno + Skip-Bo + Uno Free Fall","ds|Challenge Me: Maths Workout":"ds|Challenge Me: Math Workout","ds|Dragon Quest VI: Realms of Reverie":"ds|Dragon Quest VI: Realms of Revelation","ds|Harvest Moon: The Tale of Two Towns":"ds|Harvest Moon DS: The Tale of Two Towns","ds|Imagine: Teacher: School Trip":"ds|Imagine: Teacher: Class Trip","ds|Junior Brain Trainer: Maths Edition":"ds|Junior Brain Trainer: Math Edition","ds|LEGO Marvel Super Heroes: L'Univers en Peril":"ds|LEGO Marvel Super Heroes: Universe in Peril","ds|Looney Tunes: Cartoon Concerto":"ds|Looney Tunes: Cartoon Conductor","ds|My Word Coach: Develop Your Vocabulary":"ds|My Word Coach: Improve Your Vocabulary","ds|Mystery Stories: Curse of the Ancient Spirits":"ds|Mystery Quest: Curse of the Ancient Spirits","ds|Nintendogs: Labrador & Friends":"ds|Nintendogs: Lab & Friends","ds|Petz: Hamster Superstar":"ds|Petz: Hamsterz Superstars","ds|Petz: My Horse Family":"ds|Petz: Horsez Family","ds|Princess Isabella: Witch's Curse":"ds|Princess Isabella: A Witch's Curse","ds|Professor Layton and the Lost Future":"ds|Professor Layton and the Unwound Future","ds|Safecracker: The Ultimate Puzzle Adventure":"ds|Safecracker: The Ultimate Puzzle Challenge!","ds|Sherlock Holmes DS and the Mystery of Osborne House":"ds|Sherlock Holmes and the Mystery of Osborne House","ds|Sherlock Holmes DS: The Mystery of the Mummy":"ds|Sherlock Holmes: The Mystery of the Mummy","ds|Sonic Colours":"ds|Sonic Colors","ds|Tamagotchi Connexion: Corner Shop":"ds|Tamagotchi Connection: Corner Shop","ds|Tamagotchi Connexion: Corner Shop 2":"ds|Tamagotchi Connection: Corner Shop 2","ds|Tamagotchi Connexion: Corner Shop 3":"ds|Tamagotchi Connection: Corner Shop 3","dsiware|Art Style: AQUITE":"dsiware|Art Style: AQUIA","game-boy|Nigel Mansell's World Championship":"game-boy|Nigel Mansell's World Championship Racing","game-boy|Teenage Mutant Hero Turtles II: Back from the Sewers":"game-boy|Teenage Mutant Ninja Turtles II: Back from the Sewers","game-boy|Teenage Mutant Hero Turtles III: Radical Rescue":"game-boy|Teenage Mutant Ninja Turtles III: Radical Rescue","game-boy|Teenage Mutant Hero Turtles: Fall of the Foot Clan":"game-boy|Teenage Mutant Ninja Turtles: Fall of the Foot Clan","game-boy|Top Ranking Tennis":"game-boy|Top Rank Tennis","game-boy-advance|2 Game Pack!: Matchbox Missions: Emergency Response & Air, Land and Sea Rescue":"game-boy-advance|2 Game Pack!: Matchbox Missions: Emergency Response + Air, Land and Sea Rescue","game-boy-advance|2 Game Pack!: Uno & Skip-Bo":"game-boy-advance|2 Game Pack!: Uno + Skip-Bo","game-boy-advance|2 in 1 Game Pack: Shrek 2 & Shark Tale":"game-boy-advance|2 in 1 Game Pack: Shrek 2 + Shark Tale","game-boy-advance|2 in 1 Game Pack: Spider-Man & Spider-Man 2":"game-boy-advance|2 in 1 Game Pack: Spider-Man + Spider-Man 2","game-boy-advance|Jurassic Park III: Dino Attack":"game-boy-advance|Jurassic Park III: Island Attack","game-boy-advance|Yu-Gi-Oh!: Ultimate Masters Edition: World Championship Tournament 2006":"game-boy-advance|Yu-Gi-Oh!: Ultimate Masters: World Championship Tournament 2006","game-boy-color|Harvest Moon GB":"game-boy-color|Harvest Moon GBC","game-boy-color|Legend of the River King GB":"game-boy-color|Legend of the River King GBC","game-boy-color|Looney Tunes Collector: Martian Alert!":"game-boy-color|Looney Tunes Collector: Alert!","game-boy-color|Ms. Pac-Man: Special Colour Edition":"game-boy-color|Ms. Pac-Man: Special Color Edition","game-boy-color|Pac-Man: Special Colour Edition":"game-boy-color|Pac-Man: Special Color Edition","genesis|Teenage Mutant Hero Turtles: The Hyperstone Heist":"genesis|Teenage Mutant Ninja Turtles: The Hyperstone Heist","genesis|Teenage Mutant Hero Turtles: Tournament Fighters":"genesis|Teenage Mutant Ninja Turtles: Tournament Fighters","genesis|World Class Leader Board":"genesis|World Class Leaderboard Golf","n64|PGA European Tour Golf":"n64|PGA European Tour","n64|Twisted Edge: Snowboarding":"n64|Twisted Edge: Extreme Snowboarding","nes|Nigel Mansell's World Championship":"nes|Nigel Mansell's World Championship Racing","nes|Teenage Mutant Hero Turtles II: The Arcade Game":"nes|Teenage Mutant Ninja Turtles II: The Arcade Game","nes|Teenage Mutant Hero Turtles: Tournament Fighters":"nes|Teenage Mutant Ninja Turtles: Tournament Fighters","ps1|Dragon Ball: Final Bout":"ps1|Dragon Ball GT: Final Bout","ps1|Fisherman's Bait: Bass Challenge":"ps1|Fisherman's Bait: A Bass Challenge","ps1|Gex 3D: Enter the Gecko":"ps1|Gex: Enter the Gecko","ps1|No Fear Downhill Mountain Biking":"ps1|No Fear Downhill Mountain Bike Racing","ps1|Street Skater":"ps1|Street Sk8er","ps1|Street Skater 2":"ps1|Street Sk8er 2","ps1|Tiger Woods 99 USA Tour Golf":"ps1|Tiger Woods 99 PGA Tour Golf","ps1|Tiger Woods USA Tour 2000":"ps1|Tiger Woods PGA Tour 2000","ps1|Tiger Woods USA Tour 2001":"ps1|Tiger Woods PGA Tour 2000","ps2|Arc: Twilight of the Spirits":"ps2|Arc the Lad: Twilight of the Spirits","ps2|Conflict: Global Storm":"ps2|Conflict: Global Terror","ps2|Guitar Hero: Rocks the 80s":"ps2|Guitar Hero Encore: Rocks the 80s","ps2|Jet Li: Rise to Honour":"ps2|Jet Li: Rise to Honor","ps2|Red Ninja: End of Honour":"ps2|Red Ninja: End of Honor","ps2|Sly 3: Honour Among Thieves":"ps2|Sly 3: Honor Among Thieves","ps2|Tiger Woods USA Tour 2001":"ps2|Tiger Woods PGA Tour 2001","ps2|Tiger Woods USA Tour 2002":"ps2|Tiger Woods PGA Tour 2002","snes|Super Mario All-Stars and Super Mario World":"snes|Super Mario All-Stars + Super Mario World","snes|Teenage Mutant Hero Turtles IV: Turtles in Time":"snes|Teenage Mutant Ninja Turtles IV: Turtles in Time","snes|Teenage Mutant Hero Turtles: Tournament Fighters":"snes|Teenage Mutant Ninja Turtles: Tournament Fighters","snes|Winter Olympics: Lillehammer '94":"snes|Winter Olympic Games: Lillehammer '94","wii|101-in-1 Party Megamix Wii":"wii|101-in-1 Party Megamix","wii|Bomberman Land Wii":"wii|Bomberman Land","wii|Charm Girls Club: Pyjama Party":"wii|Charm Girls Club: Pajama Party","wii|Hasbro Family Game Night Vol 2":"wii|Hasbro: Family Game Night 2","wii|Hasbro Family Game Night Vol 3":"wii|Hasbro: Family Game Night 3","wii|Kidz Sports: Crazy Mini Golf":"wii|Kidz Sports: Crazy Golf","wii|Sesame Street: Ready, Set, Grover! The Videogame":"wii|Sesame Street: Ready, Set, Grover! with Elmo: The Videogame","wii|Shimano Extreme Fishing":"wii|Shimano Xtreme Fishing","wii|Sonic Colours":"wii|Sonic Colors","wii|Think: Logik Trainer":"wii|Think Logic Trainer","wii-u|Batman Arkham City: Armoured Edition":"wii-u|Batman Arkham City: Armored Edition","wii-u|Pic-a-Pix Colour":"wii-u|Pic-a-Pix Color","wii-u|Transformers: The Dark Spark":"wii-u|Transformers: Rise of the Dark Spark","wiiware|Pop Them, Drop Them SameGame":"wiiware|Pop 'Em, Drop 'Em SameGame"};
@@ -3782,7 +3825,8 @@ body::before, body::after { content:none !important; display:none !important; }
 
   // ---------------------------------------------------------------- state
   var S = { selected: PLATFORMS.map(function(p){return p[0];}), saved: new Set(), played: new Set(), hidden: new Set(),
-    recent: [], tab: "search", query: "", challenge: null, log: [], trash: [], chOn: false, spinPools: [], packData: { packs: [], badges: [], equipped: [] } };
+    recent: [], tab: "search", query: "", journal: {}, gold: ChapterGold.clean(), lastChapter: 0, challenge: null, log: [], trash: [], chOn: true, spinPools: [], packData: { packs: [], badges: [], equipped: [] } };
+  // A blind spin saves the whole chapter before the wheel reveals its pick.
   var picked = null, wheelSpins = 0, lastSpinIndex = null;
   var poolSearchQuery = "", poolVisibleLimit = 8;
   var activeSpinPool = null;
@@ -3844,16 +3888,20 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!token) token = Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
     return "sp-" + token.slice(0, 48);
   }
-  function persist() { persistCore(); if (typeof renderDashboard === "function") renderDashboard(); if (!syApplying && privateSave) privateSave.touch(); }
+  var storedCore;
+  try { storedCore=sagaStore.getItem(STORE_KEY); } catch (e) {}
+  function persist() { if (!persistCore()) return; if (typeof renderDashboard === "function") renderDashboard(); if (!syApplying && privateSave) privateSave.touch(); }
   function persistCore() {
     try {
-      sagaStore.setItem(STORE_KEY, JSON.stringify({
+      if (sagaStore.getItem(STORE_KEY) !== storedCore) { toast("This save changed in another tab. Reload before continuing."); return false; }
+      var payload=JSON.stringify({
         selected: S.selected, tab: S.tab, chOn: S.chOn,
         saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
         hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools),
-        challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean), packData: cleanPackData(S.packData)
-      }));
-      localSaveFailureShown = false;
+        journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean), packData: cleanPackData(S.packData)
+      });
+      sagaStore.setItem(STORE_KEY,payload); storedCore=payload;
+      localSaveFailureShown = false; return true;
     } catch (e) {
       // Never silently imply that progress was saved when browser storage is full or blocked.
       if (!localSaveFailureShown) {
@@ -3862,9 +3910,40 @@ body::before, body::after { content:none !important; display:none !important; }
       }
     }
   }
+  function chapterNumber(n) {
+    return Number.isSafeInteger(n) && n > 0 && n <= 999999999 ? n : 0;
+  }
+  function chapterTitle(n) {
+    return "Chapter " + String(n).padStart(3, "0");
+  }
+  function chapterLabel(c) {
+    return c.chapter ? chapterTitle(c.chapter) : "Practice";
+  }
+  function startChapter(i, method) {
+    S.challenge = { i:i, a:Date.now(), m:method, chapter:++S.lastChapter };
+  }
+  // Chapter numbers are positions in the full timeline. Quest IDs and Gold
+  // transactions stay fixed even when a deletion changes those positions.
+  function renumberChapters() {
+    const chapters = S.log.filter(c => !c.practice || c.chapter);
+    chapters.sort((a,b) => a.a - b.a || a.b - b.b || (a.chapter || 0) - (b.chapter || 0) || a.i - b.i);
+    if (S.challenge && (!S.challenge.practice || S.challenge.chapter)) chapters.push(S.challenge);
+    chapters.forEach((entry,index) => { entry.chapter = index + 1; });
+    S.lastChapter = chapters.length;
+  }
+  function restoreChapters(d) {
+    S.journal=QuestLoop.clean(d.journal); S.gold = ChapterGold.clean(d.gold);
+    renumberChapters();
+    logPage = 0;
+    logEdit = null;
+  }
+
   function challengeOut(c) {
     if (!c || !games[c.i]) return null;
     var o = { k: keyOf(c.i), a: c.a };
+    if (c.chapter) o.chapter = c.chapter;
+    if (c.quest) o.quest = c.quest;
+    if (c.reward && !c.practice) o.reward = c.reward;
     if (c.practice) o.practice = true;
     if (c.s) o.s = c.s;
     if (c.b) o.b = c.b;
@@ -3882,6 +3961,15 @@ body::before, body::after { content:none !important; display:none !important; }
     return (Array.isArray(arr) ? arr : []).map(function (o) { var c = challengeIn(o); if (c && c.s) c.d = Number(o.d) || Date.now(); return c; })
       .filter(function (c) { return c && c.s && c.d > cut; }).slice(0, 100);
   }
+  function refreshChapterHistory() {
+    renumberChapters();
+    logEdit = null;
+    chOpenTrash = true;
+    renderChallenge();
+    renderCard();
+    renderSummary();
+    persist();
+  }
   function toTrash(list) {
     var now = Date.now(); list.forEach(function (c) { c.d = now; });
     S.trash = list.concat(S.trash).slice(0, 100);
@@ -3890,13 +3978,18 @@ body::before, body::after { content:none !important; display:none !important; }
     var g = o && typeof o.k === "string" ? byKey[o.k] : null;
     if (!g) return null;
     var c = { i: g.i, a: Number(o.a) || Date.now() };
+    if (chapterNumber(o.chapter)) c.chapter = o.chapter;
+    if (o.quest?.id) c.quest = o.quest;
+    if (o.reward && ["value","gained","prior"].every(function(k) {
+      return Number.isSafeInteger(o.reward[k]) && o.reward[k] >= 0 && o.reward[k] <= 20000000;
+    })) c.reward = {value:o.reward.value,prior:o.reward.prior,gained:o.reward.gained};
     if (o.practice === true) c.practice = true;
-    if (o.s === "done" || o.s === "gave-up") { c.s = o.s; c.b = Number(o.b) || c.a; }
+    if (o.s === "done" || o.s === "gave-up" || o.s==="released" || o.s==="invalid") { c.s = o.s; c.b = Number(o.b) || c.a; }
     if (o.m === "spun" || o.m === "picked" || o.m === "friend") c.m = o.m;
     if (typeof o.packId === "string" && /^pack-[A-Za-z0-9_-]{6,100}$/.test(o.packId)) c.packId = o.packId;
     if (typeof o.n === "string" && o.n) c.n = o.n.slice(0, 500);
     if (c.s === "done" && Number(o.r) >= 1 && Number(o.r) <= 10) c.r = Math.round(Number(o.r));
-    if (c.s === "done" && Number(o.p) >= 1) c.p = Math.min(Math.round(Number(o.p)), 99999 * 60 + 59);
+    if ((c.s === "done" || c.s==="released") && Number(o.p) >= 1) c.p = Math.min(Math.round(Number(o.p)), 99999 * 60 + 59);
     return c;
   }
   function restore() {
@@ -3907,15 +4000,15 @@ body::before, body::after { content:none !important; display:none !important; }
         return (arr || []).map(function (k) { return byKey[k]; }).filter(Boolean).map(function (g) { return g.i; });
       };
       S.selected = (d.selected || []).filter(function (p) { return NAMES[p]; });
-      S.chOn = d.chOn === true;
+      S.chOn = true;
       S.tab = ["search", "saved", "played", "hidden", "recent", "pools"].indexOf(d.tab) > -1 ? d.tab : "search";
       S.saved = new Set(toIdx(d.saved)); S.played = new Set(toIdx(d.played)); S.hidden = new Set(toIdx(d.hidden));
       S.recent = toIdx(d.recent); S.spinPools = cleanSpinPools(d.spinPools);
       lastSpinIndex = S.recent.length ? S.recent[0] : null;
       S.challenge = challengeIn(d.challenge);
       if (S.challenge && S.challenge.s) S.challenge = null;
-      S.log = (Array.isArray(d.log) ? d.log : []).map(challengeIn).filter(function (c) { return c && c.s; }).slice(0, 300);
-      S.trash = trashLoad(d.trash); S.packData = cleanPackData(d.packData);
+      S.log = (Array.isArray(d.log) ? d.log : []).map(challengeIn).filter(function (c) { return c && c.s; });
+      S.trash = trashLoad(d.trash); restoreChapters(d); S.packData = cleanPackData(d.packData);
     } catch (e) { /* ignore a corrupt or blocked store */ }
   }
 
@@ -3936,7 +4029,7 @@ body::before, body::after { content:none !important; display:none !important; }
       var seen = Object.create(null), custom = [];
       (activeSpinPool.keys || []).forEach(function (key) {
         var g = byKey[key];
-        if (g && !seen[g.i] && !S.played.has(g.i) && !S.hidden.has(g.i)) { seen[g.i] = 1; custom.push(g); }
+        if (g && g.value && !seen[g.i] && !S.played.has(g.i) && !S.hidden.has(g.i)) { seen[g.i] = 1; custom.push(g); }
       });
       return custom;
     }
@@ -4193,7 +4286,7 @@ body::before, body::after { content:none !important; display:none !important; }
     sgdbPending[key] = promise; return promise;
   }
   function sgdbUpdateCurrentGame() {
-    var current = S.chOn && S.challenge && games[S.challenge.i] ? games[S.challenge.i] : (!S.chOn ? picked : null);
+    var current = wheelResult();
     if (current) requestSGDBArtwork(current, false);
   }
   if (sgdbBridgeUrl) { var savedBridgeInput = $("sgdb-bridge-url"); if (savedBridgeInput) savedBridgeInput.value = sgdbBridgeUrl; sgdbStatus("Artwork bridge URL saved. Test the bridge or select a game to load artwork."); }
@@ -4262,6 +4355,7 @@ body::before, body::after { content:none !important; display:none !important; }
     // Never pad the wheel with unrelated showcase consoles. Every logo represents a console
     // in the current spin pool. With no filters selected, that pool is the entire console list.
     var ids = uniqueVortexIds();
+    if (!S.challenge) { const available=new Set(questPool().map(g=>g.platform)); if(available.size) return ids.filter(id=>available.has(id)); }
     return ids.length ? ids : PLATFORMS.map(function (p) { return p[0]; });
   }
   function logoNodeHTML(id, index, count) {
@@ -4420,9 +4514,7 @@ body::before, body::after { content:none !important; display:none !important; }
     watchVortexLogos();
     drawWheelCenterLogo();
     if (rolling) setVortexCenter(rolling);
-    else if (S.challenge && games[S.challenge.i]) setVortexCenter(games[S.challenge.i]);
-    else if (picked) setVortexCenter(picked);
-    else setVortexCenter(null);
+    else setVortexCenter(wheelResult());
   }
   function spinTo(pid) {
     if(familiar)familiar.spin();
@@ -4499,7 +4591,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (spinPrepTimer) { clearTimeout(spinPrepTimer); spinPrepTimer = null; }
     settleVortex();
     stage.classList.remove('is-spinning', 'is-charging'); stage.classList.remove('landed'); wheel.classList.remove('is-winner');
-    if (S.challenge && games[S.challenge.i]) setVortexCenter(games[S.challenge.i]); else if (picked) setVortexCenter(picked); else setVortexCenter(null);
+    setVortexCenter(wheelResult());
     void stage.offsetWidth;
     stage.classList.add('landed'); wheel.classList.add('is-winner');
     setTimeout(function () { stage.classList.remove('landed'); wheel.classList.remove('is-winner'); }, 1200);
@@ -4509,7 +4601,7 @@ body::before, body::after { content:none !important; display:none !important; }
   var VIEW_KEY = "game-roullete:view", VIEWS = ["spin", "challenge", "achievements", "games", "more"], view = "spin";
   try { var vv = sagaStore.getItem(VIEW_KEY); if (VIEWS.indexOf(vv) > -1) view = vv; } catch (e) {}
   function setView(v, keepScroll) {
-    if (VIEWS.indexOf(v) < 0) return;
+    if (rolling || VIEWS.indexOf(v) < 0) return;
     view = v;
     // Every section is its own scroll container. Hiding a section therefore
     // preserves that section's native scrollTop without touching document scroll.
@@ -4521,7 +4613,7 @@ body::before, body::after { content:none !important; display:none !important; }
     try { sagaStore.setItem(VIEW_KEY, v); } catch (e) {}
     if (v === "achievements") raRefresh(false);
 
-    if (v === "challenge" && typeof raLoad === "function" && S.challenge && games[S.challenge.i] && raLinked()) raLoad(games[S.challenge.i], true);
+    if (!rolling && v === "challenge" && typeof raLoad === "function" && S.challenge && games[S.challenge.i] && raLinked()) raLoad(games[S.challenge.i], true);
   }
 
   function renderPlatforms() {
@@ -4584,62 +4676,28 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function renderSummary() {
     renderWheel();
-    var gameCount = $("header-game-count"); if (gameCount) gameCount.textContent = rows.length.toLocaleString();
-    var skipped, left, right = "";
-    $("draw").classList.toggle("is-challenge", S.chOn);
-    document.documentElement.classList.toggle("is-challenge", S.chOn);
-    renderActivePoolNotice();
-    $("library").classList.remove("is-muted");
-    $("draw-caption").textContent = S.chOn ? "Quest" : (activeSpinPool ? "Custom Spin Pool" : "Game Selector");
-    $("hero-sub").textContent = S.chOn ? (S.selected.length ? "Draw a quest from your consoles and aim for 100%." : "Draw a quest from any console and aim for 100%.") : (activeSpinPool ? ("Spinning only from “" + activeSpinPool.name + "”.") : "Spin for a game or turn on Quest mode for a 100% challenge.");
-    if (S.chOn) {
-      var out = new Set(S.hidden); S.log.forEach(function (c) { if (c.s === "done" && !c.practice) out.add(c.i); });
-      var n = games.filter(function (g) { return chOk(g.platform) && !out.has(g.i); }).length;
-      left = "<strong>" + n.toLocaleString() + "</strong> games in the pool";
-      right = "<span>" + (S.selected.length ? S.selected.length + (S.selected.length === 1 ? " console" : " consoles") : "every console") + "</span>";
-      var locked = !!S.challenge && !rolling;
-      $("draw").classList.toggle("is-locked", locked);
-      spin.hidden = false;
-      spin.disabled = locked || !!rolling || n === 0;
-      spin.setAttribute("aria-label", locked ? "Wheel locked while a quest is in progress" : "Roll a random quest");
-      spin.innerHTML = (locked ? ICON.lock : ICON.dice) + "<span>" + (rolling ? "Rolling…" : locked ? "Locked" : "Draw quest") + "</span>";
-    } else {
-      var list = pool(), custom = !!activeSpinPool, none = !custom && !S.selected.length, empty = !none && !list.length;
-      skipped = custom ? Math.max(0, (activeSpinPool.keys || []).length - list.length) : skippedCount();
-      if (none) left = '<button type="button" class="text-action" data-act="scroll-consoles">Choose consoles</button>';
-      else if (empty) left = "No eligible games left in this pool";
-      else left = "<strong>" + list.length.toLocaleString() + "</strong> eligible " + (list.length === 1 ? "game" : "games") +
-        (custom ? ' <span class="muted">in ' + esc(activeSpinPool.name) + '</span>' : "") +
-        (skipped ? ' <span class="muted">· ' + skipped + " played or hidden</span>" : "");
-      if (custom) {
-        var systemCount = wheelSlots().length;
-        right = '<span>' + systemCount + (systemCount === 1 ? ' system' : ' systems') + '</span><button type="button" class="text-action spin-pool-exit" data-act="spin-pool-clear">Exit pool</button>';
-      } else if (!none && !empty) right = "<span>" + S.selected.length + (S.selected.length === 1 ? " system" : " systems") + "</span>";
-      $("draw").classList.remove("is-locked");
-      spin.hidden = false;
-      spin.disabled = list.length === 0 || !!rolling;
-      spin.setAttribute("aria-label", none ? "Select consoles before spinning" : empty ? "No matching games available" : "Spin for a random game");
-      spin.innerHTML = (picked ? ICON.rotate : ICON.dice) + "<span>" + (rolling ? "Spinning…" : picked ? "Spin again" : "Spin the wheel") + "</span>";
+
+    $("draw").classList.add("is-challenge");
+    document.documentElement.classList.add("is-challenge");
+    $("draw-caption").textContent="Blind quest";
+    var n=questPool().length, locked=!!S.challenge && !rolling;
+    $("header-game-count").textContent=n.toLocaleString();
+    $("hero-sub").textContent=questStatus(n);
+    $("draw").classList.toggle("is-locked",locked);
+    spin.disabled=!!rolling || (!locked && !n);
+    var label=rolling ? "Spinning..." : locked ? "View quest" : "Accept Quest";
+    spin.innerHTML=(locked ? ICON.lock : ICON.dice)+"<span>"+label+"</span>";
+    spin.setAttribute("aria-label",label);
+    spin.setAttribute("aria-busy",String(!!rolling));
+    $("ch-switch").hidden=true;
+    $("summary").textContent="";
+    var center=$("wheel-spin");
+    if (center) {
+      center.disabled=spin.disabled;
+      center.setAttribute("aria-label",label); center.title=label;
+      center.classList.toggle("is-busy",!!rolling);
     }
-    spin.setAttribute("aria-busy", String(!!rolling));
-    $("ch-switch").disabled = !!rolling;
-    if (rolling) {
-      spin.setAttribute("aria-label", S.chOn ? "Rolling a quest" : "Spinning for a game");
-      spin.innerHTML = '<i class="spin-meter" aria-hidden="true"></i><i class="spin-gem" aria-hidden="true"></i><span>' + (S.chOn ? "Rolling…" : "Spinning…") + '</span>';
-    }
-    var reroll = document.querySelector("#card .reroll");
-    if (reroll) reroll.disabled = spin.disabled;
-    $("summary").innerHTML = S.chOn || activeSpinPool ? ("<span>" + left + "</span>" + right) : "";
-    var centerSpin = wheel && wheel.querySelector(".vortex-center");
-    if (centerSpin) {
-      centerSpin.disabled = !!spin.disabled;
-      var centerLabel = spin.getAttribute("aria-label") || (S.chOn ? "Roll a random quest" : "Spin for a random game");
-      centerSpin.setAttribute("aria-label", centerLabel);
-      centerSpin.title = centerLabel;
-      centerSpin.classList.toggle("is-busy", !!rolling);
-      centerSpin.classList.toggle("is-locked", !!(S.chOn && S.challenge && !rolling));
-    }
-    renderPoolBrowser();
+    $("pool-side-panel").hidden=true;
   }
 
   // ---------------------------------------------------------------- dashboard: at-a-glance panels (derived from the existing saved state)
@@ -4689,7 +4747,7 @@ body::before, body::after { content:none !important; display:none !important; }
       btn("share", "Share", null, ICON.share, "Share") + "</div>";
   }
   function poolMatches() {
-    var all = pool();
+    var all = S.chOn ? questPool() : pool();
     var q = norm(poolSearchQuery || "");
     if (!q || q.length < 2) return [];
     return all.filter(function (g) {
@@ -4697,12 +4755,13 @@ body::before, body::after { content:none !important; display:none !important; }
     });
   }
   function poolResultsMarkup() {
-    var totalPool = pool().length;
     var rawQuery = String(poolSearchQuery || "").trim();
     var q = norm(rawQuery);
-    if (!S.selected.length && !activeSpinPool) return '<div class="pool-empty-state">Choose consoles to see available games.</div>';
+    if (!S.chOn && !S.selected.length && !activeSpinPool) return '<div class="pool-empty-state">Choose consoles to see available games.</div>';
+    var totalPool = (S.chOn ? questPool() : pool()).length;
+    if (S.chOn && !totalPool) return '<div class="pool-empty-state">Choose another console for a verified quest.</div>';
     if (!totalPool) return '<div class="pool-empty-state">' + (activeSpinPool ? 'No eligible games remain in this custom pool. Edit the saved list or restore a played / hidden game.' : 'No eligible games in this selection. Check your Played and Hidden lists or choose more consoles.') + '</div>';
-    if (!rawQuery) return '<div class="pool-empty-state pool-search-prompt"><span class="relic glass" aria-hidden="true"></span><strong>Search games</strong><span>Search by title or console to see what the wheel can pick.</span></div>';
+    if (!rawQuery) return '<div class="pool-empty-state pool-search-prompt"><span class="relic glass" aria-hidden="true"></span><strong>Search games</strong><span>Search by title or console.</span></div>';
     if (q.length < 2) return '<div class="pool-empty-state">Type at least two characters to search.</div>';
     var matches = poolMatches();
     if (!matches.length) return '<div class="pool-empty-state">No eligible games match “' + esc(rawQuery) + '”. Try another title or console.</div>';
@@ -4719,18 +4778,19 @@ body::before, body::after { content:none !important; display:none !important; }
     return rows + more + capped;
   }
   function poolBrowserMarkup() {
-    var total = pool().length;
+    var total = (S.chOn ? questPool() : pool()).length;
     var countLabel = total.toLocaleString() + (total === 1 ? ' game' : ' games');
     var custom = !!activeSpinPool;
     var isSearchPool = !!(activeSpinPool && !activeSpinPool.id);
     var subline = custom ? ('Search inside “' + esc(activeSpinPool.name) + '”.') : (!S.selected.length ? 'Select consoles to see what can be drawn.' :
       (total ? '' : 'No eligible games for the current selection.'));
+    if (S.chOn) subline = sagaDemo ? "Simulated sets" : "Quest progress syncs when an achievement set is available.";
     var clearPool = custom ? '<button type="button" class="pool-exit-button" data-act="spin-pool-clear">' + (isSearchPool ? 'Clear Search Pool' : 'Exit Saved Pool') + '<span aria-hidden="true">×</span></button>' : '';
     return '<div class="pool-browser">' +
-      '<div class="pool-browser-heading"><div class="pool-browser-heading-copy"><span class="pool-browser-kicker">ELIGIBLE FOR YOUR SPIN</span><strong>' + (custom ? (isSearchPool ? 'Search Spin Pool' : 'Custom Pool Games') : 'Eligible Games') + '</strong><small>' + subline + '</small></div>' +
+      '<div class="pool-browser-heading"><div class="pool-browser-heading-copy"><span class="pool-browser-kicker">ELIGIBLE FOR YOUR SPIN</span><strong>' + (custom ? (isSearchPool ? 'Search Spin Pool' : 'Custom Pool Games') : S.chOn ? 'Quest candidates' : 'Eligible Games') + '</strong><small>' + subline + '</small></div>' +
       '<span class="pool-browser-count"><b>' + countLabel + '</b><small>' + (custom ? wheelSlots().length + ' ' + (wheelSlots().length === 1 ? 'SYSTEM' : 'SYSTEMS') : S.selected.length + ' ' + (S.selected.length === 1 ? 'CONSOLE' : 'CONSOLES')) + '</small></span></div>' +
       clearPool +
-      '<div class="pool-search-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.4 4.4"></path></svg><input id="pool-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search by game or console…" aria-label="Search eligible games in the active spin pool" value="' + esc(poolSearchQuery) + '"' + ((!total || (!S.selected.length && !activeSpinPool)) ? ' disabled' : '') + '><button type="button" class="pool-search-clear" data-act="pool-search-clear" aria-label="Clear search"' + (poolSearchQuery ? '' : ' hidden') + '>×</button></div>' +
+      '<div class="pool-search-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.4 4.4"></path></svg><input id="pool-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search by game or console…" aria-label="Search eligible games in the active spin pool" value="' + esc(poolSearchQuery) + '"' + ((!total || (!S.chOn && !S.selected.length && !activeSpinPool)) ? ' disabled' : '') + '><button type="button" class="pool-search-clear" data-act="pool-search-clear" aria-label="Clear search"' + (poolSearchQuery ? '' : ' hidden') + '>×</button></div>' +
       '<div class="pool-results" id="pool-results" role="list" aria-label="Search results from selected consoles">' + poolResultsMarkup() + '</div>' +
       '<div class="pool-browser-footer" id="pool-browser-footer">' + (total ? (poolSearchQuery.trim() ? 'Search results update as you type' : 'Your games are ready. Search for a title.') : 'Your games update when you select consoles') + '</div>' +
       '</div>';
@@ -4743,7 +4803,7 @@ body::before, body::after { content:none !important; display:none !important; }
     var results = $("pool-results"), footer = $("pool-browser-footer"), clear = document.querySelector(".pool-search-clear");
     if (!results) return;
     results.innerHTML = poolResultsMarkup();
-    var totalPool = pool().length, matches = poolMatches(), q = String(poolSearchQuery || "").trim();
+    var totalPool = (S.chOn ? questPool() : pool()).length, matches = poolMatches(), q = String(poolSearchQuery || "").trim();
     if (clear) clear.hidden = !q;
     if (footer) {
       if (!S.selected.length && !activeSpinPool) footer.textContent = 'Your games update when you select consoles';
@@ -4757,11 +4817,20 @@ body::before, body::after { content:none !important; display:none !important; }
     window.setTimeout(function () {
       var result = $("card");
       if (!result || result.hidden || curView() !== "spin" || !result.classList.contains("is-revealed")) return;
-      (document.querySelector("#spin-grid .fam-dock")||result).scrollIntoView({block:"start", behavior:calm() ? "auto" : "smooth"});
+      var panel = $("view-spin"), bounds = panel.getBoundingClientRect();
+      var controls = result.querySelector(".reveal-controls") || result;
+      var guide = document.querySelector("#spin-grid .fam-dock") || result;
+      // Keep the choices on screen, including for long titles and portrait displays.
+      var delta = Math.max(guide.getBoundingClientRect().top - bounds.top - 14,
+        controls.getBoundingClientRect().bottom - bounds.bottom + 20);
+      panel.scrollTo({top:panel.scrollTop + delta, behavior:calm() ? "auto" : "smooth"});
     }, 180);
   }
 
   function artworkStageHTML(g, overline, pill, subline, metaHTML) {
+    if (S.challenge?.i === g.i && !S.challenge.quest && !S.challenge.practice) {
+      metaHTML += '<span class="chapter-quote" data-quote="' + g.i + '">' + previewGold(g) + '</span>';
+    }
     var cached = sgdbCached(g), hero = cached && sgdbSafeURL(cached.hero), logo = cached && sgdbSafeURL(cached.logo);
     var fallback = artURL(g) || "";
     var image = hero || fallback;
@@ -4774,6 +4843,9 @@ body::before, body::after { content:none !important; display:none !important; }
       '</section>';
   }
 
+  function wheelResult() {
+    return S.chOn && S.challenge ? games[S.challenge.i] : picked;
+  }
   function renderCard() {
     var fresh = card.cloneNode(false);
     var showCard = false;
@@ -4785,14 +4857,7 @@ body::before, body::after { content:none !important; display:none !important; }
       showCard = true;
       fresh.className = "game-card is-revealed game-result-card is-challenge-result is-artwork-first";
       var challengeMeta = '<span class="game-meta-item game-platform-pill"><i aria-hidden="true"></i><span>' + esc(NAMES[cg.platform]) + '</span></span><span class="game-meta-item game-fact-pill">GOAL: 100%</span>';
-      fresh.innerHTML = artworkStageHTML(cg, "ACTIVE QUEST", "IN PROGRESS", "Your current completion quest.", challengeMeta);
-    } else if (!S.chOn && picked) {
-      showCard = true;
-      fresh.className = "game-card is-revealed game-result-card is-wheel-result is-artwork-first";
-      var pickedMeta = '<span class="game-meta-item game-platform-pill"><i aria-hidden="true"></i><span>' + esc(NAMES[picked.platform]) + '</span></span>' +
-        (picked.year ? '<span class="game-meta-item game-fact-pill">' + esc(String(picked.year)) + '</span>' : '') +
-        (picked.genre ? '<span class="game-meta-item game-fact-pill">' + esc(picked.genre) + '</span>' : '');
-      fresh.innerHTML = artworkStageHTML(picked, "WHEEL PICK", "", activeSpinPool ? ("Selected from " + activeSpinPool.name + ".") : "", pickedMeta) + '<div class="game-card-actions-slot"></div>';
+      fresh.innerHTML = artworkStageHTML(cg, chapterLabel(S.challenge), "IN PROGRESS", "Your current completion quest.", challengeMeta);
     } else {
       fresh.className = "game-card game-result-card is-empty";
       fresh.innerHTML = '';
@@ -4802,31 +4867,19 @@ body::before, body::after { content:none !important; display:none !important; }
       back.className = "return-wheel";
       back.type = "button";
       back.textContent = "↑ Back to wheel";
-      back.onclick = function () {
+      function returnToWheel() {
         $("view-spin").scrollTo({top:0,behavior:calm() ? "auto" : "smooth"});
         if (!spin.disabled) spin.focus({preventScroll:true});
-      };
+      }
+      back.onclick = returnToWheel;
       var controls = document.createElement("div");
       controls.className = "reveal-controls";
       controls.appendChild(back);
-      if (!S.chOn) {
-        var again = document.createElement("button");
-        again.type = "button";
-        again.className = "btn-gold reroll";
-        again.innerHTML = ICON.rotate + "<span>Spin again</span>";
-        again.onclick = function () {
-          if (rolling || S.chOn || spin.disabled) return;
-          back.click();
-          runSpinAction();
-        };
-        controls.appendChild(again);
-      } else {
-        var track=document.createElement("button");
-        track.type="button"; track.className="btn-gold";
-        track.dataset.go="challenge"; track.textContent="View quest";
-        controls.appendChild(track);
-      }
-      fresh.appendChild(controls);
+      var track=document.createElement("button");
+      track.type="button"; track.className="btn-gold";
+      track.dataset.go="challenge"; track.textContent="View quest";
+      controls.appendChild(track);
+      fresh.insertBefore(controls, fresh.querySelector(".game-card-actions-slot"));
     }
     fresh.hidden = !showCard;
     card.replaceWith(fresh); card = fresh;
@@ -4840,7 +4893,7 @@ body::before, body::after { content:none !important; display:none !important; }
     }
     renderHead();
     if (!rolling) {
-      var artworkGame = S.chOn ? (S.challenge && games[S.challenge.i] ? games[S.challenge.i] : null) : picked;
+      var artworkGame = wheelResult();
       if (artworkGame) requestSGDBArtwork(artworkGame, false);
     }
   }
@@ -4860,19 +4913,77 @@ body::before, body::after { content:none !important; display:none !important; }
     else if (tab === "played") ids = Array.from(S.played).reverse();
     else if (tab === "hidden") ids = Array.from(S.hidden).reverse();
     else ids = S.recent.slice();
-    return ids.map(function (i) { return games[i]; });
+    return ids.map(function (i) { return games[i]; }).filter(function(g){return g && g.value;});
+  }
+  var libraryPage = 0, pageSize = 30;
+  var libTier = $("lib-tier");
+  ChapterRanks.codes.slice().reverse().forEach(function (code) { libTier.add(new Option("Rank " + code,code)); });
+  var libSort = $("lib-sort"), libSystem = $("lib-platform"), libSource = $("lib-source");
+  PLATFORMS.forEach(function (p) { libSystem.add(new Option(p[1],p[0])); });
+  [libSort,libTier,libSystem,libSource].forEach(function (control) {
+    control.addEventListener("change", function () { libraryPage = 0; renderRows(); });
+  });
+  $("lib-prev").onclick = function () { libraryPage--; renderRows(); };
+  $("lib-next").onclick = function () { libraryPage++; renderRows(); };
+  function changeLibraryPage(step) {
+    libraryPage+=step;
+    renderRows();
+    $("lib-tools").scrollIntoView({block:"start"});
+    $("lib-sort").focus({preventScroll:true});
+  }
+  $("lib-back").onclick = function () { changeLibraryPage(-1); };
+  $("lib-forward").onclick = function () { changeLibraryPage(1); };
+  function libraryFilter(g) {
+    if (libTier.value && ChapterRanks.rank(g.value.payout) !== libTier.value) return false;
+    if (libSystem.value && g.platform !== libSystem.value) return false;
+    if (libSource.value === "reported") return g.value.basis === "completionist";
+    if (libSource.value === "estimated") return g.value.basis !== "completionist";
+    return true;
   }
   function searchResults() {
     var tokens = norm(S.query).split(" ").filter(Boolean);
-    if (!tokens.length || norm(S.query).length < 2) return null;
-    var hits = games.filter(function (g) {
-      return tokens.every(function (t) { return g.norm.indexOf(t) > -1; });
+    return libraryGames.filter(function (g) {
+      return libraryFilter(g) && tokens.every(function (t) { return g.norm.includes(t); });
     });
-    var first = tokens[0];
-    hits.sort(function (a, b) {
-      return (b.norm.indexOf(first) === 0) - (a.norm.indexOf(first) === 0);
+  }
+  var titleOrder = new Intl.Collator("en", {numeric:true, sensitivity:"base"});
+  function sortGames(list) {
+    var mode = libSort.value, query = norm(S.query);
+    if (!mode && S.tab !== "search") return;
+    function relevance(g) {
+      if (!query) return 0;
+      return g.norm === query ? 0 : g.norm.startsWith(query) ? 1 : 2;
+    }
+    list.sort(function (a,b) {
+      var x=a.value, y=b.value, order=0;
+      // Rank thresholds are monotone, so payout also sorts within each tier.
+      if (mode === "high") order = y.payout-x.payout;
+      else if (mode === "low") order = x.payout-y.payout;
+      else if (mode === "short") order = x.hours-y.hours;
+      else if (mode === "long") order = y.hours-x.hours;
+      else if (!mode) order = relevance(a)-relevance(b);
+      return order || titleOrder.compare(a.title,b.title) || a.i-b.i;
     });
-    return hits;
+  }
+  function timeLabel(g) {
+    var v=g.value, minutes=Math.max(1,Math.round(v.hours*60));
+    var duration=(minutes>=60 ? Math.floor(minutes/60)+"h " : "")+(minutes%60 ? minutes%60+"m" : "");
+    var reported=v.basis==="completionist";
+    var detail=reported ? "Completionist average from "+v.samples.toLocaleString()+" submission"+(v.samples===1?"":"s") :
+      v.basis==="median" ? "Estimated from the median for "+({"system+genre":"this system and genre",system:"this system",genre:"this genre",all:"all systems"}[v.cohort]) :
+      "Estimated from HLTB "+(v.basis==="story" ? "Main Story" : "Main + Extras")+" and typical completion ratios";
+    if(v.id) detail+=" (20"+v.year+" snapshot)";
+    var label=reported ? "HLTB "+duration : "Est. "+duration;
+    var time=v.id ? '<a href="https://howlongtobeat.com/game/'+v.id+'" target="_blank" rel="noopener noreferrer" title="'+esc(detail)+'">'+label+'</a>' :
+      '<span title="'+esc(detail)+'">'+label+'</span>';
+    return '<span class="lib-time">'+time+(reported && v.samples<5 ? ' &middot; '+v.samples+' poll'+(v.samples===1?'':'s') : '')+
+      '</span>';
+  }
+  function libraryPrice(g) {
+    var v=g.value;
+    return '<div class="lib-worth" title="Mastery payout &middot; '+(v.provisional ? 'Provisional difficulty ' : 'Difficulty ')+v.difficulty+'/5">'+
+      ChapterRanks.badge(v.payout,true)+'<span class="lib-gold"><i class="gold-coin" aria-hidden="true"></i>'+
+      v.payout.toLocaleString("en-US")+' Gold</span></div>';
   }
   function rowHTML(g) {
     function b(act, label, on, icon) {
@@ -4880,11 +4991,11 @@ body::before, body::after { content:none !important; display:none !important; }
         '" aria-label="' + label + " " + esc(g.title) + '" title="' + label + '">' + icon + "</button>";
     }
     return '<li class="row">' + coverHTML(g, "cover-row") + '<div class="row-main"><span class="row-title">' + esc(g.title) + '</span><span class="row-meta">' +
-      esc(metaText(g)) + '</span></div><div class="row-actions">' + b("save", "Save", S.saved.has(g.i), ICON.heart) +
+      esc(metaText(g)) + '</span>' + timeLabel(g) + '</div>' + libraryPrice(g) + '<div class="row-actions">' + b("save", "Save", S.saved.has(g.i), ICON.heart) +
       b("played", "Mark played", S.played.has(g.i), ICON.checkBtn) + b("hide", "Never show", S.hidden.has(g.i), ICON.eyeOff) + "</div></li>";
   }
   function renderTabs() {
-    var counts = { saved: S.saved.size, played: S.played.size, hidden: S.hidden.size, pools: S.spinPools.length };
+    var counts = { saved: listFor("saved").length, played: listFor("played").length, hidden: listFor("hidden").length, pools: S.spinPools.length };
     $("tabs").innerHTML = TABS.map(function (t) {
       var on = S.tab === t[0], c = counts[t[0]];
       return '<button type="button" role="tab" class="tab" id="tab-' + t[0] + '" data-tab="' + t[0] + '" aria-selected="' + on +
@@ -4894,7 +5005,7 @@ body::before, body::after { content:none !important; display:none !important; }
   function poolBuilderGames() {
     var tokens = norm(poolBuilderQuery).split(" ").filter(Boolean);
     if (!tokens.length || norm(poolBuilderQuery).length < 2) return [];
-    return games.filter(function (g) {
+    return libraryGames.filter(function (g) {
       var hay = g.norm + " " + norm(NAMES[g.platform] || "");
       return tokens.every(function (t) { return hay.indexOf(t) > -1; });
     });
@@ -4916,7 +5027,7 @@ body::before, body::after { content:none !important; display:none !important; }
     return html;
   }
   function poolDraftSelectionHTML() {
-    var selected = poolDraftKeys.map(function (k) { return byKey[k]; }).filter(Boolean);
+    var selected = poolDraftKeys.map(function (k) { return byKey[k]; }).filter(function(g){return g && g.value;});
     if (!selected.length) return '<div class="spin-pool-selected-empty">No games added yet.</div>';
     return '<div class="spin-pool-selected-list">' + selected.slice(0, 8).map(function (g) {
       return '<span class="spin-pool-chip">' + esc(g.title) + '<button type="button" data-act="pool-builder-remove" data-k="' + esc(keyOf(g.i)) + '" aria-label="Remove ' + esc(g.title) + '">×</button></span>';
@@ -4948,8 +5059,8 @@ body::before, body::after { content:none !important; display:none !important; }
       var systems = [], eligibleCount = 0;
       item.games.forEach(function (k) {
         var g = byKey[k];
-        if (g && systems.indexOf(g.platform) < 0) systems.push(g.platform);
-        if (g && !S.played.has(g.i) && !S.hidden.has(g.i)) eligibleCount++;
+        if (g && g.value && systems.indexOf(g.platform) < 0) systems.push(g.platform);
+        if (g && g.value && !S.played.has(g.i) && !S.hidden.has(g.i)) eligibleCount++;
       });
       return '<article class="spin-pool-card"><div class="spin-pool-card-top"><div class="spin-pool-card-copy"><span class="spin-pool-card-kicker">SAVED SPIN POOL</span><h3>' + esc(item.name) + '</h3><p>' + item.games.length.toLocaleString() + (item.games.length === 1 ? ' game' : ' games') + ' · ' + eligibleCount.toLocaleString() + ' available · ' + systems.length + (systems.length === 1 ? ' system' : ' systems') + '</p></div><span class="spin-pool-card-symbol" aria-hidden="true">✳</span></div>' +
         '<div class="spin-pool-card-actions"><button type="button" class="btn-gold" data-act="pool-spin" data-id="' + esc(item.id) + '"' + (eligibleCount ? '' : ' disabled') + '>Spin this list</button><button type="button" class="btn-soft" data-act="pool-edit" data-id="' + esc(item.id) + '">Edit / rename</button><button type="button" class="btn-soft" data-act="pool-duplicate" data-id="' + esc(item.id) + '">Duplicate</button><button type="button" class="btn-soft spin-pool-delete" data-act="pool-delete" data-id="' + esc(item.id) + '">Delete</button></div></article>';
@@ -4978,15 +5089,15 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function startPoolSpin(item) {
     if (!item) return;
-    if (S.chOn) { toast("Turn off Quest Mode before using a custom spin pool"); return; }
+    if (S.chOn) { toast("Blind quests draw from your selected consoles"); return; }
     var entry = { id: item.id, name: item.name, keys: item.games.slice() };
-    var eligible = entry.keys.filter(function (k) { var g = byKey[k]; return g && !S.played.has(g.i) && !S.hidden.has(g.i); });
+    var eligible = entry.keys.filter(function (k) { var g = byKey[k]; return g && g.value && !S.played.has(g.i) && !S.hidden.has(g.i); });
     if (!eligible.length) { toast("No eligible games remain in this pool. Edit the list or restore a played / hidden game."); return; }
     activeSpinPool = { id: entry.id || "", name: entry.name, keys: entry.keys };
     picked = null; setView("spin"); renderCard(); refresh(); runSpinAction();
   }
   function startSearchSpin() {
-    if (S.chOn) { toast("Turn off Quest Mode before using Search Spin"); return; }
+    if (S.chOn) { toast("Blind quests draw from your selected consoles"); return; }
     var matches = searchResults() || [];
     var keys = matches.map(function (g) { return keyOf(g.i); });
     var eligible = matches.filter(function (g) { return !S.played.has(g.i) && !S.hidden.has(g.i); });
@@ -4995,38 +5106,33 @@ body::before, body::after { content:none !important; display:none !important; }
     picked = null; setView("spin"); renderCard(); refresh(); runSpinAction();
   }
 
-  var CAP = 60, discIds = [];
-  function discList() {
-    var out = [];
-    discIds = discIds.filter(function (i) { return games[i] && !S.hidden.has(i) && !S.played.has(i); });
-    if (discIds.length < 6) {
-      var pool = games.filter(function (g) { return !S.hidden.has(g.i) && !S.played.has(g.i) && discIds.indexOf(g.i) < 0 && (!S.selected.length || S.selected.indexOf(g.platform) > -1); });
-      while (discIds.length < 6 && pool.length) { var k = randomIndex(pool.length); if (k < 0) break; discIds.push(pool[k].i); pool.splice(k, 1); }
-    }
-    discIds.forEach(function (i) { out.push(games[i]); });
-    return out;
-  }
   var animRows = false;
   function renderRows() {
-    var note = $('list-note'), ul = $('rows'), list, extra = '';
-    var poolsRoot = $('spin-pools-root'), poolsView = S.tab === 'pools';
-    $('search-box').hidden = S.tab !== 'search';
-    note.hidden = poolsView; ul.hidden = poolsView; if (poolsRoot) poolsRoot.hidden = !poolsView;
+    var note=$("list-note"), ul=$("rows"), extra="", poolsView=S.tab==="pools";
+    $("search-box").hidden=S.tab!=="search";
+    $("lib-tools").hidden=note.parentNode.hidden=ul.hidden=poolsView;
+    $("lib-bottom").hidden=true;
+    $("spin-pools-root").hidden=!poolsView;
     if (poolsView) { renderSpinPools(); return; }
-    if (S.tab === 'search') {
-      list = searchResults();
-      if (list === null) {
-        var dl = discList();
-        note.textContent = 'Type at least 2 letters to search all ' + games.length.toLocaleString() + ' games. Or try one of these' + (S.selected.length ? ' from your consoles' : '') + ':';
-        ul.innerHTML = dl.map(rowHTML).join('') + '<li class="disc-more"><button type="button" class="btn-soft" data-act="disc-shuffle">Shuffle suggestions</button></li>';
-        ul.classList.add('no-anim'); return;
-      }
-      if (!list.length) { note.textContent = 'No games match “' + S.query.trim() + '”.'; ul.innerHTML = ''; return; }
-      var eligibleSearchCount = list.filter(function (g) { return !S.played.has(g.i) && !S.hidden.has(g.i); }).length;
-      note.textContent = list.length > CAP ? 'Showing the first ' + CAP + ' of ' + list.length.toLocaleString() + ' matches.' : list.length + (list.length === 1 ? ' match' : ' matches');
+    var list=S.tab==="search" ? searchResults() : listFor(S.tab).filter(libraryFilter);
+    libSort.options[0].textContent=S.tab==="search" ? (norm(S.query)?"Best match":"Default") : "Newest first";
+    sortGames(list);
+    var pages=Math.ceil(list.length/pageSize);
+    libraryPage=Math.max(0,Math.min(pages-1,libraryPage));
+    var start=libraryPage*pageSize;
+    $("lib-pages").hidden=pages<=1;
+    $("lib-bottom").hidden=pages<=1;
+    $("lib-back").disabled=libraryPage===0;
+    $("lib-forward").disabled=libraryPage>=pages-1;
+    $("lib-page").textContent=(libraryPage+1)+" / "+pages;
+    $("lib-prev").disabled=libraryPage===0;
+    $("lib-next").disabled=libraryPage>=pages-1;
+    note.textContent=list.length ? (start+1).toLocaleString()+"\u2013"+Math.min(list.length,start+pageSize).toLocaleString()+" of "+list.length.toLocaleString()+(list.length===1?" game":" games") : "No games match these filters.";
+    if (S.tab==="search" && list.length && norm(S.query)) {
+      var eligibleSearchCount=list.filter(function(g){return !S.played.has(g.i) && !S.hidden.has(g.i);}).length;
       extra = '<li class="search-spin-callout"><div class="search-spin-copy"><strong>Spin only these results</strong><span>' + eligibleSearchCount.toLocaleString() + ' eligible ' + (eligibleSearchCount === 1 ? 'game' : 'games') + ' · Played and hidden games are excluded</span></div><button type="button" class="btn-gold" data-act="search-spin"' + (eligibleSearchCount ? '' : ' disabled') + '>Spin ' + eligibleSearchCount.toLocaleString() + ' ' + (eligibleSearchCount === 1 ? 'game' : 'games') + '</button></li>';
-    } else {
-      list = listFor(S.tab).filter(Boolean);
+    } else if (S.tab!=="search") {
+      if (!list.length && (libTier.value || libSource.value || libSystem.value)) { ul.innerHTML=""; return; }
       if (S.tab === 'recent') {
         extra = '<li class="recent-tools"><button type="button" class="recent-clear-all" data-act="recent-clear-all"' + (list.length ? '' : ' disabled') + '>Clear all recent games</button></li>';
       }
@@ -5034,9 +5140,8 @@ body::before, body::after { content:none !important; display:none !important; }
         var emptyTitles={saved:'No saved games yet',played:'No games marked as played',hidden:'Nothing hidden',recent:'Your history starts with a spin'};
         var art={saved:'treasure',played:'shield',hidden:'book',recent:'dice'};
         ul.innerHTML = '<li class="library-blank"><span class="relic '+art[S.tab]+'" aria-hidden="true"></span><h2>'+esc(emptyTitles[S.tab])+'</h2><p>'+esc(EMPTY[S.tab])+'</p><button class="btn-soft" type="button" '+(S.tab==='recent'?'data-go="spin">Go to wheel':'data-tab="search">Browse games')+'</button></li>'; ul.classList.add('no-anim'); return; }
-      note.textContent = list.length > 100 ? 'Showing the latest 100 of ' + list.length + '.' : list.length + (list.length === 1 ? ' game' : ' games');
     }
-    var rowsHtml = list.slice(0, S.tab === 'search' ? CAP : 100).map(function (g) {
+    var rowsHtml = list.slice(start,start+pageSize).map(function (g) {
       if (S.tab !== 'recent') return rowHTML(g);
       return rowHTML(g).replace('</div></li>', '<button type="button" class="recent-remove" data-act="recent-remove" data-i="' + g.i + '" aria-label="Remove ' + esc(g.title) + ' from recent games" title="Remove from recent games">×</button></div></li>');
     }).join('');
@@ -5046,7 +5151,7 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function renderLists() { renderTabs(); renderRows(); }
   function updateTabCounts() {
-    var counts = { saved: S.saved.size, played: S.played.size, hidden: S.hidden.size, pools: S.spinPools.length };
+    var counts = { saved: listFor("saved").length, played: listFor("played").length, hidden: listFor("hidden").length, pools: S.spinPools.length };
     Object.keys(counts).forEach(function (k) {
       var t = $("tab-" + k); if (!t) return;
       var c = t.querySelector(".tab-count");
@@ -5076,24 +5181,6 @@ body::before, body::after { content:none !important; display:none !important; }
   }
 
   // ---------------------------------------------------------------- quest mode
-  // Wheel mechanics; the official rulebook is RULEBOOK below.
-  var CHALLENGE_RULES = [
-    "One quest at a time.",
-    "The roll is completely random across the consoles you pick on the Spin tab (every console if none are picked).",
-    "Games you hid, or already finished at 100%, are skipped.",
-    "No rerolls once a game is rolled. Finish it or give up.",
-    "To mark 100%, link your RetroAchievements account. For a game with an official set, every achievement must be earned in hardcore mode. Multiplayer achievements never count."
-  ];
-  var RULEBOOK = [["Rule 1 — 100% Completion", "Complete all finite content and objectives that the game identifies or meaningfully tracks as part of its available completion goals.", [["1.1", "Achievements", "All single-player in-game achievements and RetroAchievements must be earned, regardless of their requirements or difficulty. Multiplayer achievements are excluded."], ["1.2", "Tracked Completion Goals", "All finite objectives the game meaningfully tracks as relevant to completion must be completed, including collectibles, challenges, and other completion goals."], ["1.3", "Collectibles and Rewards", "Collectibles and rewards count when tied to meaningful completion goals. For example, if breaking every crate in a Crash Bandicoot game earns a gem, that gem must be earned."], ["1.4", "Unlockable Content", "Meaningful content hidden behind secrets or optional objectives must be completed when it qualifies as part of the game’s completion goals, even if the objective is not explicitly tracked."], ["1.5", "Content That Does Not Automatically Count", "The mere existence of content does not make it mandatory. Discovering every location, collecting every possible item, or crafting every item is not automatically required unless it qualifies as a completion goal."], ["1.6", "Legitimate Completion", "Required objectives must be completed legitimately. Using glitches or exploits to bypass a required objective does not count as completing it."], ["1.7", "Single-Player Scope", "Only single-player content is required. Multiplayer-only objectives and achievements are excluded."], ["1.8", "Difficulty", "Players must complete any difficulty-specific requirements tied to achievements or tracked completion goals. Otherwise, they may choose their difficulty."]]], ["Rule 2 — Blind Playthrough", "Players must make a reasonable effort to progress through the game without outside help. If they cannot figure out a specific section after a reasonable effort, they may look up a solution for that section only.\n\nAfter beating the game for the first time, guides and walkthroughs are permitted for 100% completion cleanup, including finding remaining collectibles and hidden objectives.", []], ["Rule 3 — Cheat Codes", "Cheat codes are prohibited.", []], ["Rule 4 — External Gameplay Assistance", "Features or modifications outside the game that make it easier than it would be under its own mechanics are prohibited. Examples include emulator rewind, save states, and gameplay-altering modifications.\n\nThe game’s own intended mechanics and features remain allowed.", []]];
-  function rulesHTML() {
-    var p = function (t) { return t.split("\n\n").map(function (x) { return "<p>" + esc(x) + "</p>"; }).join(""); };
-    return '<div class="rulebook">' +
-      RULEBOOK.map(function (r) {
-        return '<section class="rb-rule"><h4>' + esc(r[0]) + "</h4>" + p(r[1]) + r[2].map(function (x) {
-          return '<div class="rb-sub"><h5><span>' + x[0] + "</span> " + esc(x[1]) + "</h5>" + p(x[2]) + "</div>"; }).join("") + "</section>";
-      }).join("") + '<p class="rb-foot">These rules apply to the game and console selected by the quest wheel. The rulebook may be revised as new situations arise and additional clarifications are established.</p>' +
-      '<h4 class="rb-how">How the wheel works</h4><ul class="ch-rules">' + CHALLENGE_RULES.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul></div>";
-  }
   var EDIT_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"/></svg>';
   var SHARE_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
   var incoming = null;
@@ -5129,7 +5216,7 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function devSearch(q) {
     var box = $("dev-results"); if (!box) return; var nq = norm(q || ""); if (nq.length < 2) { box.innerHTML = ""; return; }
-    var hits = []; for (var i = 0; i < games.length && hits.length < 8; i++) if (norm(games[i].title).indexOf(nq) > -1) hits.push(games[i]);
+    var hits = []; for (var i = 0; i < games.length && hits.length < 8; i++) if (games[i].value && norm(games[i].title).indexOf(nq) > -1) hits.push(games[i]);
     box.innerHTML = hits.length ? '<ul class="rows">' + hits.map(function (g) {
       return '<li class="row"><button type="button" class="ra-game-head" data-act="dev-pick" data-i="' + g.i + '"><span class="ra-gtext"><span class="row-title">' + esc(g.title) + '</span><span class="row-meta">' + esc(NAMES[g.platform]) + "</span></span></button></li>"; }).join("") + "</ul>" : '<p class="list-note">No matches.</p>';
   }
@@ -5151,6 +5238,7 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function devChallenge() {
     if (devPick == null || !games[devPick]) { toast("Pick a game first"); return; }
+    if (S.challenge && S.challenge.chapter) { toast("Close your current chapter before starting practice."); return; }
     if (S.challenge && !confirm("Replace your current quest (" + games[S.challenge.i].title + ")?")) return;
     var a = $("dev-a").value ? new Date($("dev-a").value).getTime() : Date.now();
     if (isNaN(a)) { toast("Check the date"); return; }
@@ -5168,6 +5256,8 @@ body::before, body::after { content:none !important; display:none !important; }
     $("nav-ch").classList.toggle("has-dot", !!S.challenge);
   }
   function applyMode() {
+
+    picked = null;
     // A challenge must never inherit or later revive a temporary custom spin pool.
     if (S.chOn && activeSpinPool) { activeSpinPool = null; poolSearchQuery = ""; poolVisibleLimit = 8; }
     if (!S.chOn && rolling) {
@@ -5195,23 +5285,9 @@ body::before, body::after { content:none !important; display:none !important; }
   try { raManual = JSON.parse(sagaStore.getItem(RA_MAP_KEY) || "{}") || {}; } catch (e) { raManual = {}; }
   function raSupported(g) { if (sagaDemo) return true; return !!(RA_CONSOLE[g.platform] || raManual[keyOf(g.i)]); }
   var ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
-  function raTokens(k) {
-    return String(k).split(" ").map(function (t) { return ROMAN[t] ? String(ROMAN[t]) : t; })
-      .filter(function (t) { return t && ["the", "of", "and", "a", "an", "in", "to"].indexOf(t) < 0; });
-  }
-  function raFuzzy(m, title) {
-    var a = raTokens(rkey(title)); if (!a.length) return null;
-    var best = null, bs = 0;
-    Object.keys(m).forEach(function (k) {
-      var b = raTokens(k), inter = 0, set = {};
-      b.forEach(function (t) { set[t] = 1; });
-      a.forEach(function (t) { if (set[t]) inter++; });
-      var uni = a.length + b.length - inter, sc = uni ? inter / uni : 0;
-      if (sc > bs || (sc === bs && best && m[k][1] > m[best][1])) { bs = sc; best = k; }
-    });
-    return bs >= 0.75 ? m[best] : null;
-  }
   function raLink(g) {
+    const hit=raMatch(g,raCached(RA_CONSOLE[g.platform]));
+    if (hit?.[1]>0) { toast("This game already has an official set."); return; }
     var v = prompt("Paste the RetroAchievements game link or its number for " + g.title + ":", "");
     if (!v) return;
     var m = /(?:game\/)?(\d{1,8})\s*$/.exec(String(v).trim().replace(/[?#].*$/, "").replace(/\/+$/, ""));
@@ -5224,7 +5300,8 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function raLinked() { if (sagaDemo) return true; return !!(RA.u && RA.k); }
   function rkey(s) {
-    return norm(String(s).replace(/,\s*(the|a|an)\b/i, "")).replace(/^(the|a|an) /, "");
+    return norm(String(s).replace(/,\s*(the|a|an)\b/i, "")).replace(/^(the|a|an) /, "")
+      .replace(/^(pokemon .+) version$/, "$1").replace(/\b(?:ii|iii|iv|v|vi|vii|viii|ix|x)\b/g,t=>ROMAN[t]).replace(/ /g,"");
   }
   function raRequest(username, apiKey, path, params) { 
     if (sagaDemo) return Promise.reject(new Error("Online services are disabled in demo mode."));
@@ -5266,46 +5343,98 @@ body::before, body::after { content:none !important; display:none !important; }
     return "RetroAchievements connection check failed (" + (error.status || "network") + "). Try again.";
   }
   function raGet(path, params) { return raRequest(RA.u, RA.k, path, params); }
+  // A directory contains both published sets and games without achievements.
+  // Cache by console, not by account. User unlocks only live in raMem.
+  const raPending = new Map();
+  function raCached(cid) {
+    if (!cid) return null;
+    let cached=raLists[cid];
+    if (!cached) {
+      try { cached=JSON.parse(sagaStore.getItem(RA_KEY+"-directory-v2-"+cid)); } catch (_) {}
+    }
+    if (!cached?.m || !cached.t || Date.now()-cached.t>=864e5) return null;
+    raLists[cid]=cached;
+    return cached.m;
+  }
   function raList(cid) {
-    if (raLists[cid]) return Promise.resolve(raLists[cid]);
-    var ck = RA_KEY + "-list-" + cid;
-    try {
-      var c = JSON.parse(sagaStore.getItem(ck) || "null");
-      if (c && c.t && Date.now() - c.t < 7 * 864e5) { raLists[cid] = c.m; return Promise.resolve(c.m); }
-    } catch (e) {}
-    return raGet("API_GetGameList.php", { i: cid, f: 1 }).then(function (rows) {
-      if (!Array.isArray(rows)) throw new Error("shape");
-      var m = {};
-      rows.forEach(function (g) {
-        var t = String(g.Title || "");
-        if (/\[Subset|~(Hack|Homebrew|Demo|Prototype|Test Kit|Unlicensed)/i.test(t)) return;
-        var k = rkey(t.replace(/~[^~]*~\s*/g, "")), n = g.NumAchievements || 0;
-        if (k && (!m[k] || m[k][1] < n)) m[k] = [g.ID, n];
-      });
-      raLists[cid] = m;
-      try { sagaStore.setItem(ck, JSON.stringify({ t: Date.now(), m: m })); } catch (e) {}
+    const cached=raCached(cid);
+    if (cached) return Promise.resolve(cached);
+    if (raPending.has(cid)) return raPending.get(cid);
+    const request=raGet("API_GetGameList.php",{i:cid,f:0}).then(rows=>{
+      const m=QuestLoop.setIndex(rows,cid,rkey);
+      const cached=raLists[cid]={t:Date.now(),m};
+      try { sagaStore.setItem(RA_KEY+"-directory-v2-"+cid,JSON.stringify(cached)); } catch (_) {}
       return m;
+    }).finally(()=>raPending.delete(cid));
+    raPending.set(cid,request);
+    return request;
+  }
+  const raAltNames=new Map();
+  for (const [alias,target] of Object.entries(ALIAS)) {
+    if (!raAltNames.has(target)) raAltNames.set(target,[]);
+    raAltNames.get(target).push(alias.slice(alias.indexOf("|")+1));
+  }
+  function raMatch(g,directory) {
+    if (!directory) return null;
+    const names=[g.title,rows[g.i][5],...(raAltNames.get(keyOf(g.i))||[])];
+    let zero=null;
+    for (const name of names) {
+      if (!name) continue;
+      const key=rkey(name);
+      if (!Object.hasOwn(directory,key)) continue;
+      const hit=directory[key];
+      if (hit[1]>0) return hit;
+      zero=hit;
+    }
+    return zero;
+  }
+  function raProgress(id) {
+    return raGet("API_GetGameInfoAndUserProgress.php", { g: id, u: RA.u, a: 1 }).then(function (d) {
+      if (!d || !d.Achievements || typeof d.Achievements !== "object") throw new Error("shape");
+      var list = Object.values(d.Achievements)
+        .sort(function (x, y) { return (x.DisplayOrder || 0) - (y.DisplayOrder || 0) || x.ID - y.ID; });
+      if (!list.length || list.length!==Number(d.NumAchievements) || list.some(a=>!Number(a.ID)) || new Set(list.map(a=>Number(a.ID))).size!==list.length || /\[Subset|~(Hack|Homebrew|Demo|Prototype|Test Kit|Unlicensed|Subset)/i.test(d.Title)) throw new Error("mismatch");
+      return { s: "ok", id: Number(d.ID ?? d.GameID), consoleId: Number(d.ConsoleID),
+        title: d.Title, players:d.NumDistinctPlayers, masters:d.NumMasters, total:list.length,
+        got:list.filter(x => x.DateEarned || x.DateEarnedHardcore).length,
+        hc:list.filter(x => x.DateEarnedHardcore).length, list:list };
     });
   }
   function raLoad(g, force) {
-    if (sagaDemo) { raMem[g.i]=demoSet(g,S); return; }
+    const cid=RA_CONSOLE[g.platform], manual=Number(raManual[keyOf(g.i)])||0;
+    if (sagaDemo) {
+      raMem[g.i]=cid ? {...demoSet(g,S),consoleId:cid} : {s:"none",verified:true};
+      return;
+    }
     if (!raLinked() || !raSupported(g)) return;
-    var cur = raMem[g.i]; if (cur && cur.s === "loading") return; if (cur && !force && cur.s !== "error") return;
-    raMem[g.i] = { s: "loading" };
-    var man = raManual[keyOf(g.i)];
-    (man ? Promise.resolve(null) : raList(RA_CONSOLE[g.platform])).then(function (m) {
-      var hit = man ? [man, 0] : (m[rkey(g.title)] || raFuzzy(m, g.title));
-      if (!hit) { raMem[g.i] = { s: "none" }; return; }
-      return raGet("API_GetGameInfoAndUserProgress.php", { g: hit[0], u: RA.u, a: 1 }).then(function (d) {
-        if (!d || !d.Achievements) throw new Error("shape");
-        var list = Object.keys(d.Achievements).map(function (k) { return d.Achievements[k]; })
-          .sort(function (x, y) { return (x.DisplayOrder || 0) - (y.DisplayOrder || 0) || x.ID - y.ID; });
-        raMem[g.i] = { s: "ok", id: hit[0], title: d.Title, total: list.length, got: list.filter(function (x) { return x.DateEarned || x.DateEarnedHardcore; }).length, hc: list.filter(function (x) { return x.DateEarnedHardcore; }).length, list: list };
-        if(familiar) familiar.achievements(list);
+    const cur=raMem[g.i];
+    if (cur?.s==="loading" || (cur && !force && cur.s!=="error")) return;
+    const requestState=raMem[g.i]={s:"loading"};
+    const pinned=S.challenge?.i===g.i ? S.challenge.quest?.raSetId || S.challenge.quest?.achievements?.id : null;
+    (cid?raList(cid):Promise.resolve(null)).then(directory=>{
+      if (raMem[g.i]!==requestState) return;
+      const hit=raMatch(g,directory);
+      const id=hit?.[1]>0 ? hit[0] : Number(pinned) || manual;
+      if (!id) {
+        raMem[g.i]={s:"none",verified:!!directory,matched:!!hit};
+        return;
+      }
+      return raProgress(id).then(progress=>{
+        if (raMem[g.i]!==requestState) return;
+        if (progress.id!==id || (cid && progress.consoleId!==cid) ||
+            !progress.list.length || (hit?.[1]>0 && progress.total<hit[1]))
+          throw new Error("mismatch");
+        raMem[g.i]=progress;
+        if (familiar && (S.challenge?.i===g.i || S.log.some(c=>c.i===g.i))) familiar.achievements(progress.list);
       });
-    }).catch(function (e) {
-      raMem[g.i] = { s: "error", m: e && e.message === "auth" ? "RetroAchievements didn't accept your username or API key." : "Couldn't reach RetroAchievements. Check your connection and try again." };
-    }).then(function () { if (S.challenge && S.challenge.i === g.i) renderChallenge(); renderRA(); });
+    }).catch(error=>{
+      if (raMem[g.i]!==requestState) return;
+      raMem[g.i]={s:"error",m:error.message==="mismatch"?"Check the game and console for this set.":raConnectionMessage(error)};
+    }).then(()=>{
+      if (S.challenge?.i===g.i) renderChallenge();
+      else refreshGoldPreview();
+      renderRA();
+    });
     renderChallenge();
   }
   // Multiplayer-only achievements can be marked "not required" per game; stored on this device.
@@ -5315,28 +5444,9 @@ body::before, body::after { content:none !important; display:none !important; }
   try { raNoSet = JSON.parse(sagaStore.getItem(RA_NOSET_KEY) || "{}") || {}; } catch (e) { raNoSet = {}; }
   // Every achievement is shown and required. Tapping one reveals a quiet option to take it out of the requirements (for multiplayer).
   function raSkipped(gid, aid) { return (raSkip[gid] || []).indexOf(aid) > -1; }
-  // 100% gate: an account must be linked, and for a game with an official set every required achievement must be earned in hardcore mode.
-  function raGate(g) {
-    if (sagaDemo) raLoad(g);
-    if (!raLinked()) return { block: true, link: true, note: "Link your RetroAchievements account to mark a quest complete." };
-    if (!raSupported(g)) {
-      return raNoSet[keyOf(g.i)] ? { block: false, note: "" } : {
-        block: true, none: true, unsupported: true,
-        note: "RetroAchievements does not currently support this console. Manually link a set if one exists, or confirm that this game has no official set."
-      };
-    }
-    var st = raMem[g.i];
-    if (!st || st.s === "loading") return { block: true, note: "Checking your RetroAchievements…" };
-    if (st.s === "error") return { block: true, left: 1, note: st.m };
-    if (st.s === "none") return raNoSet[keyOf(g.i)] ? { block: false, note: "" } : { block: true, none: true, note: "Couldn't find an official RetroAchievements set for this game. If it has one, link it manually. If it truly has none, confirm that below." };
-    var left = st.list.filter(function (x) { return !raSkipped(st.id, x.ID) && !x.DateEarnedHardcore; });
-    if (!left.length) return { block: false, note: "" };
-    var soft = left.filter(function (x) { return x.DateEarned; }).length;
-    return { block: true, left: left.length, note: left.length + (left.length === 1 ? " achievement is" : " achievements are") + " still missing in hardcore mode" + (soft ? " (" + soft + " earned in softcore only)" : "") + ". Every achievement must be earned in hardcore mode, except multiplayer ones." };
-  }
   function raItemHTML(x) {
     var got = !!(x.DateEarned || x.DateEarnedHardcore), hc = !!x.DateEarnedHardcore;
-    return '<li class="ra-item' + (got ? " is-got" : "") + (hc ? " is-hc" : "") + '">' + (sagaDemo ? '<span aria-hidden="true" class="ra-badge relic shield"></span>' : '<img class="ra-badge" loading="lazy" alt="" src="https://media.retroachievements.org/Badge/' + esc(x.BadgeName) + (got ? "" : "_lock") + '.png">') +
+    return '<li class="ra-item' + (got ? " is-got" : "") + (hc ? " is-hc" : "") + '">' + ((sagaDemo || !x.BadgeName) ? '<span aria-hidden="true" class="ra-badge relic shield"></span>' : '<img class="ra-badge" loading="lazy" alt="" src="https://media.retroachievements.org/Badge/' + esc(x.BadgeName) + (got ? "" : "_lock") + '.png">') +
       '<div class="ra-text"><span class="ra-title">' + esc(x.Title) + (got ? '<span class="ra-tag ' + (hc ? "hc" : "sc") + '">' + (hc ? "Hardcore" : "Softcore") + "</span>" : "") + '</span><span class="ra-desc">' + esc(x.Description) + '</span></div><span class="ra-pts">' + (got ? (hc ? "★ " : "✓ ") : "") + esc(x.Points) + "</span></li>";
   }
   var raItemOpen = {};
@@ -5355,31 +5465,6 @@ body::before, body::after { content:none !important; display:none !important; }
     var one = function (x) { return st ? raItemSkip(x, st) : raItemHTML(x); };
     var sec = function (label, arr) { return arr.length ? '<li class="ra-sep" role="presentation">' + label + " · " + arr.length + "</li>" + arr.map(one).join("") : ""; };
     return '<ul class="ra-list">' + todo.map(one).join("") + sec("Softcore only", soft) + sec("Hardcore", hard) + "</ul>";
-  }
-  function raBlock(g) {
-    var head = '<div class="ra-block"><span class="ra-label">RetroAchievements</span>';
-    if (sagaDemo) {
-      head = '<div class="ra-block"><span class="ra-label">Simulated achievements</span>';
-      if (raMem[g.i].hc < 4) head += '<div class="demo-buttons"><button class="btn-soft" data-act="demo-next">Unlock next</button><button class="btn-soft" data-act="demo-all">Unlock all</button></div>';
-      else head += '<p>All objectives unlocked. Choose “I got 100%” to earn a pack.</p>';
-    }
-    if (!raLinked()) return head + '<p class="ra-note">Link your account in the Achievements tab to verify this game\'s completion requirements.</p>' +
-      (!raSupported(g) ? '<p class="ra-note">RetroAchievements does not currently support ' + esc(NAMES[g.platform]) + ' as an achievement system. After linking, you can manually link a set or confirm this game has no official set.</p>' : '') + '</div>';
-    if (!raSupported(g)) {
-      var ns = !!raNoSet[keyOf(g.i)];
-      return head + '<p class="ra-note">RetroAchievements does not currently support ' + esc(NAMES[g.platform]) + ' as an achievement system. If you find an official set for this game, you can link it manually.</p>' +
-        '<button type="button" class="btn-text" data-act="ra-link" data-i="' + g.i + '">I found it on RetroAchievements</button>' +
-        (ns ? '<p class="ra-note">You confirmed this game has no official RetroAchievements set.</p>' : '<button type="button" class="btn-text" data-act="ra-noset" data-i="' + g.i + '">Confirm this game has no official set</button>') + '</div>';
-    }
-    var st = raMem[g.i];
-    if (!st || st.s === "loading") return head + '<p class="ra-note">Checking RetroAchievements…</p></div>';
-    if (st.s === "none") return head + '<p class="ra-note">Couldn\'t find this game on RetroAchievements.</p><button type="button" class="btn-soft" data-act="ra-link" data-i="' + g.i + '">Link it manually</button>' + (raNoSet[keyOf(g.i)] ? '<p class="ra-note">You confirmed this game has no official set.</p>' : '<button type="button" class="btn-text" data-act="ra-noset" data-i="' + g.i + '">This game has no official set</button>') + '</div>';
-    if (st.s === "error") return head + '<p class="ra-note">' + esc(st.m) + '</p><button type="button" class="btn-soft" data-act="ra-refresh">Try again</button></div>';
-    var pct = st.total ? Math.round(st.got / st.total * 100) : 0;
-    return head + '<p class="ra-sum"><strong>' + st.got + " / " + st.total + "</strong> achievements · " + pct + '%</p>' +
-      (st.got ? '<p class="ra-note ra-modes"><b class="hc-text">★ ' + st.hc + " hardcore</b> · " + (st.got - st.hc) + " softcore</p>" : "") +
-      '<div class="ra-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' +
-      '<details class="backup ra-list-details"><summary>Achievements</summary>' + raListUL(st.list, st) + '</details><button type="button" class="btn-text ra-refresh" data-act="ra-refresh">Refresh progress</button></div>';
   }
   function raSettings(open, uv) {
     return '<details class="backup ch-details ra-settings"' + (open ? " open" : "") + "><summary>RetroAchievements" + (raLinked() ? " · " + esc(RA.u) : "") + "</summary>" +
@@ -5403,7 +5488,7 @@ body::before, body::after { content:none !important; display:none !important; }
       if (seen[i] != null) { if (st === "done") out[seen[i]].st = "done"; return; }
       seen[i] = out.length; out.push({ g: games[i], st: st });
     }
-    if (S.challenge) add(S.challenge.i, "now");
+    if (S.challenge && !rolling) add(S.challenge.i, "now");
     S.log.forEach(function (c) { add(c.i, c.s); });
     return out;
   }
@@ -5412,7 +5497,7 @@ body::before, body::after { content:none !important; display:none !important; }
     renderRA();
   }
   function raAchList(list) { return raListUL(list); }
-  var RA_ST = { now: "In progress", done: "Run complete", "gave-up": "Gave up" };
+  var RA_ST = { now: "In progress", done: "Mastered", released: "Released", invalid: "Invalid", "gave-up": "Abandoned" };
   function raConsoleMark(platform) {
     var marks = { nes:"NES", snes:"SNES", n64:"N64", gamecube:"GC", wii:"Wii", wiiware:"Wii", "game-boy":"GB", "game-boy-color":"GBC", "game-boy-advance":"GBA", ds:"DS", dsiware:"DSi", ps1:"PS1", ps2:"PS2", psp:"PSP", genesis:"MD" };
     return marks[platform] || String(platform || "RA").slice(0,3).toUpperCase();
@@ -5485,7 +5570,7 @@ body::before, body::after { content:none !important; display:none !important; }
     var uv = el.querySelector("#ra-u") ? el.querySelector("#ra-u").value : "", kv = el.querySelector("#ra-k") ? el.querySelector("#ra-k").value : "";
     var h = "";
     if (!raLinked()) {
-      h = '<div class="ra-connect-panel panel"><span class="ra-connect-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 4h8v4a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v2a4 4 0 0 0 4 4M16 6h3v2a4 4 0 0 1-4 4M12 12v4m-4 4h8m-7-4h6l1 4H8l1-4Z"/></svg></span><span class="ra-eyebrow">RETROACHIEVEMENTS</span><h2>Achievement tracker</h2><p>Connect your RetroAchievements account to see progress across your Quest Mode games, including Hardcore unlocks.</p><div class="ra-connect-points"><span>Live progress</span><span>Hardcore tracking</span><span>Quest history</span></div></div>' +
+      h = '<div class="ra-connect-panel panel"><span class="ra-connect-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 4h8v4a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v2a4 4 0 0 0 4 4M16 6h3v2a4 4 0 0 1-4 4M12 12v4m-4 4h8m-7-4h6l1 4H8l1-4Z"/></svg></span><span class="ra-eyebrow">RETROACHIEVEMENTS</span><h2>Achievement tracker</h2><p>Link your account to verify mastery for games with RetroAchievements. Both Softcore and Hardcore unlocks count.</p><div class="ra-connect-points"><span>Live progress</span><span>Hardcore tracking</span><span>Quest history</span></div></div>' +
         '<div class="panel ra-connection-panel">' + raSettings(true, uv) + "</div>";
     } else {
       var rows = raChGames();
@@ -5494,13 +5579,15 @@ body::before, body::after { content:none !important; display:none !important; }
       loaded.forEach(function (e) { got += raMem[e.g.i].got; tot += raMem[e.g.i].total; hc += raMem[e.g.i].hc; });
       h = raDashboardHTML(rows, got, tot, hc, loaded.length, busy);
       if (!rows.length) {
-        h += '<div class="ra-empty-panel panel"><span class="ra-empty-emblem" aria-hidden="true">✦</span><h2>Your achievement journey starts with a quest.</h2><p>Spin for a game in Quest Mode and its RetroAchievements progress will appear here automatically.</p><button type="button" class="btn-gold" data-go="challenge">Explore Quest Mode</button></div>';
+        h += '<div class="ra-empty-panel panel"><span class="ra-empty-emblem" aria-hidden="true">✦</span><h2>Your achievement journey starts with a quest.</h2><p>Accept a quest to start a chapter. Matching RetroAchievements will appear here when available.</p><button type="button" class="btn-gold" data-go="challenge">Explore quests</button></div>';
       } else {
         h += '<section class="panel ra-games-panel"><div class="ra-section-heading"><div><span class="ra-eyebrow">YOUR QUEST HISTORY</span><h2>Quest games</h2><p>Achievement progress for every game in your quest record.</p></div><button type="button" class="ra-refresh-button" data-act="ra-reload"' + (busy ? ' disabled' : '') + '>' + (busy ? '<span class="ra-loading-dot"></span> Refreshing' : 'Refresh all <span aria-hidden="true">↻</span>') + '</button></div>' + raListHTML(rows) + '<p class="ra-footer-note">Only linked achievement sets are included in the combined progress. Unsupported games and games without an official set remain visible in your quest history.</p></section>';
       }
       if (!sagaDemo) h += '<div class="panel ra-connection-panel"><details class="backup ch-details ra-settings"><summary>Connection &amp; account <span class="ra-settings-meta">' + esc(RA.u) + '</span></summary>' + raSettings(false, "").replace(/^<details[^>]*><summary>RetroAchievements[^<]*<\/summary>/, '').replace(/<\/details>$/, '') + '</details></div>';
     }
+
     if(sagaDemo) h=h.replace("linked achievement sets","simulated achievement sets").replace("Only linked achievement sets are included in the combined progress. Unsupported games and games without an official set remain visible in your quest history.","Use Unlock next or Unlock all on an active quest to simulate progress.").replace("RETROACHIEVEMENTS ACCOUNT","SAMPLE ACHIEVEMENTS").replace("Connection verified","Simulated progress").replace(">CONNECTED<",">DEMO<");
+
     if (window.SpinSagaDrawerState) window.SpinSagaDrawerState.save(el);
     el.innerHTML = h;
     if (window.SpinSagaDrawerState) window.SpinSagaDrawerState.restore(el);
@@ -5508,7 +5595,11 @@ body::before, body::after { content:none !important; display:none !important; }
     var kEl = el.querySelector("#ra-k"); if (kEl && kv) kEl.value = kv;
   }
 
-  var chF = { s: "all", p: "", sort: "new" }, chOpenLog = false;
+  var chF = { s: "all", p: "", sort: "new" }, logPage = 0;
+  var CHAPTER_PAGE_SIZE = 25;
+  function chapterBadge(c) {
+    return '<span class="chapter-number">' + chapterLabel(c) + (c.chapter && c.practice ? ' · Practice' : '') + '</span>';
+  }
   var STAR = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4-5.7-3.1-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   function starsHTML(c, n) {
     var h = '<span class="stars" role="group" aria-label="Your rating out of 10">';
@@ -5534,21 +5625,21 @@ body::before, body::after { content:none !important; display:none !important; }
     if (logEdit && logEdit.n === n) {
       return '<div class="entry-edit">' + starsHTML({ r: logEdit.v }, n) +
         '<div class="play-time" role="group" aria-label="In-game time to 100%"><span class="play-label">In-game time</span>' +
-        '<input class="play-in" type="number" inputmode="numeric" min="0" max="99999" placeholder="0" data-play="h" value="' + logEdit.h + '" aria-label="Hours"><span class="play-u">h</span>' +
-        '<input class="play-in" type="number" inputmode="numeric" min="0" max="59" placeholder="0" data-play="m" value="' + logEdit.m + '" aria-label="Minutes"><span class="play-u">m</span></div>' +
+        '<input class="play-in" ' + (c.quest ? "readonly " : "") + 'type="number" inputmode="numeric" min="0" max="99999" placeholder="0" data-play="h" value="' + logEdit.h + '" aria-label="Hours"><span class="play-u">h</span>' +
+        '<input class="play-in" ' + (c.quest ? "readonly " : "") + 'type="number" inputmode="numeric" min="0" max="59" placeholder="0" data-play="m" value="' + logEdit.m + '" aria-label="Minutes"><span class="play-u">m</span></div>' +
         '<div class="rate-btns"><button type="button" class="btn-gold btn-sm" data-act="edit-save">Save</button><button type="button" class="btn-soft btn-sm" data-act="edit-cancel">Cancel</button></div></div>';
     }
     var bits = [];
     bits.push('<span class="how how-' + (c.m || "spun") + '">' + esc(HOW[c.m] || "Spun") + "</span>");
     if (c.r) bits.push('<span class="entry-rate"><span class="rate-chip-star">★</span> ' + c.r + "/10</span>");
-    if (c.p) bits.push("<span>⏱ " + esc(fmtPlay(c.p)) + " in-game</span>");
+    if (c.p && !c.quest) bits.push("<span>⏱ " + esc(fmtPlay(c.p)) + " in-game</span>");
     return bits.length ? '<span class="entry-stats">' + bits.join('<span class="entry-sep">·</span>') + "</span>" : "";
   }
   function fmtPlay(m) { var h = Math.floor(m / 60), r = m % 60; return h ? h + "h" + (r ? " " + r + "m" : "") : r + "m"; }
   function chStats() {
     var o = { done: 0, gave: 0, cur: 0, best: 0, rate: null, avg: 0 }, run = 0, tot = 0;
     S.log.slice().reverse().forEach(function (c) {
-      if (c.s === "done") { o.done++; run++; if (run > o.best) o.best = run; tot += Math.max(0, c.b - c.a); } else { o.gave++; run = 0; }
+      if (c.s === "done") { o.done++; run++; if (run > o.best) o.best = run; tot += c.quest ? QuestLoop.seconds(c.quest)*1000 : Math.max(0, c.b - c.a); } else if (c.s!=="invalid") { o.gave++; run = 0; }
     });
     o.cur = run; o.avg = o.done ? tot / o.done : 0;
     if (o.done + o.gave) o.rate = Math.round(o.done * 100 / (o.done + o.gave));
@@ -5576,11 +5667,11 @@ body::before, body::after { content:none !important; display:none !important; }
       return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
     };
     var iso = function (t) { try { return new Date(t).toISOString(); } catch (e) { return ""; } };
-    var lines = [["Game", "Console", "How chosen", "Result", "Attempt", "Started", "Finished", "Hours", "In-game hours", "Rating (out of 10)", "Note"].join(",")];
+    var lines = [["Game", "Console", "How chosen", "Result", "Attempt", "Started", "Finished", "Hours", "In-game hours", "Rating (out of 10)", "Note", "Chapter"].join(",")];
     sheetRows().forEach(function (r) {
       var c = r.c, g = games[c.i];
-      lines.push([g.title, NAMES[g.platform], HOW[c.m] || "Spun", r.prog ? "In progress" : c.s === "done" ? "100%" : "Gave up", r.att, iso(c.a),
-        r.prog ? "" : iso(c.b), r.prog ? "" : (Math.max(0, c.b - c.a) / 3600000).toFixed(1), c.p ? (c.p / 60).toFixed(1) : "", c.r || "", c.n || ""].map(q).join(","));
+      lines.push([g.title, NAMES[g.platform], HOW[c.m] || "Spun", r.prog ? "In progress" : outcomeLabel(c), r.att, iso(c.a),
+        r.prog ? "" : iso(c.b), r.prog ? "" : (Math.max(0, c.b - c.a) / 3600000).toFixed(1), c.p ? (c.p / 60).toFixed(1) : "", c.r || "", c.n || "", c.chapter || "Practice"].map(q).join(","));
     });
     return lines.join("\r\n");
   }
@@ -5607,22 +5698,149 @@ body::before, body::after { content:none !important; display:none !important; }
     b.disabled = !n; b.classList.toggle("is-armed", clearArm && n > 0);
     b.textContent = !n ? "Log is empty" : clearArm ? "Tap again to clear all " + n + (n === 1 ? " entry" : " entries") : "Clear quest log (" + n + ")";
     b.setAttribute("aria-label", !n ? "Quest log is empty" : clearArm ? "Confirm clearing all " + n + (n === 1 ? " quest entry" : " quest entries") : "Clear quest log, " + n + (n === 1 ? " entry" : " entries"));
-    $("clear-note").textContent = "Removes every entry in your quest log, including ratings and notes. Games you finished at 100% can be rolled again. Your Saved, Played and Hidden lists are not touched.";
+    $("clear-note").textContent = "Removes all chapter history, including ratings and notes. Chapter numbers stay reserved. Games you finished at 100% can be rolled again. Your Saved, Played and Hidden lists are not touched.";
   }
   function fmtPlay(m) { var h = Math.floor(m / 60), r = m % 60; return h ? h + "h" + (r ? " " + r + "m" : "") : r + "m"; }
+  function goldLabel(value) {
+    return value.toLocaleString("en-US") + " Gold";
+  }
+  function rankedGold(q) {
+    return ChapterRanks.badge(q && q.points ? q.base : null);
+  }
+  function previewGold(g) {
+    var key = keyOf(g.i), saved = ChapterGold.get(S.gold,key);
+    var st = sagaDemo ? demoSet(g,S) : raMem[g.i];
+    var q = saved || ChapterGold.quote(st);
+    if (!q && raNoSet[key] && (!raSupported(g) || st?.s === "none")) q = ChapterGold.noSet();
+    if (q) return rankedGold(q) + '<b>' + (q.done ? "Reward claimed" : goldLabel(q.base - (q.earned || 0)) + (q.earned ? " left" : "")) + '</b>';
+    if (st?.s === "loading") return "Checking rank";
+    if (st?.s === "error") return "Rank unavailable";
+    return raLinked() && raSupported(g) && !st ? "Rank pending" : "Unranked";
+  }
+  function refreshGoldPreview() {
+    var tag = document.querySelector("#card [data-quote]");
+    if (tag && games[tag.dataset.quote]) tag.innerHTML = previewGold(games[tag.dataset.quote]);
+  }
+  // Snapshot the price and the incremental payout on the attempt. The wallet
+  // stays keyed by game so retries and restoring a deleted chapter never pay twice.
+  function syncChapterGold(c) {
+    if (!c || c.practice || !c.chapter || (!sagaDemo && devChallengeBypass())) return 0;
+    var key = keyOf(c.i), st = raMem[c.i];
+    var before = ChapterGold.get(S.gold,key);
+    var change = ChapterGold.update(S.gold,key,c,st,
+      !!raNoSet[key] && (!raSupported(games[c.i]) || st?.s === "none"));
+    var q = change.record;
+    if (!q) return 0;
+    var wasNew = !c.reward;
+    var prior = c.reward?.prior ?? before?.earned ?? 0;
+    if (before && before.setId !== q.setId) prior = 0;
+    c.reward = {value:q.points ? q.base : 0, prior:prior, gained:Math.max(0,q.earned-prior)};
+    if (!c.s && (change.changed || wasNew)) {
+      persistCore();
+      if (privateSave && !syApplying) privateSave.touch();
+    }
+    return change.delta;
+  }
+  function activeGold(c) {
+    if (c.practice || (!sagaDemo && devChallengeBypass())) return "";
+    var q = ChapterGold.get(S.gold,keyOf(c.i));
+    if (!q) {
+      var note = !raLinked() ? "Link RetroAchievements to calculate rank and Gold." :
+        (raMem[c.i]?.s === "loading" ? "Checking chapter rank and Gold..." : "Rank and Gold await a verified achievement set or confirmation of no set.");
+      return '<p class="list-note">' + note + '</p>';
+    }
+    var info = q.points ? q.points.toLocaleString("en-US") + " points &middot; " +
+      q.difficulty + "&times; rarity &middot; " + q.mastery + "&times; mastery" :
+      "No achievement set. Confirm completion to collect the reward.";
+    return '<div class="chapter-reward">' + rankedGold(q) +
+      '<strong>' + goldLabel(q.base) + '</strong><span>' +
+      (q.done ? "Reward already claimed" : goldLabel(q.earned) + ' earned so far') + '</span>' +
+      '<small>' + info + '</small></div>';
+  }
+  function historyGold(c) {
+    if (!c.reward || c.practice) return "";
+    return '<span class="chapter-receipt">' + ChapterRanks.badge(c.reward.value || null, true) +
+      ' +' + goldLabel(c.reward.gained) + '</span>';
+  }
+  function goldWallet() {
+    return '<div class="chapter-wallet" role="status"><span>Gold balance</span><b>' +
+      '<i class="gold-coin" aria-hidden="true"></i>' + questBalance().toLocaleString("en-US") +
+      '</b></div>';
+  }
+  function goldGuide() {
+    const active=!rolling && S.challenge?.quest;
+    const current=active && Number.isFinite(active.commitmentPercent);
+    return '<details class="backup ch-details gold-guide"><summary>How Gold works</summary>'+
+      (current?'<p class="list-note"><b>This Quest.</b> Difficulty '+Number(active.difficulty)+'/5 sets the commitment at '+active.commitmentPercent+'% of the '+Number(active.hours)+'h estimate. From zero Gold, '+QuestLoop.clock(active.openingSeconds)+' of play earns the full '+goldLabel(active.price)+'.</p>':
+        active?'<p class="list-note"><b>Current chapter.</b> Your saved rate and rewards still apply. These new rules start on your next Quest.</p>':'')+
+      '<p class="list-note"><b>Buyout.</b> Difficulty 1 starts at 22.5% of estimated 100% playtime. Each difficulty step adds 2.5 percentage points, up to 32.5% at level 5. The price is fixed at the draw. Pay immediately if you have enough Gold.</p>'+
+      '<p class="list-note"><b>Active play.</b> Earn 15 Gold per minute until play alone covers the fee, then 1 Gold per minute. Savings shorten the wait. Confirmed seconds carry across sessions.</p>'+
+      '<p class="list-note"><b>Mastery.</b> Confirm 100% to collect the displayed payout. You keep all Gold from logged playtime.</p>'+
+      '<p class="list-note">The wheel skips recent draws and favors games you have drawn the fewest times when enough choices remain. Earlier chapters keep their original Gold rules.</p></details>';
+  }
+  function rewardsText(q) {
+    const credit=QuestLoop.legacyCredit(q);
+    return 'Play +'+goldLabel(QuestLoop.earned(q))+(credit?' &middot; Prior credit +'+goldLabel(credit):'');
+  }
+  function rateNote(q) {
+    if (q.economy!==2) return 'Original terms &middot; '+goldLabel(q.rate)+' per hour';
+    const remaining=q.openingSeconds-QuestLoop.seconds(q);
+    return remaining>0 ? goldLabel(q.rate/60)+'/min for '+QuestLoop.clock(remaining)+', then '+goldLabel(q.steadyRate/60)+'/min' :
+      'Ongoing play &middot; '+goldLabel(q.steadyRate/60)+'/min (&plus;'+goldLabel(q.steadyRate)+'/hour)';
+  }
+  function sessionPreview(q,extra) {
+    const delta=QuestLoop.playGold(q,QuestLoop.seconds(q)+extra)-QuestLoop.earned(q);
+    const after=questBalance()+delta;
+    return '+'+goldLabel(delta)+' on confirmation'+(after>=q.price && questBalance()<q.price?' · Buyout covered':'');
+  }
+  const questGlyphs={
+    swords:'<path d="M3 3l4 1 12 12-3 3L4 7zM14 20l6-6m-3 3 4 4M3 21l4-4m-3-3 6 6m-5-4 3-3m5-5 4-4 4-1-1 4-4 4"/>',
+    history:'<path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/>',
+    book:'<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>',
+    play:'<path d="M6 4l13 8-13 8z" fill="currentColor"/>',
+    time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    plus:'<path d="M5 12h14M12 5v14"/>',
+    sync:'<path d="M20 6v5h-5M4 18v-5h5M20 11a8 8 0 0 0-14-5M4 13a8 8 0 0 0 14 5"/>',
+    trophy:'<path d="M7 4h10v5c0 9-10 9-10 0zM7 6H3a6 6 0 0 0 5 6m9-6h4a6 6 0 0 1-5 6m-4 4v4m-4 1h8"/>',
+    chevron:'<path d="m6 9 6 6 6-6"/>',
+    exit:'<path d="M10 4H4v16h6m-2-8h13m-5-5 5 5-5 5"/>'
+  };
+  function qIcon(key) {
+    return '<svg class="q-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+questGlyphs[key]+'</svg>';
+  }
+  // Local view preferences stay separate from the Chapter and Gold journal.
+  let questPage="current", questRenderId;
+  const questDrawers=new Set();
+  function questNavigation() {
+    return '<nav class="q-nav" aria-label="Quest pages">'+
+      [["current","swords","Current"],["history","history","History"],["guide","book","Guide"]].map(([id,icon,label])=>
+        '<button type="button" data-quest-page="'+id+'" aria-controls="quest-'+id+'" aria-pressed="'+(questPage===id)+'">'+qIcon(icon)+label+'</button>').join("")+
+      '<span class="q-wallet" aria-label="Wallet balance"><i class="gold-coin" aria-hidden="true"></i>'+goldLabel(questBalance())+'</span></nav>';
+  }
+  function qDrawer(id,label,html,cls="") {
+    const open=questDrawers.has(id);
+    return '<div class="q-drawer '+cls+'"><button class="q-toggle" type="button" data-q-open="'+id+'" aria-expanded="'+open+'" aria-controls="qd-'+id+'">'+label+qIcon("chevron")+'</button>'+
+      '<div id="qd-'+id+'" class="q-drawer-content" '+(open?'':'hidden')+'>'+html+'</div></div>';
+  }
   function renderChallenge() {
+    if (sagaDemo && S.challenge && !rolling) raLoad(games[S.challenge.i]);
+    if (S.challenge && !S.challenge.quest) {
+      syncChapterGold(S.challenge);
+    }
+    refreshGoldPreview();
     var el = $("challenge-body");
     var st = chStats(), dash = "–";
     var more = (function () {
       var mins = 0, by = {}, best = "", bn = 0;
-      S.log.forEach(function (c) { if (c.s !== "done") return; mins += c.p || 0; var p = games[c.i].platform; by[p] = (by[p] || 0) + 1; if (by[p] > bn) { bn = by[p]; best = NAMES[p] || p; } });
+      S.log.forEach(function (c) { mins += c.p || 0; if (c.s !== "done") return; var p = games[c.i].platform; by[p] = (by[p] || 0) + 1; if (by[p] > bn) { bn = by[p]; best = NAMES[p] || p; } });
       return { mins: mins, cons: Object.keys(by).length, fav: best };
     })();
     var big = function (v, l) { return '<div class="sc-big"><strong>' + v + "</strong><span>" + l + "</span></div>"; };
     var li = function (l, v) { return "<div><dt>" + l + "</dt><dd>" + v + "</dd></div>"; };
-    var stats = '<section class="scorecard" aria-label="Your record"><div class="scorecard-heading"><span class="relic shield" aria-hidden="true"></span><div><span class="ch-section-kicker">YOUR PROGRESS</span><h3>Quest record</h3></div><span class="scorecard-period">ALL TIME</span></div><div class="sc-hero">' + big(st.done, "Completed") + big(st.rate == null ? dash : st.rate + "%", "Win rate") + big(st.cur, "Streak") + "</div>" +
-      '<dl class="sc-list">' + li("Gave up", st.gave) + li("Best streak", st.best) + li("Average to 100%", st.done ? fmtDur(st.avg) : dash) +
+    var stats = '<section class="scorecard" aria-label="Your record"><div class="scorecard-heading"><span class="relic shield" aria-hidden="true"></span><div><span class="ch-section-kicker">YOUR PROGRESS</span><h3>Quest record</h3></div><span class="scorecard-period">ALL TIME</span></div>' + goldWallet() + '<div class="sc-hero">' + big(st.done, "Mastered") + big(st.rate == null ? dash : st.rate + "%", "Win rate") + big(st.cur, "Streak") + "</div>" +
+      '<dl class="sc-list">' + li("Released", S.log.filter(c=>c.s==="released").length) + li("Best streak", st.best) + li("Average to 100%", st.done ? fmtDur(st.avg) : dash) +
       li("Time spent on quests", more.mins ? fmtPlay(more.mins) : dash) + li("Top console", more.fav ? esc(more.fav) : dash) + "</dl></section>";
+    const recordCard=stats;
     var plats = []; S.log.forEach(function (c) { var p = games[c.i].platform; if (plats.indexOf(p) < 0) plats.push(p); });
     if (chF.p && plats.indexOf(chF.p) < 0) chF.p = "";
     var shown = [];
@@ -5633,112 +5851,134 @@ body::before, body::after { content:none !important; display:none !important; }
       shown.push({ c: c, n: n });
     });
     if (chF.sort === "top") shown.sort(function (x, y) { return (y.c.r || 0) - (x.c.r || 0) || x.n - y.n; });
+    if (chF.sort === "old") shown.reverse();
+    var pageCount = Math.ceil(shown.length / CHAPTER_PAGE_SIZE);
+    logPage = Math.max(0, Math.min(logPage, pageCount - 1));
+    var offset = logPage * CHAPTER_PAGE_SIZE;
+    var pageControls = pageCount < 2 ? "" : '<div class="chapter-pages">' +
+      '<button type="button" class="btn-soft btn-sm" data-act="chapter-prev"' + (!logPage ? ' disabled' : '') + '>Previous</button>' +
+      '<span aria-live="polite">Page ' + (logPage + 1) + ' of ' + pageCount + '</span>' +
+      '<button type="button" class="btn-soft btn-sm" data-act="chapter-next"' + (logPage + 1 === pageCount ? ' disabled' : '') + '>Next</button></div>';
     var filt = '<div class="tabs ch-filter" role="group" aria-label="Filter the log">' +
-      [["all", "All"], ["done", "100%"], ["gave-up", "Gave up"]].map(function (f) {
+      [["all", "All"], ["done", "Mastered"], ["released", "Released"]].map(function (f) {
         return '<button type="button" class="tab" data-act="log-filter" data-v="' + f[0] + '" aria-selected="' + (chF.s === f[0]) + '">' + f[1] + "</button>";
       }).join("") + '<span class="tab-gap" aria-hidden="true"></span>' +
-      [["new", "Newest"], ["top", "Top rated"]].map(function (f) {
+      [["new", "Newest"], ["old", "Oldest"], ["top", "Top rated"]].map(function (f) {
         return '<button type="button" class="tab" data-act="log-sort" data-v="' + f[0] + '" aria-selected="' + (chF.sort === f[0]) + '">' + f[1] + "</button>";
       }).join("") + "</div>" +
       (plats.length > 1 ? '<select class="ra-input ch-plat" id="ch-plat" aria-label="Filter by console"><option value="">All consoles</option>' +
         plats.map(function (p) { return '<option value="' + esc(p) + '"' + (chF.p === p ? " selected" : "") + ">" + esc(NAMES[p]) + "</option>"; }).join("") + "</select>" : "");
     var log = S.log.length ? filt + '<div class="ch-log-head"><p class="list-note">' +
       (shown.length === S.log.length ? S.log.length + (S.log.length === 1 ? " entry" : " entries") : shown.length + " of " + S.log.length + " entries") +
-      (shown.length > 50 ? ", showing the first 50" : "") + 
-      '</p></div>' +
-      (shown.length ? '<ul class="rows ch-log">' + shown.slice(0, 50).map(function (x) {
+      (pageCount > 1 ? ", showing " + (offset + 1) + "–" + Math.min(shown.length, offset + CHAPTER_PAGE_SIZE) : "") +
+      '</p></div>' + pageControls +
+      (shown.length ? '<ul class="rows ch-log">' + shown.slice(offset, offset + CHAPTER_PAGE_SIZE).map(function (x) {
         var c = x.c, g = games[c.i];
-        return '<li class="row' + (logEdit && logEdit.n === x.n ? " is-editing" : "") + '">' + coverHTML(g, "cover-row") + '<div class="row-main"><span class="row-title">' + esc(g.title) + '</span><span class="row-meta">' +
-          esc(NAMES[g.platform]) + " · " + (c.s === "done" ? "100% on " : "gave up on ") + esc(fmtDay(c.b)) + " · " + esc(fmtDur(Math.max(0, c.b - c.a))) + "</span>" +
-          entryHTML(c, x.n) +
+        return '<li class="row' + (logEdit && logEdit.n === x.n ? " is-editing" : "") + '">' + coverHTML(g, "cover-row") + '<div class="row-main">' + chapterBadge(c) + '<span class="row-title">' + esc(g.title) + '</span><span class="row-meta">' +
+          esc(NAMES[g.platform]) + " · " + (outcomeLabel(c)+" on ") + esc(fmtWhen(c.b)) + " · " + (c.quest ? "Active play" : esc(fmtDur(Math.max(0, c.b - c.a)))) + "</span>" +
+          (c.quest ? blindHistory(c) : historyGold(c)) + entryHTML(c, x.n) +
           (c.n ? '<span class="row-note">' + esc(c.n) + "</span>" : "") +
           '</div><div class="row-actions">' + (c.s === "done" ? '<button type="button" class="icon-btn" data-act="edit-open" data-n="' + x.n + '" aria-label="Edit rating and in-game time for ' + esc(g.title) + '" title="Edit">' + EDIT_IC + '</button><button type="button" class="icon-btn" data-act="share-ch" data-n="' + x.n + '" aria-label="Challenge a friend to ' + esc(g.title) + '" title="Challenge a friend">' + SHARE_IC + "</button>" : "") + '<button type="button" class="icon-btn danger" data-act="log-del" data-n="' + x.n +
           '" aria-label="Remove ' + esc(g.title) + ' from the log" title="Remove from log">' + ICON.trash + "</button></div></li>";
       }).join("") + "</ul>" : '<p class="list-note">No entries match this filter.</p>')
-      : '<p class="list-note">Finished and abandoned quests will show up here.</p>';
+      : '<p class="list-note">Mastered and Released chapters will appear here.</p>';
     var rows = sheetRows(), fdt = function (t) { return esc(fmtWhen(t)); };
     var sheet = rows.length ? '<div class="backup-actions"><button type="button" class="btn-soft" data-act="sheet-copy">Copy as spreadsheet</button><button type="button" class="btn-soft" data-act="sheet-save">Save .csv file</button></div>' +
-      '<div class="sheet-wrap" tabindex="0" role="region" aria-label="Game sheet"><table class="sheet"><thead><tr><th>Game</th><th>Console</th><th>How chosen</th><th>Result</th><th>Started</th><th>Finished</th><th>Time</th><th>In-game time</th><th>Rating</th><th>Note</th></tr></thead><tbody>' +
+      '<div class="sheet-wrap" tabindex="0" role="region" aria-label="Game sheet"><table class="sheet"><thead><tr><th>Game</th><th>Console</th><th>How chosen</th><th>Result</th><th>Started</th><th>Finished</th><th>Time</th><th>In-game time</th><th>Rating</th><th>Note</th><th>Chapter</th></tr></thead><tbody>' +
       rows.map(function (r) {
-        var c = r.c, g = games[c.i], res = r.prog ? "In progress" : c.s === "done" ? "100%" : "Gave up";
+        var c = r.c, g = games[c.i], res = r.prog ? "In progress" : outcomeLabel(c);
         return "<tr><td>" + esc(g.title) + "</td><td>" + esc(NAMES[g.platform]) + "</td><td>" + esc(HOW[c.m] || "Spun") + "</td><td>" + res + (r.att > 1 ? " · try " + r.att : "") + "</td><td>" + fdt(c.a) + (r.att > 1 ? '<br><span class="muted">First tried ' + fdt(r.first) + "</span>" : "") +
-          "</td><td>" + (r.prog ? dash : fdt(c.b)) + "</td><td>" + esc(fmtDur(Math.max(0, (r.prog ? Date.now() : c.b) - c.a))) + "</td><td>" + (c.p ? esc(fmtPlay(c.p)) : dash) + "</td><td>" + (c.r ? c.r + "/10" : dash) + '</td><td class="sheet-note">' + esc(c.n || "") + "</td></tr>";
+          "</td><td>" + (r.prog ? dash : fdt(c.b)) + "</td><td>" + esc(fmtDur(Math.max(0, (r.prog ? Date.now() : c.b) - c.a))) + "</td><td>" + (c.p ? esc(fmtPlay(c.p)) : dash) + "</td><td>" + (c.r ? c.r + "/10" : dash) + '</td><td class="sheet-note">' + esc(c.n || "") + "</td><td>" + (c.chapter || "Practice") + "</td></tr>";
       }).join("") + "</tbody></table></div>"
       : '<p class="list-note">Every game you start shows up here with when you first started it and when you finished.</p>';
-    var openLog = chOpenLog || (el.querySelector(".ch-log-details") && el.querySelector(".ch-log-details").open); chOpenLog = false; var openSheet0 = null, openSheet = el.querySelector(".ch-sheet-details") && el.querySelector(".ch-sheet-details").open;
+    var openSheet = el.querySelector(".ch-sheet-details") && el.querySelector(".ch-sheet-details").open;
+    const inputBefore=document.activeElement;
+    const focusManual=!!inputBefore?.closest("#b-manual");
+    const minutesBefore=$("b-manual")?.elements.minutes.value;
     var noteEl = el.querySelector("#ch-note"), noteFocus = noteEl && document.activeElement === noteEl ? [noteEl.selectionStart, noteEl.selectionEnd] : null;
     var raOpen = el.querySelector(".ra-settings") && el.querySelector(".ra-settings").open, raU = el.querySelector("#ra-u") ? el.querySelector("#ra-u").value : "", raK = el.querySelector("#ra-k") ? el.querySelector("#ra-k").value : "", raListOpen = el.querySelector(".ra-list-details") && el.querySelector(".ra-list-details").open;
+    const currentId=S.challenge?.quest?.id || null;
+    if(currentId!==questRenderId){
+      questRenderId=currentId;
+      questDrawers.clear(); questPage="current";
+    }
     var prog;
-    // Keep the random-pick count aligned with rollChallenge(): hidden and already
-    // completed games are excluded, and the selected-console pool is respected.
-    var challengeDone = doneSet();
     var guildIntro=document.querySelector("#view-challenge .hero-sub");
-    if(guildIntro)guildIntro.textContent="Master games to unlock new rooms for your quest guide.";
-    var challengePoolCount = games.filter(function (g) {
-      return !S.hidden.has(g.i) && !challengeDone.has(g.i) && chOk(g.platform);
-    }).length;
-    if (S.challenge && games[S.challenge.i]) {
-      var cg = games[S.challenge.i], gate = raGate(cg);
+    if (guildIntro) guildIntro.textContent = rolling ? "Revealing your saved chapter..." : S.challenge ?
+      chapterLabel(S.challenge) + " · " + games[S.challenge.i].title :
+      "Accept a quest to begin " + chapterTitle(S.lastChapter + 1) + ".";
+    if (S.challenge?.quest) {
+      if (!QuestLoop.valid(S.challenge.quest)) { settleBlind("invalid"); return; }
+      if (rolling) { prog='<section class="b-panel">Revealing your saved chapter...</section>'; }
+      else {
+        prog=renderBlind(S.challenge);
+        stats=renderSession(S.challenge.quest);
+      }
+    }
+    else if (S.challenge && games[S.challenge.i]) {
+      var cg = games[S.challenge.i];
+      const legacyGate=questGate(S.challenge);
       var companionSave=familiar&&familiar.read();
       var questGoal=S.challenge.practice||(!sagaDemo&&devChallengeBypass())?"Practice quest":
         companionSave&&companionSave.events["complete:"+keyOf(cg.i)]?"Replay · Already mastered":"Goal · 100% completion";
-      prog = '<div class="ch-progress"><div class="ch-progress-top"><span class="ch-progress-label">Active quest</span><span class="ch-status-chip">IN PROGRESS</span></div><div class="ch-active">' + coverHTML(cg, "cover-big") +
+      prog = '<div class="ch-progress"><div class="ch-progress-top"><span class="ch-progress-label">' + chapterLabel(S.challenge) + '</span><span class="ch-status-chip">IN PROGRESS</span></div><div class="ch-active">' + coverHTML(cg, "cover-big") +
         '<div class="ch-text"><h3 class="ch-title">' + esc(cg.title) + '</h3><div class="ch-meta">' + esc(NAMES[cg.platform]) + " · started " + esc(fmtDay(S.challenge.a)) + " · " + esc(HOW[S.challenge.m] || "Spun") +
         '</div><p class="ch-goal">' + questGoal + '</p></div></div>' +
-        raBlock(cg) +
+        activeGold(S.challenge) +
         '<label class="field-label ch-note-label" for="ch-note">Notes</label><textarea class="backup-text ch-note" id="ch-note" rows="3" maxlength="500" placeholder="Progress, tips, what is left to do" spellcheck="true">' + esc(S.challenge.n || "") + '</textarea>' +
-        '<p class="ch-ready">Confirm 100% to finish the quest.</p>' +
+        questGateHTML(S.challenge,legacyGate) +
         (doneArm
           ? '<p class="list-note ch-confirm" role="alert">Did you really get 100% on <strong>' + esc(games[S.challenge.i].title) + '</strong>? This adds it to your log.</p>' +
             '<div class="ch-actions"><button type="button" class="btn-gold" data-act="ch-done-yes">Yes, confirm 100%</button><button type="button" class="btn-soft" data-act="ch-done-no">Not yet</button></div></div>'
-          : '<div class="ch-actions"><button type="button" class="btn-gold' + (gate.block ? " is-locked" : "") + '" data-act="ch-done"' + (gate.block ? ' aria-disabled="true"' : "") + '>' + (gate.block ? "🔒 " : "") + 'I got 100%</button>' +
+          : '<div class="ch-actions"><button type="button" class="btn-gold" data-act="ch-done"' + (legacyGate.allowed?"":" disabled") + '>I got 100%</button>' +
             '<button type="button" class="btn-soft" data-act="ch-quit">I gave up</button></div></div>');
     } else {
-      prog = '<section class="ch-start"><div class="ch-start-heading"><div><span class="ch-start-kicker">GUILD CONTRACT</span><h2 class="ch-start-title">Choose a quest</h2><p class="ch-start-sub">Spin for a random game or choose one to master.</p></div></div>' +
-        '<div class="ch-start-options"><div class="ch-start-option ch-option-wheel"><span class="relic dice" aria-hidden="true"></span><div class="ch-option-top"><span class="ch-option-kicker">RANDOM PICK</span><span class="ch-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.3 7.7 7.7 4.5 7.7-4.5M12 21v-8.8M8 5.3l8 4.6"/><circle cx="8" cy="8.2" r=".8" fill="currentColor" stroke="none"/><circle cx="16" cy="15.7" r=".8" fill="currentColor" stroke="none"/></svg></span></div>' +
-        '<h3 class="ch-option-title">Draw a quest</h3><p class="ch-option-description">The guild will draw one game from your eligible consoles.</p>' +
-        '<button type="button" class="btn-gold ch-spin-button" data-act="ch-go-spin"><span>Spin the wheel</span><span class="ch-button-arrow" aria-hidden="true">→</span></button></div>' +
-        '<div class="ch-start-option ch-option-search"><span class="relic glass" aria-hidden="true"></span><div class="ch-option-top"><label class="ch-option-kicker" for="ch-pick-q">CHOOSE A GAME</label><span class="ch-option-icon ch-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span></div><h3 class="ch-option-title">Pick your own</h3><p class="ch-option-description">Search the catalog to accept a specific quest.</p>' +
-        '<div class="search-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
-        '<input class="search-input" id="ch-pick-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search games…" value="' + esc(chPickQ) + '"></div>' +
-        '<div id="ch-pick-res">' + chPickHTML(chPickQ) + "</div></div></div>" +
-        '<div class="ch-pool-footer"><span class="ch-pool-count"><strong>' + challengePoolCount.toLocaleString() + '</strong> eligible ' + (challengePoolCount === 1 ? 'game' : 'games') + '</span><span class="ch-pool-context">' + (S.selected.length ? 'From your selected consoles' : 'Across your full catalog') + '</span><button type="button" class="ch-pool-manage" data-go="spin">Adjust consoles <span aria-hidden="true">→</span></button></div></section>';
+      const last=S.log[0], recent=last?.quest;
+      prog='<section class="b-panel b-intro"><b>'+(recent?chapterLabel(last):chapterTitle(S.lastChapter+1))+'</b>'+
+        (recent?'<h2>'+esc(games[last.i].title)+' &middot; '+outcomeLabel(last)+'</h2>'+
+          '<p>'+(last.s==="invalid"?"This version cannot be completed. No charge.":rewardsText(recent)+' &middot; '+(last.s==="done"?'Mastery +'+goldLabel(recent.payout):'Buyout &minus;'+goldLabel(recent.price)))+'</p>':'<h2>Start a blind quest</h2>')+
+        '<p>Choose your consoles, then spin to commit. Earn the required RetroAchievements when available, then confirm 100% or spend Gold to leave. Pausing is free.</p>'+
+        '<button class="btn-gold" data-go="spin">Go to the wheel</button></section>';
     }
-    var inc = "";
-    if (incoming && games[incoming]) {
-      var ig = games[incoming];
-      inc = '<div class="panel ch-incoming" role="alert"><span class="ra-label">You\'ve been challenged</span><p class="ch-lead"><strong>' + esc(ig.title) + "</strong> · " + esc(NAMES[ig.platform]) + "</p>" +
-        '<p class="list-note">Get 100% on it. Your friend already has.</p><div class="ch-actions"><button type="button" class="btn-gold" data-act="inc-yes">Accept quest</button><button type="button" class="btn-soft" data-act="inc-no">Not now</button></div></div>';
-    }
-    var accept = '<details class="backup ch-details"><summary>Quest from a friend</summary><p class="list-note">Paste a quest link or code a friend sent you.</p>' +
-      '<input class="ra-input" id="inc-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Quest link or code" aria-label="Quest link or code"><div class="backup-actions"><button type="button" class="btn-soft" data-act="inc-paste">Check code</button></div></details>';
     S.trash = S.trash.filter(function (c) { return c.d > Date.now() - TRASH_MS; });
     var trashH = S.trash.length ? '<details class="backup ch-details"' + (chOpenTrash ? " open" : "") + "><summary>Recently deleted (" + S.trash.length + ')</summary><p class="list-note">Kept for 30 days, then gone for good.</p><ul class="rows ch-log">' +
       S.trash.map(function (c, n) {
         var g = games[c.i];
         return '<li class="row">' + coverHTML(g, "cover-row") + '<div class="row-main"><span class="row-title">' + esc(g.title) + '</span><span class="row-meta">' + esc(NAMES[g.platform]) + " · " +
-          (c.s === "done" ? "100%" : "Gave up") + " · deleted " + esc(fmtDay(c.d)) + '</span></div><div class="row-actions"><button type="button" class="btn-soft btn-sm" data-act="trash-restore" data-n="' + n + '">Restore</button>' +
+          (outcomeLabel(c)) + " · deleted " + esc(fmtDay(c.d)) + '</span></div><div class="row-actions"><button type="button" class="btn-soft btn-sm" data-act="trash-restore" data-n="' + n + '">Restore</button>' +
           '<button type="button" class="icon-btn danger" data-act="trash-forget" data-n="' + n + '" aria-label="Delete ' + esc(g.title) + ' forever" title="Delete forever">' + ICON.trash + "</button></div></li>";
       }).join("") + "</ul></details>" : "";
     if (window.SpinSagaDrawerState) window.SpinSagaDrawerState.save(el);
-    el.innerHTML = inc + '<div class="ch-overview-grid">' + prog + stats + '</div>' +
-      '<div class="ch-tools-heading"><span>HISTORY &amp; TOOLS</span><i></i></div>' +
-      '<details class="backup ch-details ch-log-details"' + (openLog ? " open" : "") + '><summary>Quest log' + (S.log.length ? " (" + S.log.length + ")" : "") + "</summary>" + log + "</details>" +
-      trashH +
-      '<details class="backup ch-details ch-sheet-details"' + (openSheet ? " open" : "") + "><summary>Game sheet export" + (rows.length ? " (" + rows.length + ")" : "") + "</summary>" + sheet + "</details>" +
-      accept + '<details class="backup ch-details"><summary>100% completion rules</summary>' + rulesHTML() + "</details>";
+    const active=!!S.challenge?.quest && !rolling;
+    const activeGrid=active?'q-layout':S.challenge?'ch-overview-grid':'q-rest';
+    const nav=questNavigation();
+    const page=(id,html)=>'<div class="q-page" id="quest-'+id+'" '+(questPage===id?"":"hidden")+'>'+html+'</div>';
+    const history='<section class="q-ledger"><h2>Chapter history</h2>'+log+'</section>'+
+      '<details class="backup ch-details"><summary>Quest record</summary>'+recordCard+'</details>'+trashH+
+      '<details class="backup ch-details ch-sheet-details"' + (openSheet ? " open" : "") + "><summary>Game sheet export" + (rows.length ? " (" + rows.length + ")" : "") + "</summary>" + sheet + "</details>";
+    const guide=goldGuide(el)+ChapterRanks.guide(!!el.querySelector(".chapter-rank-guide")?.open)+
+      '<details class="backup ch-details"><summary>100% completion rules</summary><p class="list-note">If a game has a RetroAchievements set, earn every required achievement in Softcore or Hardcore and sync before confirming 100%. Games without a set use your own confirmation. End your session before collecting Gold. You can still buy out at any time between sessions.</p></details>';
+    el.innerHTML=nav+page("current",'<div class="'+activeGrid+'">'+prog+(S.challenge && !rolling?stats:"")+'</div>')+
+      page("history",history)+page("guide",guide);
     if (window.SpinSagaDrawerState) window.SpinSagaDrawerState.restore(el);
+    if (focusManual && questDrawers.has("manual") && $("b-manual")) $("b-manual").elements.minutes.focus({preventScroll:true});
+
+    if (minutesBefore && questDrawers.has("manual") && $("b-manual")) {
+      const minutes=$("b-manual").elements.minutes;
+      minutes.value=minutesBefore;
+      if (minutes.validity.valid) $("gold-preview").textContent=sessionPreview(S.challenge.quest,Number(minutesBefore)*60);
+    }
     renderClearLog();
     var kEl = el.querySelector("#ra-k"); if (kEl && raK) kEl.value = raK;
     var nEl = el.querySelector("#ch-note"); if (nEl && noteFocus) { nEl.focus(); try { nEl.setSelectionRange(noteFocus[0], noteFocus[1]); } catch (e) {} }
     var ld = el.querySelector(".ra-list-details"); if (ld && raListOpen) ld.open = true;
-    if (S.challenge && games[S.challenge.i] && raLinked() && !raMem[S.challenge.i]) raLoad(games[S.challenge.i]);
+    if (S.challenge && !rolling && games[S.challenge.i] && raLinked() && !raMem[S.challenge.i]) raLoad(games[S.challenge.i]);
   }
   var chPickQ = "";
   function chPickHTML(q) {
     var nq = norm(q || ""); if (nq.length < 2) return "";
     var done = doneSet(), hits = [];
-    for (var i = 0; i < games.length && hits.length < 8; i++) if (!done.has(i) && norm(games[i].title).indexOf(nq) > -1) hits.push(games[i]);
+    for (var i = 0; i < games.length && hits.length < 8; i++) if (games[i].value && !done.has(i) && norm(games[i].title).indexOf(nq) > -1) hits.push(games[i]);
     if (!hits.length) return '<p class="list-note">No games match. Games you already got 100% on are left out.</p>';
     return '<ul class="rows">' + hits.map(function (g) {
       return '<li class="row">' + coverHTML(g, "cover-row") + '<div class="row-main"><span class="row-title">' + esc(g.title) + '</span><span class="row-meta">' + esc(NAMES[g.platform]) + '</span></div>' +
@@ -5748,43 +5988,251 @@ body::before, body::after { content:none !important; display:none !important; }
   document.addEventListener("input", function (ev) {
     if (ev.target && ev.target.id === "ch-pick-q") { chPickQ = ev.target.value; var r = $("ch-pick-res"); if (r) r.innerHTML = chPickHTML(chPickQ); }
   });
-  function rollChallenge() {
-    if (!S.chOn || S.challenge || rolling) return;
-    var done = doneSet(), list = games.filter(function (g) { return !S.hidden.has(g.i) && !done.has(g.i) && chOk(g.platform); });
-    if (!list.length) { toast("No games left to roll"); return; }
-    var final = randomItem(list, lastSpinIndex);
-    if (!final) { toast("No eligible games left to roll"); return; }
-    var finish = function () {
-      rolling = null; lastSpinIndex = final.i; setVortexCenter(final);
-      S.challenge = { i: final.i, a: Date.now(), m: "spun" }; if(familiar) familiar.quest("start",keyOf(S.challenge.i));
-      // Quest wheel results are recent spins too, so keep the homepage rail and
-      // the Games > Recent list in sync with normal-mode spins.
-      S.recent = [final.i].concat(S.recent.filter(function (x) { return x !== final.i; })).slice(0, 30);
-      renderCard(); renderSummary(); renderDashboard();
-      if (S.tab === "recent") { animRows = false; renderRows(); }
-      renderChallenge(); renderChallengeSwitch(); persist(); landed();
-      focusRevealedResult();
-      toast("Quest accepted. Track it in Quests.");
-    };
-    var spinTime = spinTo(final.platform);
-    if (!spinTime) { finish(); return; }
-    suspense(final, spinTime, finish);
+  function questVersion(g) {
+    return NAMES[g.platform] + " \u00b7 " + (rows[g.i][4] || "Original release");
   }
+  function questPool() {
+    var done = doneSet();
+    const options=libraryGames.filter(g => S.selected.includes(g.platform) && !S.hidden.has(g.i) &&
+      !done.has(g.i) && QuestLoop.eligible(keyOf(g.i),questVersion(g)));
+    return QuestLoop.freshPool(options,S.log);
+  }
+  function questStatus(n) {
+    if (rolling) return "Your chapter is saved. Revealing your game...";
+    if (S.challenge) return "Your chapter is in progress. Open Quests to continue.";
+    return n ? "One blind spin starts a chapter. Reach 100% or pay Gold to leave." :
+      "No eligible games. Try selecting another console or unhiding a game.";
+  }
+  function questBalance() {
+    return ChapterGold.balance(S.gold) + Object.values(S.journal).reduce((a,b)=>a+b,0);
+  }
+  function questTimer(q) {
+    const t=q.timer, {clock,elapsed}=QuestLoop;
+    const manual='<form id="b-manual"><label>Log active minutes<input name="minutes" type="number" required min="1" step="1" max="1440" placeholder="30" inputmode="numeric"></label>'+
+      '<button type="submit">Confirm time</button></form>';
+    const timer=!t ? '<button data-b="start" class="b-primary">'+qIcon("play")+'Start timer</button>'+
+      qDrawer("manual",qIcon("plus")+'Log time',manual,"q-manual") :
+      '<output id="b-clock" aria-label="Session time">'+clock(Math.floor(elapsed(t)/1000))+'</output>'+
+      (t.review?'<div class="b-row"><button data-b="confirm" class="b-primary">Confirm session</button><button data-b="resume">Resume</button><button data-b="discard">Discard</button></div>':
+        '<div class="b-row"><button data-b="'+(t.start?"pause":"resume")+'" class="b-primary">'+(t.start?"Pause":"Resume")+'</button><button data-b="end">End session</button></div>');
+    return '<section class="b-clock" aria-label="Play session">'+timer+
+      '<small id="gold-preview">'+(t?sessionPreview(q,Math.floor(elapsed(t)/1000)):'')+'</small></section>';
+  }
+  function renderBlind(c) {
+    const q=c.quest, g=games[c.i], rank=ChapterRanks.badge(q.payout);
+    return '<section class="b-panel q-banner">'+coverHTML(g,"cover-big")+'<div class="q-title">'+
+      '<div class="q-chapter">'+chapterLabel(c)+rank+'</div><h2>'+esc(g.title)+'</h2>'+
+      '<div class="q-version">'+esc(q.version)+'</div></div>'+questTimer(q)+'</section>';
+  }
+  function questGate(c) {
+    const g=games[c.i], key=keyOf(g.i), cid=RA_CONSOLE[g.platform];
+    const linked=raLinked(), cached=sagaDemo?null:raCached(cid);
+    const hit=raMatch(g,cached), manual=Number(raManual[key])||0;
+    const knownId=hit?.[1]>0 ? hit[0] : Number(c.quest?.raSetId || c.quest?.achievements?.id) || manual;
+    let state=raMem[g.i];
+    if (!linked && hit?.[1]===0 && !knownId) state={s:"none",verified:true,matched:true};
+    if (cid && !sagaDemo && !knownId && state?.s==="none" && !state.matched && !raNoSet[key])
+      return {mode:"unknown",allowed:false};
+    const gate=QuestLoop.mastery({supported:!!cid,linked,knownId,consoleId:cid,state,skipped:raSkip[state?.id]});
+    return {...gate,id:state?.id};
+  }
+  function questGateHTML(c,gate) {
+    const button=(act,text)=>'<button type="button" data-i="'+c.i+'" data-act="'+act+'">'+text+'</button>';
+    const linkGame=button("ra-link","Link game");
+    const account='<button type="button" data-go="achievements">Link account</button>';
+    let text="",actions="";
+    if (gate.mode==="manual") {
+      text="No RetroAchievements set. Confirm 100% yourself.";
+      if (raLinked() && !sagaDemo && RA_CONSOLE[games[c.i].platform]) actions=linkGame;
+    } else if (gate.mode==="link") {
+      text="Link RetroAchievements to check this game for a required set.";
+      actions=account;
+    } else if (gate.mode==="unknown") {
+      text="No matching title found. Link the correct set or confirm this game has none.";
+      actions=linkGame+button("ra-noset","Confirm no set");
+    } else if (gate.mode==="loading") {
+      text="Checking RetroAchievements...";
+    } else if (gate.mode==="error") {
+      text=raMem[c.i]?.m || "Could not verify the required achievement set.";
+      actions=button("ra-refresh","Retry sync")+(raManual[keyOf(c.i)]?linkGame:"");
+    } else {
+      text="RetroAchievements "+gate.earned+" / "+gate.total+(gate.allowed?" complete":" required");
+      actions=sagaDemo ? (gate.allowed?"":button("demo-next","Unlock next")+button("demo-all","Unlock all")) :
+        '<button type="button" data-go="achievements">View set</button>'+button("ra-refresh","Sync");
+    }
+    return '<div class="q-verification" role="status"><span>'+esc(text)+'</span>'+actions+'</div>';
+  }
+  function renderSession(q) {
+    const gate=questGate(S.challenge);
+    const {clock,earned,seconds,terms}=QuestLoop, balance=questBalance();
+    const {gap,needed}=terms(q,balance), disabled=q.timer?" disabled":"";
+    const old=QuestLoop.legacyCredit(q);
+    const stats='<dl class="q-stat"><div><dt>Time played</dt><dd>'+clock(seconds(q))+'</dd></div>'+
+      '<div><dt>Gold earned</dt><dd>+'+goldLabel(earned(q)+old)+'</dd></div></dl>';
+    const mastery='<section class="b-panel b-side q-mastery" aria-label="Mastery">'+
+      '<div class="q-line">'+qIcon("trophy")+'<h3>Mastery</h3></div>'+
+      '<strong class="q-payout"><i class="gold-coin" aria-hidden="true"></i>+'+goldLabel(q.payout)+'</strong>'+
+      stats+questGateHTML(S.challenge,gate)+'<button class="b-primary" data-b="master"'+(gate.allowed?disabled:" disabled")+'>Confirm 100% &amp; collect</button>'+
+      (q.timer?'<small>End your session to close the chapter.</small>':'')+'</section>';
+    const buyout='<section class="b-panel b-side q-buyout" aria-label="Buyout">'+
+      '<div class="q-line">'+qIcon("exit")+'<h3>Buyout</h3></div>'+
+      '<strong class="q-payout"><i class="gold-coin" aria-hidden="true"></i>'+goldLabel(q.price)+'</strong>'+
+      '<div class="q-cost">'+(gap?'<small class="q-gap">'+goldLabel(gap)+' short &middot; '+clock(needed)+' of play</small>':
+      '<small>You would keep '+goldLabel(balance-q.price)+'.</small>')+
+      '<small>'+rateNote(q)+'</small></div>'+
+      '<button data-b="release"'+(gap?' disabled':disabled)+'>Buy out for '+goldLabel(q.price)+'</button></section>';
+    return mastery+buyout;
+  }
+
+  function outcomeLabel(c) {
+    return c.s==="done"?"Mastered":c.s==="released"?"Released":c.s==="invalid"?"Invalid":"Abandoned";
+  }
+  function blindHistory(c) {
+    const q=c.quest;
+    if (!q || !QuestLoop.valid(q)) return "";
+    const saved=QuestLoop.snapshot(q);
+    const progress=c.s==="done"?"100%":saved.legacyProgress!=null?saved.legacyProgress+"% recorded":"";
+    return '<div class="b-record">'+ChapterRanks.badge(q.payout,true)+' '+esc(q.version)+' &middot; '+QuestLoop.clock(QuestLoop.seconds(q))+' played'+
+      '<p>'+(progress?progress+' &middot; ':'')+rewardsText(q)+' &middot; '+
+      (c.s==="done"?'+'+goldLabel(q.payout)+' mastery':c.s==="released"?'-'+goldLabel(q.price)+' buyout':'No charge')+'</p>'+
+      (q.first||q.verdict?'<details><summary>Reflections</summary><div class="b-thoughts"><p><b>First impression</b>'+esc(q.first||"\u2014")+'</p><p><b>Final verdict</b>'+esc(q.verdict||"\u2014")+'</p></div></details>':'')+'</div>';
+  }
+  // Commit the quest and wallet in the same storage write. The previous
+  // objects remain intact until the replacement has been saved.
+  function updateQuest(change,redraw=true) {
+    const old=S.challenge;
+    if (!old?.quest || rolling) return false;
+    const q=QuestLoop.snapshot(structuredClone(old.quest));
+    if (change(q)===false) return false;
+    const journal=S.journal;
+    S.challenge={...old,quest:q};
+    S.journal={...journal,[q.id]:QuestLoop.earned(q)};
+    if (!persistCore()) { S.challenge=old; S.journal=journal; return false; }
+    if (privateSave && !syApplying) privateSave.touch();
+    if (redraw) renderChallenge();
+    return true;
+  }
+  function settleBlind(status) {
+    const c=S.challenge, q=c?.quest;
+    if (!q || rolling) return;
+    const invalid=!QuestLoop.valid(q);
+    if (invalid !== (status==="invalid")) return;
+    if (!invalid && (q.timer || !["done","released"].includes(status))) return;
+    if (status==="done" && !questGate(c).allowed) return;
+    if (status==="released" && questBalance()<q.price) return;
+    const charge=invalid?0:status==="done"?q.payout:-q.price;
+    const journal=S.journal, log=S.log;
+    const entry={...c,s:status,b:Date.now(),p:invalid?0:Math.floor(QuestLoop.seconds(q)/60)};
+    if (!invalid) {
+      entry.quest=QuestLoop.snapshot(q);
+      const gate=questGate(c);
+      if (gate.mode==="set") entry.quest.raSetId=gate.id;
+      S.journal={...journal,[q.id]:QuestLoop.earned(q)+charge};
+    }
+    S.log=[entry,...log]; S.challenge=null;
+    if (!persistCore()) { S.journal=journal; S.log=log; S.challenge=c; return; }
+    if (privateSave) privateSave.touch();
+    if (familiar) {
+      if (status==="done") familiar.quest("complete",keyOf(c.i));
+      else familiar.abandon();
+    }
+    logEdit=null; logPage=0; chF={s:"all",p:"",sort:"new"};
+    renderCard(); refresh(); renderChallengeSwitch(); renderChallenge(); renderRA();
+    $("view-challenge").scrollTop=0;
+    toast(outcomeLabel(entry)+(charge?"  "+(charge>0?"+":"")+goldLabel(charge):""));
+  }
+  function logTime(duration,id) {
+    if (!duration) {toast("Log at least one second.");return;}
+    const before=QuestLoop.earned(S.challenge.quest);
+    if (updateQuest(q=>{
+      if (!QuestLoop.addSession(q,id,duration)) return false;
+      q.timer=null;
+    },false)) {
+      $("b-manual")?.reset();
+      questDrawers.delete("manual");
+      renderChallenge();
+      hub.querySelector('[data-b="start"]')?.focus({preventScroll:true});
+      toast("Session saved  +"+goldLabel(QuestLoop.earned(S.challenge.quest)-before));
+    }
+  }
+  const hub=$("challenge-body");
+  hub.addEventListener("click",event=>{
+    const switcher=event.target.closest("[data-quest-page]");
+    if(switcher){
+      questPage=switcher.dataset.questPage;
+      hub.querySelectorAll("[data-quest-page]").forEach(button=>{
+        const current=button.dataset.questPage===questPage;
+        button.setAttribute("aria-pressed",String(current));
+        $(button.getAttribute("aria-controls")).hidden=!current;
+      });
+      $("view-challenge").scrollTop=0;
+      return;
+    }
+    const button=event.target.closest("[data-q-open]");
+    if(!button) return;
+    const id=button.dataset.qOpen, open=!questDrawers.has(id);
+    if(open) questDrawers.add(id); else questDrawers.delete(id);
+    $(button.getAttribute("aria-controls")).hidden=!open;
+    button.setAttribute("aria-expanded",String(open));
+    if(id==="manual"){
+      if(open) $("b-manual").elements.minutes.focus({preventScroll:true});
+      else { $("b-manual").reset(); $("gold-preview").textContent=""; }
+    }
+  });
+  hub.addEventListener("input",event=>{
+    if (event.target.name==="minutes" && event.target.form?.id==="b-manual" && S.challenge?.quest) {
+      const minutes=Number(event.target.value);
+      $("gold-preview").textContent=event.target.validity.valid ? sessionPreview(S.challenge.quest,minutes*60) : "";
+    }
+  });
+  hub.addEventListener("submit",event=>{
+    if (event.target.id!=="b-manual") return;
+    event.preventDefault();
+    if (!S.challenge?.quest || S.challenge.quest.timer || event.target!==$("b-manual")) return;
+    const minutes=Number(event.target.elements.minutes.value);
+    if (Number.isInteger(minutes) && minutes>=1 && minutes<=1440) logTime(minutes*60,crypto.randomUUID());
+  });
+  hub.addEventListener("click",event=>{
+    const action=event.target.closest("[data-b]")?.dataset.b, c=S.challenge, q=c?.quest;
+    if (!action || !q || rolling) return;
+    const t=q.timer, ms=QuestLoop.elapsed(t);
+    if (action==="master" && !t && questGate(c).allowed && confirm("Did you reach 100% in "+games[c.i].title+"? This closes the chapter and pays "+goldLabel(q.payout)+".")) settleBlind("done");
+    if (action==="release" && confirm("Spend "+goldLabel(q.price)+" to release this chapter?")) settleBlind("released");
+    if (action==="start" && !t && updateQuest(v=>{v.timer={id:crypto.randomUUID(),start:Date.now(),ms:0}})) questDrawers.delete("manual");
+    if (action==="pause" && t?.start) updateQuest(v=>{v.timer={...t,ms,start:0}});
+    if (action==="resume" && t && !t.start) updateQuest(v=>{v.timer={...t,start:Date.now(),review:false}});
+    if (action==="end" && t && !t.review) updateQuest(v=>{v.timer={...t,ms,start:0,review:true}});
+    if (action==="confirm" && t?.review) logTime(Math.floor(ms/1000),t.id);
+    if (action==="discard" && t?.review && confirm("Discard this uncredited session?")) updateQuest(v=>{v.timer=null});
+  });
+  setInterval(()=>{
+    const t=S.challenge?.quest?.timer, el=$("b-clock");
+    if (el && t?.start) {
+      const seconds=Math.floor(QuestLoop.elapsed(t)/1000);
+      el.textContent=QuestLoop.clock(seconds);
+      $("gold-preview").textContent=sessionPreview(S.challenge.quest,seconds);
+    }
+  },500);
+  window.addEventListener("pagehide",()=>{
+    const t=S.challenge?.quest?.timer;
+    if (t?.start) updateQuest(q=>{q.timer={...t,ms:QuestLoop.elapsed(t),start:0}},false);
+  });
   function endChallenge(status) {
-    if (!S.challenge) return;
+    if (!S.challenge || S.challenge.quest) return;
+    if (status==="done" && !questGate(S.challenge).allowed) return;
     if(status!=="done"&&familiar)familiar.abandon();
-    var entry = { i: S.challenge.i, a: S.challenge.a, s: status, b: Date.now() };
+    var entry = Object.assign({}, S.challenge, {s:status, b:Date.now()});
     if (status === "done") {
       if(S.challenge.practice||(!sagaDemo && devChallengeBypass())) entry.practice=true;
       if(familiar && !entry.practice) familiar.quest("complete",keyOf(entry.i));
     }
-    if (S.challenge.n) entry.n = S.challenge.n;
-    if (S.challenge.m) entry.m = S.challenge.m;
+    var payout = syncChapterGold(entry);
     S.log.unshift(entry);
-    S.log = S.log.slice(0, 300); S.challenge = null;
+    S.challenge = null;
+    logPage = 0; logEdit = null;
     if(status==="done"){
-      toast(entry.practice?"Practice recorded":"Quest complete · Saved to your log");
-    }
+      toast(entry.practice?"Practice recorded":chapterLabel(entry) + " complete" + (payout > 0 ? "  +" + goldLabel(payout) : ""));
+    } else toast(chapterLabel(entry) + " abandoned");
     renderCard(); renderSummary(); renderChallenge(); renderChallengeSwitch(); renderRA(); persist();
   }
 
@@ -5823,7 +6271,7 @@ body::before, body::after { content:none !important; display:none !important; }
       if (bridge === null) bridge = null;
     }
     return { prefs:preferences(d.prefs||{}), companion:d.companion?Familiar.clean(d.companion):null, selected: srt(d.selected), saved: srt(d.saved), played: srt(d.played), hidden: srt(d.hidden), spinPools: cleanSpinPools(d.spinPools), packData: cleanPackData(d.packData),
-      recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
+      recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), journal:QuestLoop.clean(d.journal), gold: ChapterGold.clean(d.gold), lastChapter: chapterNumber(d.lastChapter), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
   }
   function syState() { return syNorm(backupObject()); }
   function syStr(d) { return JSON.stringify(syNorm(d)); }
@@ -5831,7 +6279,7 @@ body::before, body::after { content:none !important; display:none !important; }
     d = syNorm(d);
     var hasRax = Object.keys(d.rax.map).length || Object.keys(d.rax.noset).length || Object.keys(d.rax.skip).length;
     return !d.selected.length && !d.saved.length && !d.played.length && !d.hidden.length && !d.spinPools.length && !d.recent.length &&
-      !d.log.length && !d.challenge && !d.trash.length && !d.packData.packs.length && !d.packData.badges.length && !hasRax && d.sgdbBridge === null;
+      !Object.keys(d.journal).length && !Object.keys(d.gold).length && !d.lastChapter && !d.log.length && !d.challenge && !d.trash.length && !d.packData.packs.length && !d.packData.badges.length && !hasRax && d.sgdbBridge === null;
   }
   function sySummary(d) {
     d = syNorm(d);
@@ -5947,7 +6395,7 @@ body::before, body::after { content:none !important; display:none !important; }
   function merge3(base, local, remote) {
     var B = syNorm(base || {}), L = syNorm(local), R = syNorm(remote), same = function (x, y) { return JSON.stringify(x) === JSON.stringify(y); };
     var pick = function (b, l, r) { return same(l, b) ? r : l; };
-    var idOf = function (c) { return c.k + "|" + c.a; };
+    var idOf = function (c) { return c.quest?.id || c.k + "|" + c.a; };
     var map = function (d) { var m = {}; d.log.forEach(function (c) { m[idOf(c)] = { w: "log", c: c }; }); d.trash.forEach(function (c) { if (!m[idOf(c)]) m[idOf(c)] = { w: "trash", c: c }; }); return m; };
     var mb = map(B), ml = map(L), mr = map(R), ids = {}, log = [], trash = [];
     [mb, ml, mr].forEach(function (m) { Object.keys(m).forEach(function (k) { ids[k] = 1; }); });
@@ -5963,13 +6411,26 @@ body::before, body::after { content:none !important; display:none !important; }
     if (same(L.challenge, B.challenge)) ch = R.challenge; else if (same(R.challenge, B.challenge)) ch = L.challenge;
     else if (L.challenge && R.challenge && L.challenge.k === R.challenge.k && L.challenge.a === R.challenge.a) ch = L.challenge;
     else ch = (L.challenge && R.challenge) ? ((L.challenge.a || 0) >= (R.challenge.a || 0) ? L.challenge : R.challenge) : (L.challenge || R.challenge);
-    if (ch) { var done = log.concat(trash).some(function (c) { return c.k === ch.k && c.a === ch.a; }); if (done) ch = null; }
+    if (ch && log.concat(trash).some(c=>idOf(c)===idOf(ch))) ch=null;
+    // A combined save can hold only one active game. Keep a displaced
+    // acceptance in the timeline rather than silently losing the attempt.
+    [L.challenge, R.challenge].forEach(function(c) {
+      if (!ch || !c || c.practice || idOf(ch) === idOf(c) || ids[idOf(c)]) return;
+      log.push(Object.assign({}, c, {s:c.quest?"invalid":"gave-up", b:Math.max(c.a,ch.a)}));
+    });
     // Recent history is an ordered list, but it must also preserve deletions.
     // The previous concat-only merge treated a cleared list as "no additions" and
     // reintroduced every old item from the cloud on the next refresh.
     var recent = mergeRecent(B.recent, L.recent, R.recent);
+    // A settled chapter takes precedence over a stale active copy of its wallet entry.
+    const journal=mergeMap(B.journal,L.journal,R.journal);
+    for (const c of log.concat(trash)) {
+      const q=c.quest;
+      if (q && (c.s==="done" || c.s==="released") && Array.isArray(q.sessions)) journal[q.id]=QuestLoop.earned(q)+(c.s==="done"?q.payout:-q.price);
+    }
+    if(ch?.quest && Array.isArray(ch.quest.sessions)) journal[ch.quest.id]=QuestLoop.earned(ch.quest);
     return syNorm({ prefs:{tab:pick(B.prefs.tab,L.prefs.tab,R.prefs.tab),collapsed:pick(B.prefs.collapsed,L.prefs.collapsed,R.prefs.collapsed),drawers:mergeMap(B.prefs.drawers,L.prefs.drawers,R.prefs.drawers)}, companion:(L.companion||R.companion)?Familiar.merge(L.companion,R.companion):null, selected: mergeSelection(B.selected, L.selected, R.selected), saved: mergeSet(B.saved, L.saved, R.saved), played: mergeSet(B.played, L.played, R.played),
-      hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, challenge: ch, log: log.slice(0, 300), trash: trash.slice(0, 100),
+      hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, journal, gold: ChapterGold.merge(L.gold,R.gold), lastChapter: Math.max(B.lastChapter,L.lastChapter,R.lastChapter), challenge: ch, log: log, trash: trash.slice(0, 100),
       rax: { map: mergeMap(B.rax.map, L.rax.map, R.rax.map), noset: mergeMap(B.rax.noset, L.rax.noset, R.rax.noset), skip: mergeMap(B.rax.skip, L.rax.skip, R.rax.skip) },
       spinPools: mergeSpinPools(B.spinPools, L.spinPools, R.spinPools), packData: mergePackData(L.packData, R.packData),
       chOn:pick(B.chOn,L.chOn,R.chOn),controller:pick(B.controller,L.controller,R.controller), sgdbBridge: pick(B.sgdbBridge, L.sgdbBridge, R.sgdbBridge) });
@@ -5986,8 +6447,8 @@ body::before, body::after { content:none !important; display:none !important; }
     try {
       var ch = challengeIn(d.challenge);
       S.challenge = ch && !ch.s ? ch : null;
-      S.log = (Array.isArray(d.log) ? d.log : []).map(challengeIn).filter(function (c) { return c && c.s; }).slice(0, 300);
-      S.trash = trashLoad(d.trash);
+      S.log = (Array.isArray(d.log) ? d.log : []).map(challengeIn).filter(function (c) { return c && c.s; });
+      S.trash = trashLoad(d.trash); restoreChapters(d);
       S.saved = new Set(toIdx(d.saved)); S.played = new Set(toIdx(d.played)); S.hidden = new Set(toIdx(d.hidden)); S.recent = toIdx(d.recent);
       var activeBeforeSync = activeSpinPool;
       S.spinPools = cleanSpinPools(d.spinPools); if(familiar&&d.companion) familiar.apply(d.companion); S.packData = cleanPackData(d.packData);
@@ -5996,7 +6457,7 @@ body::before, body::after { content:none !important; display:none !important; }
         activeSpinPool = refreshedActivePool ? { id: refreshedActivePool.id, name: refreshedActivePool.name, keys: refreshedActivePool.games.slice() } : null;
       } else activeSpinPool = activeBeforeSync;
       S.selected = (Array.isArray(d.selected) ? d.selected : []).filter(function (p) { return NAMES[p]; });
-      if(typeof d.chOn==="boolean"){S.chOn=d.chOn;applyMode();}
+      if(typeof d.chOn==="boolean"){S.chOn=true;applyMode();}
       if (typeof d.controller==="boolean" && controllerToggle && controllerControlsEnabled!==d.controller) controllerToggle.click();
       if(d.prefs){
         var prefs=preferences(d.prefs);
@@ -6019,7 +6480,7 @@ body::before, body::after { content:none !important; display:none !important; }
       selected: S.selected,
       saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
       hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools), packData: cleanPackData(S.packData),
-      challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean),
+      journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean),
       rax: raxNorm({ map: raManual, noset: raNoSet, skip: raSkip }),
       chOn:S.chOn, controller:controllerControlsEnabled!==false, sgdbBridge: sgdbBridgeSyncValue
     };
@@ -6073,13 +6534,13 @@ body::before, body::after { content:none !important; display:none !important; }
     if ("challenge" in d || "log" in d) {
       var ch = challengeIn(d.challenge);
       S.challenge = ch && !ch.s ? ch : null;
-      S.log = (Array.isArray(d.log) ? d.log : []).map(challengeIn).filter(function (c) { return c && c.s; }).slice(0, 300);
-      S.trash = trashLoad(d.trash); if(familiar&&d.companion) familiar.apply(d.companion); S.packData = cleanPackData(d.packData);
+      S.log = (Array.isArray(d.log) ? d.log : []).map(challengeIn).filter(function (c) { return c && c.s; });
+      S.trash = trashLoad(d.trash); restoreChapters(d); if(familiar&&d.companion) familiar.apply(d.companion); S.packData = cleanPackData(d.packData);
     }
     S.saved = new Set(next.saved); S.played = new Set(next.played); S.hidden = new Set(next.hidden); S.recent = next.recent;
     S.spinPools = cleanSpinPools(d.spinPools); activeSpinPool = null;
     S.selected = (Array.isArray(d.selected) ? d.selected : []).filter(function (p) { return NAMES[p]; });
-    if(typeof d.chOn==="boolean"){S.chOn=d.chOn;applyMode();}
+    if(typeof d.chOn==="boolean"){S.chOn=true;applyMode();}
     if(typeof d.controller==="boolean" && controllerControlsEnabled!==d.controller) controllerToggle.click();
     if (d.rax) raxApply(d.rax);
     if (Object.prototype.hasOwnProperty.call(d, "sgdbBridge")) sgdbApplyAccountSetting(d.sgdbBridge, false);
@@ -6115,6 +6576,7 @@ body::before, body::after { content:none !important; display:none !important; }
       }
       return;
     }
+    if (rolling && S.chOn && (el.closest("#platforms") || ["select-all","clear-selection"].includes(el.dataset.act))) return;
     if (el.hasAttribute("data-group")) {
       var gids = PLATFORMS.filter(function (p) { return GROUP_OF[p[0]] === el.getAttribute("data-group"); }).map(function (p) { return p[0]; });
       var allOn = gids.every(function (id) { return S.selected.indexOf(id) > -1; });
@@ -6129,7 +6591,7 @@ body::before, body::after { content:none !important; display:none !important; }
       return;
     }
     if (el.hasAttribute("data-tab")) {
-      S.tab = el.getAttribute("data-tab"); renderTabs(); animRows = true; renderRows(); animRows = false; persist();
+      S.tab = el.getAttribute("data-tab"); libraryPage = 0; renderTabs(); animRows = true; renderRows(); animRows = false; persist();
       var t = $("tab-" + S.tab); if (t) t.focus({ preventScroll: true });
       return;
     }
@@ -6257,7 +6719,7 @@ body::before, body::after { content:none !important; display:none !important; }
       picked = null; renderCard(); refresh(); persist(); return;
     }
     if (act === "scroll-consoles") { $("library").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" }); return; }
-    if (act === "ch-toggle") { S.chOn = !S.chOn; applyMode(); persist(); return; }
+    if (["ch-toggle","ch-pick","inc-yes"].includes(act)) return;
     
     if (act === "ra-test") {
       if (raLinkBusy || !raLinked()) return;
@@ -6284,7 +6746,7 @@ body::before, body::after { content:none !important; display:none !important; }
         try { sagaStore.setItem(RA_KEY, JSON.stringify(verifiedRA)); } catch (e) { throw new Error("storage"); }
         RA = verifiedRA; privateSave.linkChanged(); raMem = {}; RAT = { open: {} };
         raLinkStatus = ""; toast("RetroAchievements verified and linked as " + RA.u + ".");
-        renderChallenge(); raRefresh(true); 
+        renderSummary(); renderChallenge(); raRefresh(true);
       }).catch(function (error) {
         raLinkStatus = error && error.message === "storage" ? "The account was verified, but this browser could not save the link. Check local storage permissions." : raConnectionMessage(error);
       }).then(function () { raLinkBusy = false; renderRA(); });
@@ -6294,24 +6756,16 @@ body::before, body::after { content:none !important; display:none !important; }
       if (!confirm("Unlink RetroAchievements from this save on all synced devices?")) return;
       RA = { u: "", k: "" }; raMem = {}; raLinkStatus = ""; try { sagaStore.removeItem(RA_KEY); privateSave.linkChanged(); } catch (e) {}
       RAT = { open: {} };
-      renderChallenge(); renderRA();  return;
+      if (S.chOn) { picked = null; renderCard(); }
+      renderSummary(); renderChallenge(); renderRA();  return;
     }
     if (act === "ra-reload") { raRefresh(true); return; }
     if (act === "ra-link") { var lg = games[Number(el.getAttribute("data-i"))]; if (lg) raLink(lg); return; }
     if (act === "ra-game") { var gid = el.getAttribute("data-id"); RAT.open[gid] = !RAT.open[gid]; renderRA(); return; }
-    if (act === "ra-refresh") { if (S.challenge && games[S.challenge.i]) raLoad(games[S.challenge.i], true); return; }
+    if (act === "ra-refresh") { if (S.challenge && games[S.challenge.i]) { raLoad(games[S.challenge.i], true); if (sagaDemo) renderChallenge(); } return; }
     if (act === "share-ch") { shareChallenge(Number(el.getAttribute("data-n"))); return; }
     if (act === "inc-no") { incoming = null; renderChallenge(); return; }
     if (act === "inc-paste") { incomingIn(chFromText($("inc-code").value)); return; }
-    if (act === "inc-yes") {
-      var ii = incoming;
-      if (S.challenge) { toast("Finish or give up your current quest first"); return; }
-
-      if (ii == null || !games[ii]) { incoming = null; renderChallenge(); return; }
-      if (doneSet().has(ii)) { incoming = null; renderChallenge(); toast("You already got 100% on this one"); return; }
-      incoming = null; S.chOn = true; S.hidden.delete(ii); S.challenge = { i: ii, a: Date.now(), m: "friend" }; if(familiar) familiar.quest("start",keyOf(S.challenge.i));
-      renderCard(); renderSummary(); renderChallenge(); renderChallengeSwitch(); persist(); toast("Quest accepted. Good luck!"); return;
-    }
     if (sagaDemo && S.challenge && (act === "demo-next" || act === "demo-all")) {
       var progress=JSON.parse(sagaStore.getItem("unlocks")||"{}");
       var gameIndex=S.challenge.i;
@@ -6320,8 +6774,7 @@ body::before, body::after { content:none !important; display:none !important; }
       familiar.achievements(demoSet(games[gameIndex],S).list);
       renderChallenge();renderRA();toast("Demo progress: "+progress[gameIndex]+" of 4");return;
     }
-    if (act === "ch-done" || act === "ch-done-yes") { var gg = S.challenge && games[S.challenge.i]; var gr = gg && raGate(gg); if (gr && gr.block) { toast(gr.link ? "Link your RetroAchievements account first" : gr.none ? "Find or confirm this game's RetroAchievements set first" : gr.left ? "Earn every achievement in hardcore mode first" : "Checking RetroAchievements…"); doneArm = false; renderChallenge(); return; } }
-    if (act === "ra-noset") { var ng = games[Number(el.getAttribute("data-i"))]; if (ng && confirm("Confirm that " + ng.title + " has no official RetroAchievements set?")) { raNoSet[keyOf(ng.i)] = 1; try { sagaStore.setItem(RA_NOSET_KEY, JSON.stringify(raNoSet)); } catch (e) {} persist(); renderChallenge(); } return; }
+    if (act === "ra-noset") { if (!S.challenge || questGate(S.challenge).mode!=="unknown" || S.challenge.i!==Number(el.dataset.i)) return; var ng = games[Number(el.getAttribute("data-i"))]; if (ng && confirm("Confirm that " + ng.title + " has no official RetroAchievements set?")) { raNoSet[keyOf(ng.i)] = 1; try { sagaStore.setItem(RA_NOSET_KEY, JSON.stringify(raNoSet)); } catch (e) {} persist(); renderChallenge(); } return; }
     if (act === "ra-item") { var ok = el.getAttribute("data-gid") + ":" + el.getAttribute("data-aid"); raItemOpen[ok] = !raItemOpen[ok]; renderChallenge(); renderRA(); return; }
     if (act === "ra-skip") {
       var sg = Number(el.getAttribute("data-gid")), sa = Number(el.getAttribute("data-aid")), arr = raSkip[sg] || [], ix = arr.indexOf(sa);
@@ -6329,9 +6782,10 @@ body::before, body::after { content:none !important; display:none !important; }
       try { sagaStore.setItem(RA_SKIP_KEY, JSON.stringify(raSkip)); } catch (e) {}
       persist(); renderChallenge(); return;
     }
+    if ((act==="ch-done" || act==="ch-done-yes") && (!S.challenge || !questGate(S.challenge).allowed)) return;
     if (act === "ch-done") { doneArm = true; clearTimeout(doneT); doneT = setTimeout(function () { doneArm = false; renderChallenge(); }, 10000); renderChallenge(); return; }
     if (act === "ch-done-no") { clearTimeout(doneT); doneArm = false; renderChallenge(); return; }
-    if (act === "ch-done-yes") { clearTimeout(doneT); doneArm = false; chOpenLog = true; chF.s = "all"; chF.p = ""; chF.sort = "new"; endChallenge("done"); return; }
+    if (act === "ch-done-yes") { clearTimeout(doneT); doneArm = false; chF.s = "all"; chF.p = ""; chF.sort = "new"; endChallenge("done"); return; }
     if (act === "ch-quit") { if (confirm("Mark this quest as given up?")) endChallenge("gave-up"); return; }
     if (act === "snap-restore" || act === "backup-snap-restore") {
       var sn = snapsGet()[Number(el.getAttribute("data-i"))];
@@ -6349,21 +6803,32 @@ body::before, body::after { content:none !important; display:none !important; }
       var es = logEdit && S.log[logEdit.n];
       if (es && es.s === "done") {
         var hh = Math.max(0, Math.floor(Number(logEdit.h) || 0)), mm = Math.max(0, Math.floor(Number(logEdit.m) || 0)), tot = Math.min(hh * 60 + mm, 99999 * 60 + 59);
-        if (tot) es.p = tot; else delete es.p;
+        if (!es.quest) { if (tot) es.p = tot; else delete es.p; }
         if (logEdit.v) es.r = logEdit.v; else delete es.r;
         persist(); toast("Saved");
       }
       logEdit = null; renderChallenge(); return;
     }
-    if (act === "log-sort") { chF.sort = el.getAttribute("data-v") === "top" ? "top" : "new"; renderChallenge(); return; }
-    if (act === "log-filter") { chF.s = el.getAttribute("data-v") || "all"; renderChallenge(); return; }
+    if (act === "chapter-prev" || act === "chapter-next") {
+      logPage += act === "chapter-prev" ? -1 : 1;
+      logEdit = null;
+      renderChallenge();
+      var nav = document.querySelector("#challenge-body .chapter-pages");
+      if (nav) {
+        var btn = nav.querySelector('[data-act="' + act + '"]:enabled') || nav.querySelector("button:enabled");
+        if (btn) btn.focus({preventScroll:true});
+      }
+      return;
+    }
+    if (act === "log-sort") { logPage = 0; chF.sort = el.getAttribute("data-v"); renderChallenge(); return; }
+    if (act === "log-filter") { logPage = 0; chF.s = el.getAttribute("data-v") || "all"; renderChallenge(); return; }
     if (act === "sheet-copy") { sheetCopy(); return; }
     if (act === "sheet-save") { sheetSave(); return; }
     if (act === "log-clear") {
       if (!S.log.length) { toast("Your log is already empty"); return; }
       if (clearArm) {
-        clearTimeout(clearT); clearArm = false; toTrash(S.log.splice(0)); chOpenTrash = true;
-        renderChallenge(); renderSummary(); persist(); toast("Log cleared. You can restore entries from Recently deleted.");
+        clearTimeout(clearT); clearArm = false; toTrash(S.log.splice(0));
+        refreshChapterHistory(); toast("Log cleared. You can restore entries from Recently deleted.");
       } else {
         clearArm = true; renderClearLog();
         clearT = setTimeout(function () { clearArm = false; renderClearLog(); }, 4000);
@@ -6372,21 +6837,13 @@ body::before, body::after { content:none !important; display:none !important; }
     }
     if (act === "dev-pick") { devPick = Number(el.getAttribute("data-i")); var dg = games[devPick]; $("dev-picked").textContent = "Selected: " + dg.title + " (" + NAMES[dg.platform] + ")"; $("dev-results").innerHTML = ""; return; }
     if (act === "dev-add") { devAdd(); return; }
-    if (act === "ch-go-spin") { var goSpin = function () { S.chOn = true; activeSpinPool = null; applyMode(); persist(); setView("spin"); }; goSpin(); return; }
-    if (act === "ch-pick") {
-      var pi = Number(el.getAttribute("data-i"));
-      if (S.challenge) { toast("Finish or give up your current quest first"); return; }
+    if (act === "ch-go-spin") { if (rolling) return; var goSpin = function () { S.chOn = true; activeSpinPool = null; applyMode(); persist(); setView("spin"); }; goSpin(); return; }
 
-      if (!games[pi] || doneSet().has(pi)) return;
-      S.hidden.delete(pi); S.chOn = true; S.challenge = { i: pi, a: Date.now(), m: "picked" }; if(familiar) familiar.quest("start",keyOf(S.challenge.i)); chPickQ = "";
-      renderCard(); renderSummary(); renderChallenge(); renderChallengeSwitch(); persist(); toast("Quest started · " + games[pi].title); return;
-    }
-    if (act === "disc-shuffle") { discIds = []; renderRows(); return; }
-    if (act === "dev-challenge") { devChallenge(); return; }
+    if (act === "dev-challenge") return;
     if (act === "dev-lock") { devUnlocked = false; devTaps = 0; devTapWindowStart = 0; clearTimeout(devT); try { sagaStore.removeItem(DEV_KEY); } catch (e) {} devShow(); toast("Developer area hidden"); return; }
     if (act === "trash-restore") {
       var tn = Number(el.getAttribute("data-n")), te = S.trash[tn];
-      if (te) { S.trash.splice(tn, 1); delete te.d; S.log.push(te); S.log.sort(function (p, q) { return (q.b || 0) - (p.b || 0); }); chOpenTrash = true; renderChallenge(); renderSummary(); persist(); toast("Restored to your log"); }
+      if (te) { S.trash.splice(tn, 1); delete te.d; S.log.push(te); S.log.sort(function (p, q) { return (q.b || 0) - (p.b || 0); }); refreshChapterHistory(); toast("Restored to your log"); }
       return;
     }
     if (act === "trash-forget") {
@@ -6397,7 +6854,14 @@ body::before, body::after { content:none !important; display:none !important; }
     if (act === "log-del") {
       var n = Number(el.getAttribute("data-n")), li = el.closest(".row");
       if (!S.log[n]) return;
-      var drop = function () { toTrash(S.log.splice(n, 1)); chOpenTrash = true; renderChallenge(); renderSummary(); persist(); toast("Moved to Recently deleted"); };
+      // A second click or a sync can move another chapter into this row during the animation.
+      var targetChapter = S.log[n];
+      var drop = function () {
+        var index = S.log.indexOf(targetChapter);
+        if (index < 0) return;
+        toTrash(S.log.splice(index, 1));
+        refreshChapterHistory(); toast("Moved to Recently deleted");
+      };
       if (li) { li.classList.add("leaving"); setTimeout(drop, 220); } else drop();
       return;
     }
@@ -6427,6 +6891,7 @@ body::before, body::after { content:none !important; display:none !important; }
         b.title = on ? (b.getAttribute("data-on-label") || "Selected") : (b.getAttribute("data-off-label") || "Save");
       }
     });
+    if (act === "hide" && picked && picked.i === i) renderCard();
     renderSummary(); updateTabCounts(); persist();
     var own = { save: "saved", played: "played", hide: "hidden" }[act];
     if (!on && S.tab === own) {
@@ -6447,7 +6912,7 @@ body::before, body::after { content:none !important; display:none !important; }
     r.onerror = function () { toast("Couldn't read that file"); };
     r.readAsText(f);
   });
-  $("q").addEventListener("input", function (e) { S.query = e.target.value; renderRows(); });
+  $("q").addEventListener("input", function (e) { S.query = e.target.value; libraryPage = 0; renderRows(); });
   document.addEventListener("input", function (e) {
   });
   document.addEventListener("input", function (e) {
@@ -6475,24 +6940,33 @@ body::before, body::after { content:none !important; display:none !important; }
     if (e.target && e.target.id === "ch-note" && S.challenge) { S.challenge.n = e.target.value.slice(0, 500); persist(); }
   });
   document.addEventListener("change", function (e) {
-    if (e.target && e.target.id === "ch-plat") { chF.p = e.target.value; renderChallenge(); }
+    if (e.target && e.target.id === "ch-plat") { logPage = 0; chF.p = e.target.value; renderChallenge(); }
   });
 
   function runSpinAction() {
-    if (rolling || spin.disabled) return;
-    if (S.chOn) { rollChallenge(); return; }
-    var list = pool(); if (!list.length) return;
-    var final = randomItem(list, lastSpinIndex);
+    if (!rolling && S.challenge) { setView("challenge"); return; }
+    if (rolling || S.challenge || spin.disabled) return;
+    var final = randomItem(questPool(),lastSpinIndex);
     if (!final) return;
+    var before = {lastChapter:S.lastChapter,recent:S.recent,challenge:null};
+    var version = questVersion(final);
+    var quest = QuestLoop.create(final,version);
+    startChapter(final.i,"spun");
+    S.challenge.quest=quest;
+    S.recent=[final.i].concat(S.recent.filter(i=>i!==final.i)).slice(0,30);
+    if (!persistCore()) { Object.assign(S,before); return; }
+    if (privateSave) privateSave.touch();
+    lastSpinIndex=final.i;
     var finish = function () {
-      rolling = null; lastSpinIndex = final.i; picked = final; setVortexCenter(final); if(familiar)familiar.pick(final.title);
-      S.recent = [picked.i].concat(S.recent.filter(function (x) { return x !== picked.i; })).slice(0, 30);
-      renderCard(); renderSummary(); if (S.tab === "recent") { animRows = false; renderRows(); } persist(); landed();
-      focusRevealedResult();
+      rolling=null;
+      if (S.challenge?.quest?.id !== quest.id) return;
+      if (familiar) { familiar.pick(final.title); familiar.quest("start",keyOf(final.i)); }
+      renderCard(); refresh(); renderChallengeSwitch(); renderChallenge(); renderRA(); landed();
+      setView("challenge"); $("view-challenge").scrollTop=0;
     };
     var spinTime = spinTo(final.platform);
     if (!spinTime) { finish(); return; }
-    suspense(final, spinTime, finish);
+    suspense(final,spinTime,finish);
   }
   spin.addEventListener("click", runSpinAction);
 
@@ -6504,11 +6978,12 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   restore();
   try {
+    if (!sagaDemo && storedCore && !JSON.parse(storedCore)?.journal) snapMake("Before blind quests");
     sagaStore.removeItem("spin-saga:site-color:v1");
     sagaStore.removeItem("spin-saga:dynamic-colors:challenge:v1");
   } catch (e) {}
   renderCard(); renderTabs(); animRows = true; renderRows(); animRows = false; refresh(); renderChallenge(); renderChallengeSwitch(); renderBackupRestorePoints(); renderRA();
-  setView(view, true);
+  setView(S.challenge?.quest ? "challenge" : view, true);
   function checkHash() {
     var m = /[#&]c=([A-Za-z0-9_-]+)/.exec(location.hash || ""); if (!m) return;
     var i = chFromText(location.hash); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
@@ -6586,7 +7061,7 @@ body::before, body::after { content:none !important; display:none !important; }
       if (hit(0)) doSpinKey();
       if (hit(4)) stepView(-1);
       if (hit(5)) stepView(1);
-      if (hit(3) && curView() === "spin" && !$("save-dialog").open) { { S.chOn = !S.chOn; applyMode(); persist(); } }
+
       if (now[12]) window.scrollBy(0, -14);
       if (now[13]) window.scrollBy(0, 14);
       padPrev[gp.index] = now;
@@ -6614,7 +7089,7 @@ body::before, body::after { content:none !important; display:none !important; }
   privateSave=installCloud({get:syState,apply:syApply,normalize:syNorm,describe:syDesc,merge:merge3,backup:snapMake,esc:esc,toast:toast,applyLink:function(link){
     if(link)sagaStore.setItem(RA_KEY,JSON.stringify(link));else sagaStore.removeItem(RA_KEY);
     RA=link||{u:"",k:""};raMem={};RAT={open:{}};raLinkStatus="";
-    renderChallenge();raRefresh(false);
+    renderSummary();renderChallenge();raRefresh(false);
   },canApply:function(){return !rolling && !raLinkBusy;}});
 })();
 
@@ -12315,5 +12790,22 @@ body { overscroll-behavior:none !important; }
 <link rel="stylesheet" href="cloud.css?v=plain2">
 <link rel="stylesheet" href="scenery.css?v=home4">
 <script src="scenery.js"></script>
+<link rel="stylesheet" href="chapter-ranks.css?v=regalia2">
+<link rel="stylesheet" href="chapter-gold.css?v=regalia1">
+<link rel="stylesheet" href="quest-loop.css?v=ra1">
+<link rel="stylesheet" href="library.css?v=3">
+<style id="chapter-styles">
+#main-content #view-challenge :is(.ch-start-kicker,.ch-progress-label,.chapter-number) {
+  display:block!important;color:#ffdf9c!important;letter-spacing:.09em!important;
+  font:700 14px/1.4 Cinzel,Georgia,serif!important;
+}
+#main-content #view-challenge .chapter-number {margin:0 0 3px;font-size:12px!important}
+#main-content #view-challenge .ch-filter {display:flex!important;flex-wrap:wrap!important}
+#main-content #view-challenge .chapter-pages {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  color:#e7ecff;font:600 13px/1.5 system-ui;margin:8px 0 16px;
+}
+#main-content #view-challenge .chapter-pages button {min-width:0!important;padding:7px 12px!important}
+</style>
 </body>
 </html>

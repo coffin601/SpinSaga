@@ -217,7 +217,7 @@ function installCloud({get,apply,normalize,describe,merge,backup,esc,toast,canAp
     const customized=p&&(p.name||p.hide||p.owned?.length||p.meals?.length||p.pending||
       Object.keys(p.events||{}).length||Object.keys(p.ra||{}).length||
       p.life?.lastStroke||p.life?.touched>p.life?.born||p.life?.trips?.length);
-    return !customized&&!s.chOn&&!s.challenge&&!s.log.length&&!s.saved.length&&!s.hidden.length&&!s.played.length&&!s.spinPools.length&&!s.recent.length&&!s.trash.length&&!s.packData.badges.length&&!s.packData.packs.length&&s.selected.length===17&&!s.sgdbBridge&&!Object.keys(s.rax.map).length&&!Object.keys(s.rax.skip).length&&!Object.keys(s.rax.noset).length&&s.controller!==false;
+    return !customized&&!s.lastChapter&&!Object.keys(s.gold||{}).length&&!Object.keys(s.journal||{}).length&&!s.challenge&&!s.log.length&&!s.saved.length&&!s.hidden.length&&!s.played.length&&!s.spinPools.length&&!s.recent.length&&!s.trash.length&&!s.packData.badges.length&&!s.packData.packs.length&&s.selected.length===17&&!s.sgdbBridge&&!Object.keys(s.rax.map).length&&!Object.keys(s.rax.skip).length&&!Object.keys(s.rax.noset).length&&s.controller!==false;
   }
   body.onclick=async e=>{
     const action=e.target.closest("[data-save]")?.dataset.save;

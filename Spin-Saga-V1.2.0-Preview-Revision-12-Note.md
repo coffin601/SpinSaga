@@ -1,8 +1,8 @@
 # Spin Saga V1.2.0 — Preview Revision 12: Accounts and Profiles
 
-**Status:** Preview — not finalized
-**Date:** 2026-12-17
-**Baseline:** Official V1.1.0
+**Status:** Preview — not finalized  
+**Date:** 2026-12-17  
+**Baseline:** Official V1.1.0  
 **Previous candidate:** V1.2.0 Preview Revision 11 (Challenge Badge Packs; retained in this revision).
 
 ## Feature overview
@@ -40,7 +40,7 @@ Revision 12 adds the first real Spin Saga username/password account system and p
 
 ## Setup requirement
 
-The account backend is not deployed by the ZIP. The GitHub Pages site at `https://coffin601.github.io/SpinSaga/` now uses the deployed account Worker at `https://spin-saga-accounts.clayaidyn601.workers.dev`; its D1 database is initialized and its allowed origin is `https://coffin601.github.io`. The frontend defaults to that Worker URL. `OWNER_RECOVERY_KEY` is stored as a Cloudflare Worker Secret and is not included in this repository. For a different deployment, follow `account-worker/SETUP.txt` and configure a separate Worker and database.
+The account backend is not deployed by the ZIP. Before registration, sign-in, recovery, public profiles, or account cloud sync can work, deploy `account-worker/` to Cloudflare, create and initialize the D1 database, set the exact allowed website origin, create the `OWNER_RECOVERY_KEY` Worker Secret, and paste the deployed Worker URL into More → Spin Saga account service. Follow `account-worker/SETUP.txt`.
 
 Do not commit the owner key or D1 contents. The owner key is not included in the package or front-end source.
 
