@@ -24,16 +24,32 @@ const QuestLoop = (() => {
     ["dsiware|Shantae: Risky's Revenge", 2],
     ["wiiware|World of Goo", 4]
   ]);
-  function valuation(key) {
+  function validHours(n) {
+    return Number.isFinite(n) && n>=0.01 && n<=100000;
+  }
+  function cleanEstimates(raw) {
+    return Object.fromEntries(Object.entries(raw||{}).filter(([key,n])=>
+      Object.hasOwn(ledger.games,key) && validHours(n)));
+  }
+  function valuation(key,estimates) {
     const entry=ledger.games[key];
     if (!entry) return null;
-    const [hours,id,samples,year,basis,match,cohort]=entry;
+    let [hours,id,samples,year,basis,match,cohort]=entry;
+    if (validHours(estimates?.[key])) {
+      hours=estimates[key];
+      basis="manual";
+      id=null;
+      samples=0;
+    }
     const difficulty=ratings.get(key) ?? 3;
     const {payout}=quote(hours,difficulty);
     return {hours,id,samples,year,basis,match,cohort,payout,difficulty,provisional:!ratings.has(key)};
   }
-  // Only new draws call quote. Economy 2 identifies the two-rate ledger format,
-  // so older snapshots keep using their own rates, transition and rewards.
+  // Freeze prior earnings at the original rates before changing future terms.
+  function reprice(q,value) {
+    return {...q,playUnits:units(q),...quote(value.hours,value.difficulty),
+      manualEstimate:value.basis==="manual"};
+  }
   function quote(hours,difficulty) {
     if (!Number.isFinite(hours) || hours<=0 || !Number.isInteger(difficulty) ||
         difficulty<1 || difficulty>5) throw new RangeError("Invalid Quest estimate");
@@ -51,8 +67,8 @@ const QuestLoop = (() => {
   }
   function create(g,version) {
     const game=g.platform+"|"+g.title;
-    const {hours,difficulty}=valuation(game);
-    return {id:crypto.randomUUID(),game,version,sessions:[],
+    const {hours,difficulty,basis}=g.value || valuation(game);
+    return {id:crypto.randomUUID(),game,version,sessions:[],manualEstimate:basis==="manual",
       timer:null,first:"",verdict:"",...quote(hours,difficulty)};
   }
   // Skip recent draws, then favor the least-drawn games. Keep the last
@@ -198,7 +214,7 @@ const QuestLoop = (() => {
     if (!released || (c.s==="released" && (released!==c || state.challenge?.i===c.i))) return null;
     const old=released.quest, paid=old.paid ?? old.price;
     if (!Number.isSafeInteger(paid) || paid<1 || state.journal[old.id]!==earned(old)-paid) return null;
-    const mastery=valuation(q.game)?.payout ?? Math.round(q.price/2);
+    const mastery=valuation(q.game,state.estimates)?.payout ?? Math.round(q.price/2);
     return {key,source:old.id,paid,mastery,reward:mastery+Math.round(0.4*paid)};
   }
   function settledGold(c) {
@@ -235,6 +251,6 @@ const QuestLoop = (() => {
     }
     return {gap,needed:Math.ceil(ms/1000)};
   }
-  return {UNIT,units,intervals,project,roundResult,redemption,settledGold,mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
+  return {UNIT,validHours,cleanEstimates,reprice,units,intervals,project,roundResult,redemption,settledGold,mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
 })();
 if (typeof module!=="undefined") module.exports=QuestLoop;

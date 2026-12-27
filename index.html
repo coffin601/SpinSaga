@@ -9,11 +9,11 @@
 <script src="chapter-ranks.js?v=regalia3"></script>
 <script src="chapter-gold.js"></script>
 <script src="release-data.js?v=2"></script>
-<script src="quest-loop.js?v=10"></script>
+<script src="quest-loop.js?v=11"></script>
 <script src="demo.js?v=sync2"></script>
 <script src="cloud-config.js"></script>
 <script src="supabase.js"></script>
-<script src="cloud.js?v=chapters1"></script>
+<script src="cloud.js?v=chapters2"></script>
 
 <meta name="description" content="Choose your retro consoles, spin for your next game, and keep your saves, challenges, and collections together.">
 <meta name="theme-color" content="#090811">
@@ -3817,10 +3817,13 @@ body::before, body::after { content:none !important; display:none !important; }
       <div class="panel" id="dev-panel" hidden>
         <details class="backup" open>
           <summary>Developer</summary>
-          <p class="list-note">Add a finished game to your log by hand.</p>
+          <p class="list-note">Select a release to adjust its estimate or add a chapter.</p>
           <label class="field"><span class="field-label">Game</span><input class="ra-input" id="dev-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search the catalog"></label>
           <div id="dev-results"></div>
           <p class="list-note" id="dev-picked">No game selected.</p>
+          <label class="field"><span class="field-label">Estimated hours to 100%</span><input class="ra-input" id="dev-hours" type="number" min="0.01" max="100000" step="any" inputmode="decimal" placeholder="Select a game"></label>
+          <div class="backup-actions"><button type="button" class="btn-soft" data-act="dev-estimate">Save estimate</button><button type="button" class="btn-soft" data-act="dev-default">Restore catalog estimate</button></div>
+          <p class="list-note">Updates this release and its active Quest. Gold already earned or spent stays the same.</p>
           <label class="field"><span class="field-label">How was this quest chosen?</span><select class="ra-input" id="dev-how"><option value="picked">Picked by me</option><option value="spun">Chosen by the wheel</option></select></label>
           <label class="field"><span class="field-label">Result</span><select class="ra-input" id="dev-s"><option value="done">100%</option><option value="gave-up">Gave up</option></select></label>
           <label class="field"><span class="field-label">Started</span><input class="ra-input" id="dev-a" type="datetime-local"></label>
@@ -3949,7 +3952,7 @@ body::before, body::after { content:none !important; display:none !important; }
 
   // ---------------------------------------------------------------- state
   var S = { selected: PLATFORMS.map(function(p){return p[0];}), saved: new Set(), played: new Set(), hidden: new Set(),
-    recent: [], tab: "search", query: "", journal: {}, gold: ChapterGold.clean(), lastChapter: 0, challenge: null, log: [], trash: [], chOn: true, spinPools: [], packData: { packs: [], badges: [], equipped: [] } };
+    recent: [], tab: "search", query: "", estimates: {}, journal: {}, gold: ChapterGold.clean(), lastChapter: 0, challenge: null, log: [], trash: [], chOn: true, spinPools: [], packData: { packs: [], badges: [], equipped: [] } };
   // A blind spin saves the whole chapter before the wheel reveals its pick.
   var picked = null, wheelSpins = 0, lastSpinIndex = null;
   var poolSearchQuery = "", poolVisibleLimit = 8;
@@ -4022,7 +4025,7 @@ body::before, body::after { content:none !important; display:none !important; }
         selected: S.selected, tab: S.tab, chOn: S.chOn,
         saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
         hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools),
-        journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean), packData: cleanPackData(S.packData)
+        estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean), packData: cleanPackData(S.packData)
       });
       sagaStore.setItem(STORE_KEY,payload); storedCore=payload;
       localSaveFailureShown = false; return true;
@@ -4055,7 +4058,20 @@ body::before, body::after { content:none !important; display:none !important; }
     chapters.forEach((entry,index) => { entry.chapter = index + 1; });
     S.lastChapter = chapters.length;
   }
+  function applyEstimates(estimates) {
+    const keys = new Set([...Object.keys(S.estimates), ...Object.keys(estimates)]);
+    S.estimates = estimates;
+    for (const key of keys) byKey[key].value = QuestLoop.valuation(key, estimates);
+    const c = S.challenge, q = c?.quest;
+    if (!q || !QuestLoop.valid(q) || q.game !== keyOf(c.i)) return;
+    const v = games[c.i].value;
+    if (v && (v.basis === "manual" || v.basis === "reviewed" || q.manualEstimate) &&
+        (q.hours !== v.hours || !!q.manualEstimate !== (v.basis === "manual"))) {
+      S.challenge = {...c, quest:QuestLoop.reprice(q, v)};
+    }
+  }
   function restoreChapters(d) {
+    applyEstimates(QuestLoop.cleanEstimates(d.estimates));
     S.journal=QuestLoop.clean(d.journal); S.gold = ChapterGold.clean(d.gold);
     renumberChapters();
     logPage = 0;
@@ -5103,6 +5119,7 @@ body::before, body::after { content:none !important; display:none !important; }
     var duration=(minutes>=60 ? Math.floor(minutes/60)+"h " : "")+(minutes%60 ? minutes%60+"m" : "");
     var reported=v.basis==="completionist";
     var detail=reported ? "Completionist average from "+v.samples.toLocaleString()+" submission"+(v.samples===1?"":"s") :
+      v.basis==="manual" ? "Personal estimate for this release" :
       v.basis==="median" ? "Estimated from the median for "+({"system+genre":"this system and genre",system:"this system",genre:"this genre",all:"all systems"}[v.cohort]) :
       "Estimated from HLTB "+(v.basis==="story" ? "Main Story" : "Main + Extras")+" and typical completion ratios";
     if(v.id) detail+=" (20"+v.year+" snapshot)";
@@ -5352,6 +5369,26 @@ body::before, body::after { content:none !important; display:none !important; }
     var hits = []; for (var i = 0; i < games.length && hits.length < 8; i++) if (games[i].value && norm(games[i].title).indexOf(nq) > -1) hits.push(games[i]);
     box.innerHTML = hits.length ? '<ul class="rows">' + hits.map(function (g) {
       return '<li class="row"><button type="button" class="ra-game-head" data-act="dev-pick" data-i="' + g.i + '"><span class="ra-gtext"><span class="row-title">' + esc(g.title) + '</span><span class="row-meta">' + esc(NAMES[g.platform]) + "</span></span></button></li>"; }).join("") + "</ul>" : '<p class="list-note">No matches.</p>';
+  }
+  function devEstimate(reset) {
+    if (!devOn() || rolling) return;
+    const g = games[devPick];
+    if (!g?.value) { toast("Select a game first."); return; }
+    const key = keyOf(g.i), hours = $("dev-hours").valueAsNumber;
+    if (!reset && !QuestLoop.validHours(hours)) { toast("Enter 0.01 to 100,000 hours."); return; }
+    const prior = {estimates:S.estimates, challenge:S.challenge}, oldValue = g.value;
+    const next = {...S.estimates};
+    if (reset) delete next[key]; else next[key] = hours;
+    applyEstimates(next);
+    if (!persistCore()) {
+      Object.assign(S, prior);
+      g.value = oldValue;
+      return;
+    }
+    $("dev-hours").value = g.value.hours;
+    renderLists(); renderChallenge(); renderCard();
+    if (privateSave && !syApplying) privateSave.touch();
+    toast(reset ? "Catalog estimate restored." : "Estimate saved.");
   }
   function devAdd() {
     if (devPick == null || !games[devPick]) { toast("Pick a game first"); return; }
@@ -6029,7 +6066,7 @@ body::before, body::after { content:none !important; display:none !important; }
     return '<details class="backup ch-details gold-guide"><summary>How Gold works</summary>'+
       (current?'<p class="list-note"><b>This Quest.</b> Difficulty '+Number(active.difficulty)+'/5 sets the commitment at '+active.commitmentPercent+'% of the '+Number(active.hours)+'h estimate. From zero Gold, '+QuestLoop.clock(active.openingSeconds)+' of play earns the full '+goldLabel(active.price)+'.</p>':
         active?'<p class="list-note"><b>Current chapter.</b> Your saved rate and rewards still apply. These new rules start on your next Quest.</p>':'')+
-      '<p class="list-note"><b>Buyout.</b> Difficulty 1 starts at 22.5% of estimated 100% playtime. Each difficulty step adds 2.5 percentage points, up to 32.5% at level 5. The price is fixed at the draw. Pay immediately if you have enough Gold.</p>'+
+      '<p class="list-note"><b>Buyout.</b> Difficulty 1 starts at 22.5% of estimated 100% playtime. Each difficulty step adds 2.5 percentage points, up to 32.5% at level 5. Only an estimate correction can change the price after the draw. Pay immediately if you have enough Gold.</p>'+
       '<p class="list-note"><b>Active play.</b> Earn 15 Gold/min until play alone covers the buyout, then 1 Gold/min. If you are still short after a Casino loss, earn 5 Gold/min until you recover the loss or can afford the buyout. Wins reduce outstanding losses. Recovery ends with the Quest. Fractional earnings carry across sessions.</p>'+
       '<p class="list-note"><b>Mastery.</b> For new Quests the mastery reward is half the buyout, rounded to the nearest Gold. Confirm 100% to collect it. You keep all Gold from logged playtime.</p>'+
       '<p class="list-note"><b>Redemption.</b> Finish a bought-out game later and claim it from History. Earn mastery plus 40% of the last buyout you paid, once. Previously paid playtime stays paid.</p>'+
@@ -6577,7 +6614,7 @@ body::before, body::after { content:none !important; display:none !important; }
       if (bridge === null) bridge = null;
     }
     return { prefs:preferences(d.prefs||{}), companion:d.companion?Familiar.clean(d.companion):null, selected: srt(d.selected), saved: srt(d.saved), played: srt(d.played), hidden: srt(d.hidden), spinPools: cleanSpinPools(d.spinPools), packData: cleanPackData(d.packData),
-      recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), journal:QuestLoop.clean(d.journal), gold: ChapterGold.clean(d.gold), lastChapter: chapterNumber(d.lastChapter), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
+      recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), estimates:QuestLoop.cleanEstimates(d.estimates), journal:QuestLoop.clean(d.journal), gold: ChapterGold.clean(d.gold), lastChapter: chapterNumber(d.lastChapter), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
   }
   function syState() { return syNorm(backupObject()); }
   function syStr(d) { return JSON.stringify(syNorm(d)); }
@@ -6585,7 +6622,7 @@ body::before, body::after { content:none !important; display:none !important; }
     d = syNorm(d);
     var hasRax = Object.keys(d.rax.map).length || Object.keys(d.rax.noset).length || Object.keys(d.rax.skip).length;
     return !d.selected.length && !d.saved.length && !d.played.length && !d.hidden.length && !d.spinPools.length && !d.recent.length &&
-      !Object.keys(d.journal).length && !Object.keys(d.gold).length && !d.lastChapter && !d.log.length && !d.challenge && !d.trash.length && !d.packData.packs.length && !d.packData.badges.length && !hasRax && d.sgdbBridge === null;
+      !Object.keys(d.estimates).length && !Object.keys(d.journal).length && !Object.keys(d.gold).length && !d.lastChapter && !d.log.length && !d.challenge && !d.trash.length && !d.packData.packs.length && !d.packData.badges.length && !hasRax && d.sgdbBridge === null;
   }
   function sySummary(d) {
     d = syNorm(d);
@@ -6736,7 +6773,7 @@ body::before, body::after { content:none !important; display:none !important; }
     }
     if(ch?.quest && Array.isArray(ch.quest.sessions)) journal[ch.quest.id]=QuestLoop.earned(ch.quest);
     return syNorm({ prefs:{tab:pick(B.prefs.tab,L.prefs.tab,R.prefs.tab),collapsed:pick(B.prefs.collapsed,L.prefs.collapsed,R.prefs.collapsed),drawers:mergeMap(B.prefs.drawers,L.prefs.drawers,R.prefs.drawers)}, companion:(L.companion||R.companion)?Familiar.merge(L.companion,R.companion):null, selected: mergeSelection(B.selected, L.selected, R.selected), saved: mergeSet(B.saved, L.saved, R.saved), played: mergeSet(B.played, L.played, R.played),
-      hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, journal, gold: ChapterGold.merge(L.gold,R.gold), lastChapter: Math.max(B.lastChapter,L.lastChapter,R.lastChapter), challenge: ch, log: log, trash: trash.slice(0, 100),
+      hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, estimates:mergeMap(B.estimates,L.estimates,R.estimates), journal, gold: ChapterGold.merge(L.gold,R.gold), lastChapter: Math.max(B.lastChapter,L.lastChapter,R.lastChapter), challenge: ch, log: log, trash: trash.slice(0, 100),
       rax: { map: mergeMap(B.rax.map, L.rax.map, R.rax.map), noset: mergeMap(B.rax.noset, L.rax.noset, R.rax.noset), skip: mergeMap(B.rax.skip, L.rax.skip, R.rax.skip) },
       spinPools: mergeSpinPools(B.spinPools, L.spinPools, R.spinPools), packData: mergePackData(L.packData, R.packData),
       chOn:pick(B.chOn,L.chOn,R.chOn),controller:pick(B.controller,L.controller,R.controller), sgdbBridge: pick(B.sgdbBridge, L.sgdbBridge, R.sgdbBridge) });
@@ -6786,7 +6823,7 @@ body::before, body::after { content:none !important; display:none !important; }
       selected: S.selected,
       saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
       hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools), packData: cleanPackData(S.packData),
-      journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean),
+      estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean),
       rax: raxNorm({ map: raManual, noset: raNoSet, skip: raSkip }),
       chOn:S.chOn, controller:controllerControlsEnabled!==false, sgdbBridge: sgdbBridgeSyncValue
     };
@@ -7153,7 +7190,8 @@ body::before, body::after { content:none !important; display:none !important; }
       }
       return;
     }
-    if (act === "dev-pick") { devPick = Number(el.getAttribute("data-i")); var dg = games[devPick]; $("dev-picked").textContent = "Selected: " + dg.title + " (" + NAMES[dg.platform] + ")"; $("dev-results").innerHTML = ""; return; }
+    if (act === "dev-pick") { devPick = Number(el.getAttribute("data-i")); var dg = games[devPick]; $("dev-hours").value = dg.value.hours; $("dev-picked").textContent = "Selected: " + dg.title + " (" + NAMES[dg.platform] + ")"; $("dev-results").innerHTML = ""; return; }
+    if (act === "dev-estimate" || act === "dev-default") { devEstimate(act === "dev-default"); return; }
     if (act === "dev-casino-reset") { resetCasinoTutorial(); return; }
     if (act === "dev-add") { devAdd(); return; }
     if (act === "ch-go-spin") { if (rolling) return; var goSpin = function () { S.chOn = true; activeSpinPool = null; applyMode(); persist(); setView("spin"); }; goSpin(); return; }
