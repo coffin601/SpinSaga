@@ -11,7 +11,7 @@
 <script src="release-data.js?v=2"></script>
 <script src="quest-loop.js?v=12"></script>
 <script src="blackjack.js"></script>
-<script src="blackjack-table.js"></script>
+<script src="blackjack-table.js?v=2"></script>
 <script src="demo.js?v=sync2"></script>
 <script src="cloud-config.js"></script>
 <script src="supabase.js"></script>
@@ -3657,9 +3657,11 @@ body::before, body::after { content:none !important; display:none !important; }
       <div id="blackjack-table" hidden aria-label="Blackjack table">
         <div class="bj-stage">
           <div class="bj-rostrum">
-            <span>Blackjack pays <b>3 to 2</b></span>
-            <img src="blackjackcat.png" alt="Your tuxedo cat dealer in a burgundy vest">
-            <span>Dealer stands <b>on all 17s</b></span>
+            <div class="bj-rule"><span>Blackjack pays</span><b>3 to 2</b></div>
+            <div class="bj-portrait">
+              <img src="blackjackcat.png" alt="Your tuxedo cat dealer in a burgundy vest">
+            </div>
+            <div class="bj-rule"><span>Dealer stands</span><b>on all 17s</b></div>
           </div>
           <div class="bj-felt">
             <div id="bj-dealer"></div>
@@ -3669,16 +3671,19 @@ body::before, body::after { content:none !important; display:none !important; }
         </div>
         <div class="bj-console">
           <div id="bj-betting">
-            <label class="bj-input">Bet amount
-              <span><i class="gold-coin" aria-hidden="true"></i><input id="bj-amount" aria-label="Bet amount in Gold" type="number" inputmode="numeric" min="2" step="2" value="10"></span>
+            <label class="bj-input">
+              <i class="gold-coin" aria-hidden="true"></i>
+              <input id="bj-amount" aria-label="Bet amount in Gold" aria-describedby="bj-help" type="number" inputmode="numeric" min="2" step="2" placeholder="Enter bet" autocomplete="off">
+              <span>Gold</span>
             </label>
-            <div class="bj-chips" role="group" aria-label="Choose a bet in Gold">
-              <button type="button" data-chip="2">2</button>
-              <button type="button" data-chip="10">10</button>
-              <button type="button" data-chip="50">50</button>
-              <button type="button" data-chip="100">100</button>
-            </div>
-            <button type="button" class="bj-primary" id="bj-deal">Deal</button>
+            <button type="button" class="bj-primary" id="bj-deal">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                <rect x="9" y="3" width="12" height="17" rx="2" transform="rotate(10 15 11.5)"/>
+                <path d="m6 6-2.5.7a2 2 0 0 0-1.4 2.5l3 11a2 2 0 0 0 2.4 1.4l3.5-.9"/>
+                <path d="m16 8 1.7 4-3.2 3-1.8-4z" fill="currentColor" stroke="none"/>
+              </svg>
+              <span>Deal</span>
+            </button>
           </div>
           <div id="bj-playing" hidden>
             <div class="bj-stake">In play<strong id="bj-stake"></strong></div>
@@ -3687,7 +3692,7 @@ body::before, body::after { content:none !important; display:none !important; }
             <button type="button" data-move="double">Double</button>
             <button type="button" data-move="split">Split</button>
           </div>
-          <p id="bj-help"></p>
+          <p id="bj-help" role="status"></p>
         </div>
         <details id="bj-rules">
           <summary>Table rules</summary>
@@ -6036,7 +6041,7 @@ body::before, body::after { content:none !important; display:none !important; }
     $("casino-search").focus();
   });
   const blackjackTable = mountBlackjack({
-    available:questBalance, pending:()=>S.blackjack, commit:playBlackjack
+    available:questBalance, pending:()=>S.blackjack, commit:playBlackjack, refreshWallet:renderCasinoBalance
   });
   function showCasinoEntrance() {
     blackjackTable.hide();
@@ -6129,6 +6134,7 @@ body::before, body::after { content:none !important; display:none !important; }
   $("casino-entrance").addEventListener("animationend", onCasinoTransition);
   $("casino-entrance").addEventListener("animationcancel", onCasinoTransition);
   function renderCasinoBalance() {
+    if (blackjackTable.animating()) return;
     const amount = $("casino-balance"), label = goldLabel(questBalance());
     if (amount.textContent !== label) amount.textContent = label;
     blackjackTable.refresh();
@@ -13265,7 +13271,7 @@ body { overscroll-behavior:none !important; }
 
 <link rel="stylesheet" href="cloud.css?v=plain2">
 <link rel="stylesheet" href="casino.css">
-<link rel="stylesheet" href="blackjack.css">
+<link rel="stylesheet" href="blackjack.css?v=2">
 <style id="casino-styles">
 #view-casino .casino-wallet {
   grid-area:1/1;justify-self:end;margin-right:6px;max-width:26%;box-sizing:border-box;
