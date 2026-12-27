@@ -476,6 +476,10 @@ button.cover:active { transform: scale(.95); }
 .backup[open] > summary::after { content: "\2212"; }
 .backup[open] > *:not(summary) { animation: fade-slide .3s ease both; }
 .backup:first-child { margin-top: 0; border-top: 0; }
+#dev-estimate-controls { min-width:0; margin:18px 0 24px; padding:14px 16px; border:1px solid rgba(202,179,119,.45); border-radius:10px; }
+#dev-estimate-controls legend { padding:0 7px; color:#f6da95; font-weight:700; }
+#dev-estimate-controls .list-note { margin:0; }
+#dev-estimate-controls:disabled { opacity:.65; }
 .backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field-label { display: block; margin: 0 0 6px; color: var(--muted); font-size: 13px; font-weight: 600; }
@@ -3817,13 +3821,16 @@ body::before, body::after { content:none !important; display:none !important; }
       <div class="panel" id="dev-panel" hidden>
         <details class="backup" open>
           <summary>Developer</summary>
-          <p class="list-note">Select a release to adjust its estimate or add a chapter.</p>
+          <div class="backup-actions"><button type="button" class="btn-soft" data-act="dev-current">Use current Quest</button></div>
           <label class="field"><span class="field-label">Game</span><input class="ra-input" id="dev-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search the catalog"></label>
           <div id="dev-results"></div>
           <p class="list-note" id="dev-picked">No game selected.</p>
-          <label class="field"><span class="field-label">Estimated hours to 100%</span><input class="ra-input" id="dev-hours" type="number" min="0.01" max="100000" step="any" inputmode="decimal" placeholder="Select a game"></label>
-          <div class="backup-actions"><button type="button" class="btn-soft" data-act="dev-estimate">Save estimate</button><button type="button" class="btn-soft" data-act="dev-default">Restore catalog estimate</button></div>
-          <p class="list-note">Updates this release and its active Quest. Gold already earned or spent stays the same.</p>
+          <fieldset id="dev-estimate-controls" disabled>
+            <legend>Completion estimate</legend>
+            <label class="field"><span class="field-label">Estimated hours to 100%</span><input class="ra-input" id="dev-hours" type="number" min="0.01" max="100000" step="any" inputmode="decimal" placeholder="Select a game" aria-describedby="dev-estimate-help"></label>
+            <div class="backup-actions"><button type="button" class="btn-gold" data-act="dev-estimate">Save estimate</button><button type="button" class="btn-soft" data-act="dev-default">Restore catalog estimate</button></div>
+            <p class="list-note" id="dev-estimate-help">Use decimal hours (6.5 = 6h 30m). Changes apply to this release and its active Quest. Gold already earned or spent stays the same.</p>
+          </fieldset>
           <label class="field"><span class="field-label">How was this quest chosen?</span><select class="ra-input" id="dev-how"><option value="picked">Picked by me</option><option value="spun">Chosen by the wheel</option></select></label>
           <label class="field"><span class="field-label">Result</span><select class="ra-input" id="dev-s"><option value="done">100%</option><option value="gave-up">Gave up</option></select></label>
           <label class="field"><span class="field-label">Started</span><input class="ra-input" id="dev-a" type="datetime-local"></label>
@@ -5374,6 +5381,15 @@ body::before, body::after { content:none !important; display:none !important; }
     box.innerHTML = hits.length ? '<ul class="rows">' + hits.map(function (g) {
       return '<li class="row"><button type="button" class="ra-game-head" data-act="dev-pick" data-i="' + g.i + '"><span class="ra-gtext"><span class="row-title">' + esc(g.title) + '</span><span class="row-meta">' + esc(NAMES[g.platform]) + "</span></span></button></li>"; }).join("") + "</ul>" : '<p class="list-note">No matches.</p>';
   }
+  function devSelectGame(i) {
+    const g = games[i];
+    devPick = g?.value ? g.i : null;
+    $("dev-picked").textContent = devPick == null ? "No game selected." : g.title + " (" + NAMES[g.platform] + ")";
+    $("dev-hours").value = g?.value?.hours ?? "";
+    $("dev-estimate-controls").disabled = devPick == null;
+    $("dev-results").innerHTML = "";
+    $("dev-q").value = "";
+  }
   function devEstimate(reset) {
     if (!devOn() || rolling) return;
     const g = games[devPick];
@@ -5408,7 +5424,7 @@ body::before, body::after { content:none !important; display:none !important; }
     }
     S.log.push(e); S.log.sort(function (p, q) { return (q.b || 0) - (p.b || 0); });
     renderChallenge(); renderSummary(); persist(); toast("Added to your log");
-    devPick = null; $("dev-picked").textContent = "No game selected."; $("dev-q").value = ""; $("dev-results").innerHTML = ""; $("dev-n").value = "";
+    devSelectGame(null); $("dev-n").value = "";
   }
   function devChallenge() {
     if (devPick == null || !games[devPick]) { toast("Pick a game first"); return; }
@@ -5419,7 +5435,7 @@ body::before, body::after { content:none !important; display:none !important; }
     var c = { i: devPick, practice:true, a: a, m: $("dev-how").value === "spun" ? "spun" : "picked" }, n = $("dev-n").value.trim(); if (n) c.n = n.slice(0, 500);
     S.challenge = c; S.chOn = true; picked = null;
     applyMode(); renderChallenge(); renderChallengeSwitch(); persist(); toast("Quest set · " + games[devPick].title);
-    devPick = null; $("dev-picked").textContent = "No game selected."; $("dev-q").value = ""; $("dev-results").innerHTML = ""; $("dev-n").value = "";
+    devSelectGame(null); $("dev-n").value = "";
   }
 
   var rolling = null, rollTimer = 0;
@@ -7194,7 +7210,15 @@ body::before, body::after { content:none !important; display:none !important; }
       }
       return;
     }
-    if (act === "dev-pick") { devPick = Number(el.getAttribute("data-i")); var dg = games[devPick]; $("dev-hours").value = dg.value.hours; $("dev-picked").textContent = "Selected: " + dg.title + " (" + NAMES[dg.platform] + ")"; $("dev-results").innerHTML = ""; return; }
+    if (act === "dev-current" || act === "dev-pick") {
+      if (!devOn() || rolling) return;
+      const i = act === "dev-current" ? S.challenge?.i : Number(el.getAttribute("data-i"));
+      if (!games[i]?.value) { toast("No active Quest. Search for a game below."); return; }
+      devSelectGame(i);
+      $("dev-hours").focus();
+      $("dev-hours").select();
+      return;
+    }
     if (act === "dev-estimate" || act === "dev-default") { devEstimate(act === "dev-default"); return; }
     if (act === "dev-casino-reset") { resetCasinoTutorial(); return; }
     if (act === "dev-add") { devAdd(); return; }
@@ -7293,7 +7317,14 @@ body::before, body::after { content:none !important; display:none !important; }
     }
   });
   document.addEventListener("input", function (e) {
-    if (e.target && e.target.id === "dev-q") { devSearch(e.target.value); return; }
+    if (e.target && e.target.id === "dev-q") {
+      if (devPick != null) {
+        const query = e.target.value;
+        devSelectGame(null);
+        e.target.value = query;
+      }
+      devSearch(e.target.value); return;
+    }
     if (logEdit && e.target && e.target.getAttribute && e.target.getAttribute("data-play")) {
       logEdit[e.target.getAttribute("data-play")] = e.target.value;
       return;
