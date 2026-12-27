@@ -6020,7 +6020,7 @@ body::before, body::after { content:none !important; display:none !important; }
       (current?'<p class="list-note"><b>This Quest.</b> Difficulty '+Number(active.difficulty)+'/5 sets the commitment at '+active.commitmentPercent+'% of the '+Number(active.hours)+'h estimate. From zero Gold, '+QuestLoop.clock(active.openingSeconds)+' of play earns the full '+goldLabel(active.price)+'.</p>':
         active?'<p class="list-note"><b>Current chapter.</b> Your saved rate and rewards still apply. These new rules start on your next Quest.</p>':'')+
       '<p class="list-note"><b>Buyout.</b> Difficulty 1 starts at 22.5% of estimated 100% playtime. Each difficulty step adds 2.5 percentage points, up to 32.5% at level 5. The price is fixed at the draw. Pay immediately if you have enough Gold.</p>'+
-      '<p class="list-note"><b>Active play.</b> Earn 15 Gold per minute until play alone covers the fee, then 1 Gold per minute. Savings shorten the wait. Confirmed seconds carry across sessions.</p>'+
+      '<p class="list-note"><b>Active play.</b> Earn 15 Gold/min until play alone covers the buyout, then 1 Gold/min. If you are still short after a Casino loss, earn 5 Gold/min until you recover the loss or can afford the buyout. Wins reduce outstanding losses. Recovery ends with the Quest. Fractional earnings carry across sessions.</p>'+
       '<p class="list-note"><b>Mastery.</b> For new Quests the mastery reward is half the buyout, rounded to the nearest Gold. Confirm 100% to collect it. You keep all Gold from logged playtime.</p>'+
       '<p class="list-note"><b>Redemption.</b> Finish a bought-out game later and claim it from History. Earn mastery plus 40% of the last buyout you paid, once. Previously paid playtime stays paid.</p>'+
       '<p class="list-note">The wheel skips recent draws and favors games you have drawn the fewest times when enough choices remain. Earlier chapters keep their original Gold rules.</p></details>';
@@ -6031,12 +6031,14 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function rateNote(q) {
     if (q.economy!==2) return 'Original terms &middot; '+goldLabel(q.rate)+' per hour';
-    const remaining=q.openingSeconds-QuestLoop.seconds(q);
-    return remaining>0 ? goldLabel(q.rate/60)+'/min for '+QuestLoop.clock(remaining)+', then '+goldLabel(q.steadyRate/60)+'/min' :
-      'Ongoing play &middot; '+goldLabel(q.steadyRate/60)+'/min (&plus;'+goldLabel(q.steadyRate)+'/hour)';
+    return QuestLoop.intervals(q,questBalance()).filter(part=>part.limit>0).map(part=>
+      (part.recovery?"Recovery: ":"")+goldLabel(part.rate/60)+"/min"+
+      (isFinite(part.limit)?" for "+QuestLoop.clock(Math.ceil(part.limit*60/part.rate/1000)):"")
+    ).join(", then ");
   }
   function sessionPreview(q,extra) {
-    const delta=QuestLoop.playGold(q,QuestLoop.seconds(q)+extra)-QuestLoop.earned(q);
+    const preview=QuestLoop.project(q,questBalance(),Math.round(extra*1000));
+    const delta=Math.floor(preview.playUnits/QuestLoop.UNIT)-QuestLoop.earned(q);
     const after=questBalance()+delta;
     return '+'+goldLabel(delta)+' on confirmation'+(after>=q.price && questBalance()<q.price?' · Buyout covered':'');
   }
@@ -6254,6 +6256,20 @@ body::before, body::after { content:none !important; display:none !important; }
   function questBalance() {
     return ChapterGold.balance(S.gold) + Object.values(S.journal).reduce((a,b)=>a+b,0);
   }
+  // Call once per settled round with its stable id and gross return (including stake).
+  // The balance and the current Quest's loss counter share one save transaction.
+  function settleCasinoRound(id,stake,returned) {
+    if (rolling) return false;
+    const {challenge,journal}=S;
+    const result=QuestLoop.roundResult(challenge?.quest,journal,questBalance(),id,stake,returned);
+    if (!result) return false;
+    S.journal=result.journal;
+    if (result.quest) S.challenge={...challenge,quest:result.quest};
+    if (!persistCore()) {S.journal=journal; S.challenge=challenge; return false;}
+    if (privateSave) privateSave.touch();
+    renderCasinoBalance(); renderChallenge();
+    return true;
+  }
   function questTimer(q) {
     const t=q.timer, {clock,elapsed}=QuestLoop;
     const manual='<form id="b-manual"><label>Log active minutes<input name="minutes" type="number" required min="1" step="1" max="1440" placeholder="30" inputmode="numeric"></label>'+
@@ -6264,7 +6280,7 @@ body::before, body::after { content:none !important; display:none !important; }
       (t.review?'<div class="b-row"><button data-b="confirm" class="b-primary">Confirm session</button><button data-b="resume">Resume</button><button data-b="discard">Discard</button></div>':
         '<div class="b-row"><button data-b="'+(t.start?"pause":"resume")+'" class="b-primary">'+(t.start?"Pause":"Resume")+'</button><button data-b="end">End session</button></div>');
     return '<section class="b-clock" aria-label="Play session">'+timer+
-      '<small id="gold-preview">'+(t?sessionPreview(q,Math.floor(elapsed(t)/1000)):'')+'</small></section>';
+      '<small id="gold-preview">'+(t?sessionPreview(q,elapsed(t)/1000):'')+'</small></section>';
   }
   function renderBlind(c) {
     const q=c.quest, g=games[c.i], rank=ChapterRanks.badge(q.payout);
@@ -6408,6 +6424,7 @@ body::before, body::after { content:none !important; display:none !important; }
       S.journal={...journal,[q.id]:QuestLoop.settledGold(entry)};
       if (offer) S.journal[offer.key]=offer.reward;
     }
+    if (entry.quest) entry.quest={...entry.quest,lossUnits:0};
     S.log=[entry,...log]; S.challenge=null;
     if (!persistCore()) { S.journal=journal; S.log=log; S.challenge=c; return; }
     if (privateSave) privateSave.touch();
@@ -6424,7 +6441,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!duration) {toast("Log at least one second.");return;}
     const before=QuestLoop.earned(S.challenge.quest);
     if (updateQuest(q=>{
-      if (!QuestLoop.addSession(q,id,duration)) return false;
+      if (!QuestLoop.addSession(q,id,duration,questBalance())) return false;
       q.timer=null;
     },false)) {
       $("b-manual")?.reset();
@@ -6481,7 +6498,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (action==="pause" && t?.start) updateQuest(v=>{v.timer={...t,ms,start:0}});
     if (action==="resume" && t && !t.start) updateQuest(v=>{v.timer={...t,start:Date.now(),review:false}});
     if (action==="end" && t && !t.review) updateQuest(v=>{v.timer={...t,ms,start:0,review:true}});
-    if (action==="confirm" && t?.review) logTime(Math.floor(ms/1000),t.id);
+    if (action==="confirm" && t?.review) logTime(ms/1000,t.id);
     if (action==="discard" && t?.review && confirm("Discard this uncredited session?")) updateQuest(v=>{v.timer=null});
   });
   setInterval(()=>{
@@ -6489,7 +6506,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (el && t?.start) {
       const seconds=Math.floor(QuestLoop.elapsed(t)/1000);
       el.textContent=QuestLoop.clock(seconds);
-      $("gold-preview").textContent=sessionPreview(S.challenge.quest,seconds);
+      $("gold-preview").textContent=sessionPreview(S.challenge.quest,QuestLoop.elapsed(t)/1000);
     }
   },500);
   window.addEventListener("pagehide",()=>{

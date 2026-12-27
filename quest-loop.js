@@ -78,14 +78,59 @@ const QuestLoop = (() => {
   }
   const clock = seconds => [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
     .map(v=>String(v).padStart(2,"0")).join(":");
-  const seconds = q => q.sessions.reduce((s,a)=>s+a.seconds,0);
+  const sessionMs = q => q.sessions.reduce((s,a)=>s+Math.round(a.seconds*1000),0);
+  const seconds = q => Math.floor(sessionMs(q)/1000);
   // Round once on cumulative time, including across the rate change. A pause or
   // splitting a session must not change a single Gold of the total.
   function playGold(q,time) {
     const opening=q.economy===2 ? Math.min(time,q.openingSeconds) : time;
     return Math.floor((opening*q.rate+(time-opening)*(q.steadyRate||0))/3600);
   }
-  const earned=q=>playGold(q,seconds(q));
+  // One unit is 1/60,000 Gold. Every millisecond earns 15, 5 or 1 units.
+  // An old save seeds this counter just once from its locked playtime rates.
+  const UNIT=60000;
+  function units(q) {
+    if (Number.isFinite(q.playUnits) && q.playUnits>=0) return q.playUnits;
+    const ms=sessionMs(q);
+    const first=q.economy===2?Math.min(ms,q.openingSeconds*1000):ms;
+    return (first*q.rate+(ms-first)*(q.steadyRate||0))/60;
+  }
+  const earned=q=>Math.floor(units(q)/UNIT);
+  function currentRates(q) {
+    return q.economy===2 && q.rate===900 && q.steadyRate===60;
+  }
+  // Build the remaining intervals in credit units. Deduct only actual recovery
+  // earnings from losses. Crossing the buyout with savings never cuts 900 short.
+  function intervals(q,balance) {
+    const e=units(q), gap=Math.max(0,(q.price-balance)*UNIT-e%UNIT);
+    const first=Math.max(0,(currentRates(q)?q.price*UNIT:
+      q.economy===2?q.openingSeconds*q.rate*1000/60:Infinity)-e);
+    const recovery=currentRates(q)?Math.min(q.lossUnits||0,Math.max(0,gap-first)):0;
+    return [{limit:first,rate:q.rate},{limit:recovery,rate:300,recovery:true},
+      {limit:Infinity,rate:q.steadyRate||q.rate}];
+  }
+  function project(q,balance,ms) {
+    let playUnits=units(q), lossUnits=q.lossUnits||0;
+    for (const part of intervals(q,balance)) {
+      if (!ms) break;
+      const delta=Math.min(part.limit,ms*part.rate/60);
+      playUnits+=delta;
+      if (part.recovery) lossUnits=Math.max(0,lossUnits-delta);
+      ms=Math.max(0,ms-delta*60/part.rate);
+    }
+    return {playUnits,lossUnits};
+  }
+  function roundResult(q,journal,balance,id,stake,returned) {
+    const key="round:"+id;
+    if (typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id) || Object.hasOwn(journal,key) ||
+        !Number.isSafeInteger(stake) || !Number.isSafeInteger(returned) ||
+        stake<1 || stake>balance || returned<0) return null;
+    const net=returned-stake;
+    if (!Number.isSafeInteger(balance+net) || !Number.isSafeInteger(net*UNIT)) return null;
+    const lossUnits=q?Math.max(0,(q.lossUnits||0)-net*UNIT):0;
+    if (!Number.isFinite(lossUnits) || lossUnits>Number.MAX_SAFE_INTEGER) return null;
+    return {journal:{...journal,[key]:net},quest:q?{...q,lossUnits}:null};
+  }
   // Old saves can contain previously paid credits. Their journal entries
   // remain part of the wallet, but no new credits are generated.
   const legacyCredit=q=>q.legacyCredit ?? (q.collected||[]).reduce((a,b)=>a+b,0);
@@ -165,26 +210,31 @@ const QuestLoop = (() => {
     const ledger = Object.create(null);
     for(const [id,n] of Object.entries(raw||{})) {
       if(/^[a-f0-9-]{36}$/.test(id) && Number.isSafeInteger(n)) ledger[id]=n;
+      else if (/^round:[a-zA-Z0-9_-]{1,80}$/.test(id) && Number.isSafeInteger(n)) ledger[id]=n;
       else if (id.startsWith("redeem:") && eligible(id.slice(7),"") && Number.isSafeInteger(n) && n>0) ledger[id]=n;
       else if (/^mark:[012]:[^|]+\|.+$/.test(id) && Number.isSafeInteger(n) && n>0) ledger[id]=n;
     }
     return ledger;
   }
-  function addSession(q,id,duration) {
-    if (q.sessions.some(s=>s.id===id) || !Number.isSafeInteger(duration) || duration<1) return false;
-    q.sessions.push({id,seconds:duration,at:Date.now()});
+  function addSession(q,id,duration,balance=earned(q)) {
+    const ms=Math.round(duration*1000);
+    if (q.sessions.some(s=>s.id===id) || !Number.isSafeInteger(ms) || ms<1) return false;
+    Object.assign(q,project(q,balance,ms));
+    q.sessions.push({id,seconds:ms/1000,at:Date.now()});
     return true;
   }
   function terms(q,balance) {
     const gap=Math.max(0,q.price-balance);
     if (!gap) return {gap:0,needed:0};
-    const t=seconds(q), target=playGold(q,t)+gap;
-    const transition=q.economy===2 ? q.openingSeconds : Infinity;
-    const opening=transition*q.rate;
-    const total=target*3600<=opening ? Math.ceil(target*3600/q.rate)
-      : transition+Math.ceil((target*3600-opening)/q.steadyRate);
-    return {gap,needed:Math.max(0,total-t)};
+    let left=gap*UNIT-units(q)%UNIT, ms=0;
+    for (const part of intervals(q,balance)) {
+      const delta=Math.min(left,part.limit);
+      ms+=delta*60/part.rate;
+      left-=delta;
+      if (left<=0) break;
+    }
+    return {gap,needed:Math.ceil(ms/1000)};
   }
-  return {redemption,settledGold,mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
+  return {UNIT,units,intervals,project,roundResult,redemption,settledGold,mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
 })();
 if (typeof module!=="undefined") module.exports=QuestLoop;

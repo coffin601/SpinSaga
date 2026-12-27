@@ -17,7 +17,9 @@ vm.runInContext(run("  function redeemChapter(","  // Commit the quest")+run("  
 Q.addSession(q,"first",80);
 S.journal[q.id]=Q.earned(q);
 const balance=box.questBalance();
+q.lossUnits=5*Q.UNIT;
 box.settleBlind("released");
+assert.equal(S.log[0].quest.lossUnits,0);
 assert.equal(S.log[0].quest.paid,q.price);
 assert.equal(box.questBalance(),balance-q.price);
 const reload=()=>{
