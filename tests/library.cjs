@@ -24,7 +24,9 @@ for (const id of ids) {
   assert(["exact","regional","esrb"].includes(games[id][7]),id);
   const {basis,payout,difficulty}=val;
   counts[basis]=(counts[basis]||0)+1;
-  if(basis==="completionist"){
+  if(basis==="reviewed"){
+    assert(val.review?.note && val.review.confidence && !val.id && !val.samples,id);
+  } else if(basis==="completionist"){
     assert(val.id && val.samples>0 && [25,26].includes(val.year),id);
   } else {
     assert(["extras","story","median"].includes(basis) && val.samples===0 && val.cohort,id);

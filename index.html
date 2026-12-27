@@ -9,7 +9,7 @@
 <script src="chapter-ranks.js?v=regalia3"></script>
 <script src="chapter-gold.js"></script>
 <script src="release-data.js?v=2"></script>
-<script src="quest-loop.js?v=11"></script>
+<script src="quest-loop.js?v=12"></script>
 <script src="demo.js?v=sync2"></script>
 <script src="cloud-config.js"></script>
 <script src="supabase.js"></script>
@@ -5119,11 +5119,15 @@ body::before, body::after { content:none !important; display:none !important; }
     var duration=(minutes>=60 ? Math.floor(minutes/60)+"h " : "")+(minutes%60 ? minutes%60+"m" : "");
     var reported=v.basis==="completionist";
     var detail=reported ? "Completionist average from "+v.samples.toLocaleString()+" submission"+(v.samples===1?"":"s") :
+      v.basis==="reviewed" ? v.review.note+" Confidence is "+v.review.confidence+"." :
       v.basis==="manual" ? "Personal estimate for this release" :
       v.basis==="median" ? "Estimated from the median for "+({"system+genre":"this system and genre",system:"this system",genre:"this genre",all:"all systems"}[v.cohort]) :
       "Estimated from HLTB "+(v.basis==="story" ? "Main Story" : "Main + Extras")+" and typical completion ratios";
     if(v.id) detail+=" (20"+v.year+" snapshot)";
-    var label=reported ? "HLTB "+duration : "Est. "+duration;
+    if(v.shared) detail+=". The same HLTB record covers multiple systems.";
+    var label=(reported ? "HLTB " : v.basis==="manual" ? "Custom " : "Est. ")+duration;
+    if (v.basis==="reviewed") label+=" ("+v.review.confidence+" confidence)";
+    else if (v.shared && reported) label+=" (shared)";
     var time=v.id ? '<a href="https://howlongtobeat.com/game/'+v.id+'" target="_blank" rel="noopener noreferrer" title="'+esc(detail)+'">'+label+'</a>' :
       '<span title="'+esc(detail)+'">'+label+'</span>';
     return '<span class="lib-time">'+time+(reported && v.samples<5 ? ' &middot; '+v.samples+' poll'+(v.samples===1?'':'s') : '')+

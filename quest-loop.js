@@ -24,6 +24,22 @@ const QuestLoop = (() => {
     ["dsiware|Shantae: Risky's Revenge", 2],
     ["wiiware|World of Goo", 4]
   ]);
+  // Keep reviewed releases distinct from the imported HLTB snapshot.
+  // Evidence and the attempt model are in tools/estimate-review.md.
+  const reviewed = new Map([
+    ["nes|Home Alone", {hours:6.5, confidence:"low",
+      note:"Blind first playthrough without guides or exploits, including failed attempts and achievement cleanup."}]
+  ]);
+  const sharedIds = new Set();
+  {
+    const firstSystem = new Map();
+    for (const [key,[,id]] of Object.entries(ledger.games)) {
+      if (!id) continue;
+      const system=key.split("|")[0];
+      if (firstSystem.has(id) && firstSystem.get(id)!==system) sharedIds.add(id);
+      else firstSystem.set(id,system);
+    }
+  }
   function validHours(n) {
     return Number.isFinite(n) && n>=0.01 && n<=100000;
   }
@@ -35,15 +51,22 @@ const QuestLoop = (() => {
     const entry=ledger.games[key];
     if (!entry) return null;
     let [hours,id,samples,year,basis,match,cohort]=entry;
+    const review=reviewed.get(key);
     if (validHours(estimates?.[key])) {
       hours=estimates[key];
       basis="manual";
       id=null;
       samples=0;
+    } else if (review) {
+      hours=review.hours;
+      basis="reviewed";
+      id=null;
+      samples=0;
     }
     const difficulty=ratings.get(key) ?? 3;
     const {payout}=quote(hours,difficulty);
-    return {hours,id,samples,year,basis,match,cohort,payout,difficulty,provisional:!ratings.has(key)};
+    return {hours,id,samples,year,basis,match,cohort,payout,difficulty,
+      shared:sharedIds.has(id),review:basis==="reviewed"?review:null,provisional:!ratings.has(key)};
   }
   // Freeze prior earnings at the original rates before changing future terms.
   function reprice(q,value) {

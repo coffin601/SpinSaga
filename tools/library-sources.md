@@ -19,9 +19,11 @@ The key is platform|title. Each value holds decimal hours, HLTB game ID or zero,
 
 ## Gold and estimates
 
+The counts below describe the imported snapshot. See [release reviews](estimate-review.md) for source checks, updated times and personal overrides.
+
 7,228 games have reported Completionist hours. The other 11,418 use separate estimates. 1,462 extrapolate from Main + Extras, 2,287 from Main Story and 7,669 use median completion times. Ratios and medians use groups of at least 12 observations with at least two reports each. The build tries system and genre first, then system, genre and finally the whole catalog. It rounds estimates to quarter hours. Only records marked completionist are sourced 100% times.
 
-QuestLoop.valuation uses the same calculation as a new Quest. Games without a custom difficulty rating use a provisional 3 of 5. All included releases can be drawn on the selected systems. Mastery is confirmed by the player. Gold comes from logged sessions and confirmed mastery. Older credits remain in the wallet. The Library never shows the buyout price.
+QuestLoop.valuation uses the same calculation as a new Quest. Games without a custom difficulty rating use a provisional 3 of 5. All included releases can be drawn on the selected systems. Where a RetroAchievements set exists, mastery requires synced completion of the required achievements. Gold comes from logged sessions and confirmed mastery. Older credits remain in the wallet. The Library never shows the buyout price.
 
 ## Updating
 
