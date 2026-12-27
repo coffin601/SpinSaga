@@ -39,13 +39,13 @@ const QuestLoop = (() => {
         difficulty<1 || difficulty>5) throw new RangeError("Invalid Quest estimate");
     const rate=900, steadyRate=60;
     const commitmentPercent=20+2.5*difficulty;
-    const targetMinutes=hours*60*commitmentPercent/100;
+    const exact=hours*(8+difficulty)*rate/40;
     // Snap down to whole Gold (four seconds each). The opening rate lasts
     // exactly until play alone pays the fee, even for fractional minutes.
-    const price=Math.max(1,Math.floor(targetMinutes*rate/60));
+    const price=Math.max(1,Math.floor(exact+exact*Number.EPSILON));
     const openingSeconds=price*3600/rate;
 
-    const payout=Math.round(price*1.25);
+    const payout=Math.round(price/2);
     return {economy:2,hours,difficulty,commitmentPercent,price,payout,rate,steadyRate,
       openingSeconds};
   }

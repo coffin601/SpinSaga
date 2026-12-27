@@ -10,7 +10,13 @@ for (const [index,percent] of [22.5,25,27.5,30,32.5].entries()) {
   assert.equal(q.price,percent*900);
 }
 assert.equal(Q.quote(38,4).price,10260);
-assert.equal(Q.quote(38,4).payout,12825);
+assert.equal(Q.quote(38,4).payout,5130);
+const example=Q.quote(40,4);
+assert.equal(example.price,10800);
+assert.equal(example.payout,5400);
+assert.equal(example.openingSeconds,12*3600);
+assert.equal(Q.quote(.001,1).payout,1);
+assert.equal(Q.quote(1,2).payout,113);
 assert.equal(Q.quote(3,3).openingSeconds,2968); // 742.5 Gold rounds down
 assert.throws(()=>Q.quote(0,3),RangeError);
 assert.throws(()=>Q.quote(1,6),RangeError);
@@ -26,8 +32,8 @@ for (const key of sample) {
   assert.ok(Q.valid(q));
   const target=route.hours*3600*(8+route.difficulty)/40;
   assert.ok(q.openingSeconds<=target && q.openingSeconds>target-4);
-  assert.equal(q.payout,Math.round(q.price*1.25));
-  assert.ok(q.payout>Q.playGold(q,route.hours*3600));
+  assert.equal(q.payout,Math.round(q.price/2));
+  assert.ok(q.payout<=q.price);
   assert.equal(q.rate,900);
   assert.equal(q.steadyRate,60);
   assert.ok(!("marks" in q) && !("collected" in q));

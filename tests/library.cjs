@@ -31,6 +31,9 @@ for (const id of ids) {
   }
   assert(Number.isSafeInteger(payout) && payout>0,id);
   assert.equal(payout,Q.quote(val.hours,difficulty).payout,id);
+  const expected=Math.max(1,Math.floor(Math.round(val.hours*1000)*(8+difficulty)*9/400));
+  assert.equal(Q.quote(val.hours,difficulty).price,expected,id);
+  assert.equal(payout,Math.round(expected/2),id);
   tiers.add(ranks.rank(payout));
   if(val.provisional) assert.equal(difficulty,3);
   assert.equal(Q.eligible(id,"Original release"),true,id);
@@ -51,7 +54,7 @@ assert.equal(Q.valuation("ds|Pokémon: Diamond Version").id,7148);
 assert.equal(Q.valuation("game-boy-advance|Castlevania").id,1578);
 assert.equal(Q.valuation("game-boy-advance|Classic NES Series: Castlevania").id,1568);
 assert.equal(Q.valuation("wii|Super Mario Galaxy").id,9377);
-const oldQuest={...Q.create({platform:"gamecube",title:"Super Mario Sunshine"},"Original release"),...Q.quote(23,4)};
+const oldQuest={...Q.create({platform:"gamecube",title:"Super Mario Sunshine"},"Original release"),...Q.quote(23,4),payout:7763};
 assert(Q.valid(JSON.parse(JSON.stringify(oldQuest))));
 assert.equal(oldQuest.payout,7763);
 assert.deepEqual(tiers,new Set(ranks.codes));

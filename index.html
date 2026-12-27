@@ -3740,7 +3740,7 @@ body::before, body::after { content:none !important; display:none !important; }
           </div>
           <details class="lib-help">
             <summary>How are ranks and Gold calculated?</summary>
-            <p>Rank follows the mastery payout. Each difficulty step adds 2.5 percentage points to a base of 20% of the completion time. Multiply those hours by 900 Gold, round down, then multiply by 1.25 and round to the nearest Gold. The Library shows new Quest values. Accepted Quests keep their original terms.</p>
+            <p>Rank follows the mastery payout. Each difficulty step adds 2.5 percentage points to a base of 20% of the completion time. Multiply those hours by 900 Gold, round down, then divide by two and round to the nearest Gold. The Library shows new Quest values. Accepted Quests keep their original terms.</p>
             <p>All releases can appear on the wheel. Games without a difficulty rating use a provisional 3/5.</p>
             <p>HLTB links show HowLongToBeat Completionist averages from 2026 or 2025. Times can combine platforms. Estimates use story or extras times when available, otherwise a median for similar games. Hover over a time for details.</p>
           </details>
@@ -6021,7 +6021,7 @@ body::before, body::after { content:none !important; display:none !important; }
         active?'<p class="list-note"><b>Current chapter.</b> Your saved rate and rewards still apply. These new rules start on your next Quest.</p>':'')+
       '<p class="list-note"><b>Buyout.</b> Difficulty 1 starts at 22.5% of estimated 100% playtime. Each difficulty step adds 2.5 percentage points, up to 32.5% at level 5. The price is fixed at the draw. Pay immediately if you have enough Gold.</p>'+
       '<p class="list-note"><b>Active play.</b> Earn 15 Gold per minute until play alone covers the fee, then 1 Gold per minute. Savings shorten the wait. Confirmed seconds carry across sessions.</p>'+
-      '<p class="list-note"><b>Mastery.</b> Confirm 100% to collect the displayed payout. You keep all Gold from logged playtime.</p>'+
+      '<p class="list-note"><b>Mastery.</b> For new Quests the mastery reward is half the buyout, rounded to the nearest Gold. Confirm 100% to collect it. You keep all Gold from logged playtime.</p>'+
       '<p class="list-note">The wheel skips recent draws and favors games you have drawn the fewest times when enough choices remain. Earlier chapters keep their original Gold rules.</p></details>';
   }
   function rewardsText(q) {
