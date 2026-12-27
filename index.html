@@ -10,6 +10,8 @@
 <script src="chapter-gold.js"></script>
 <script src="release-data.js?v=2"></script>
 <script src="quest-loop.js?v=12"></script>
+<script src="blackjack.js"></script>
+<script src="blackjack-table.js"></script>
 <script src="demo.js?v=sync2"></script>
 <script src="cloud-config.js"></script>
 <script src="supabase.js"></script>
@@ -3599,6 +3601,10 @@ body::before, body::after { content:none !important; display:none !important; }
           </svg>
           Casino
         </h1>
+        <div id="bj-heading" hidden>
+          <button type="button" id="bj-back" aria-label="Back to Casino lobby"><span aria-hidden="true">&#8249;</span> Lobby</button>
+          <h2>Blackjack</h2>
+        </div>
         <output class="casino-wallet" aria-label="Gold balance">
           <i class="gold-coin" aria-hidden="true"></i>
           <span id="casino-balance"></span>
@@ -3634,7 +3640,7 @@ body::before, body::after { content:none !important; display:none !important; }
         </div>
         <ul class="casino-games" aria-label="Casino games">
           <li data-game="blackjack" data-category="cards">
-            <h2>Blackjack</h2><span>Coming soon</span>
+            <h2>Blackjack</h2><button type="button" id="bj-open" aria-label="Play Blackjack">Play now</button>
           </li>
           <li data-game="poker" data-category="cards">
             <h2>3 Card Poker</h2><span>Coming soon</span>
@@ -3647,6 +3653,52 @@ body::before, body::after { content:none !important; display:none !important; }
           <p role="status">No matching games</p>
           <button type="button" id="casino-reset">Show all games</button>
         </div>
+      </div>
+      <div id="blackjack-table" hidden aria-label="Blackjack table">
+        <div class="bj-stage">
+          <div class="bj-rostrum">
+            <span>Blackjack pays <b>3 to 2</b></span>
+            <img src="blackjackcat.png" alt="Your tuxedo cat dealer in a burgundy vest">
+            <span>Dealer stands <b>on all 17s</b></span>
+          </div>
+          <div class="bj-felt">
+            <div id="bj-dealer"></div>
+            <div class="bj-banner"><strong id="bj-status" role="status" aria-live="polite"></strong></div>
+            <div id="bj-player"></div>
+          </div>
+        </div>
+        <div class="bj-console">
+          <div id="bj-betting">
+            <label class="bj-input">Bet amount
+              <span><i class="gold-coin" aria-hidden="true"></i><input id="bj-amount" aria-label="Bet amount in Gold" type="number" inputmode="numeric" min="2" step="2" value="10"></span>
+            </label>
+            <div class="bj-chips" role="group" aria-label="Choose a bet in Gold">
+              <button type="button" data-chip="2">2</button>
+              <button type="button" data-chip="10">10</button>
+              <button type="button" data-chip="50">50</button>
+              <button type="button" data-chip="100">100</button>
+            </div>
+            <button type="button" class="bj-primary" id="bj-deal">Deal</button>
+          </div>
+          <div id="bj-playing" hidden>
+            <div class="bj-stake">In play<strong id="bj-stake"></strong></div>
+            <button type="button" data-move="hit" class="bj-primary">Hit</button>
+            <button type="button" data-move="stand">Stand</button>
+            <button type="button" data-move="double">Double</button>
+            <button type="button" data-move="split">Split</button>
+          </div>
+          <p id="bj-help"></p>
+        </div>
+        <details id="bj-rules">
+          <summary>Table rules</summary>
+          <ul>
+            <li>Bet an even amount of Gold, starting at 2. Six decks are shuffled before each round. Aces count as 1 or 11.</li>
+            <li>Get closer to 21 than the dealer without going over. Hit draws a card. Stand ends your turn. The dealer checks for blackjack and stands on all 17s.</li>
+            <li>A starting ace and a ten-value card pays 3 to 2. Other wins pay even money. A tie returns your stake. A bust loses even if the dealer busts.</li>
+            <li>Double your stake on any first two cards for one final card. Split a matching rank once with an equal bet. Split aces get one card each. Any split 21 pays even money.</li>
+            <li>No insurance or surrender. Leaving the table keeps your wager in play until you finish the round.</li>
+          </ul>
+        </details>
       </div>
       <div id="casino-tutorial" class="casino-tutorial" role="dialog" aria-modal="true"
            aria-labelledby="casino-tutorial-name" aria-describedby="casino-tutorial-text" hidden>
@@ -3959,7 +4011,7 @@ body::before, body::after { content:none !important; display:none !important; }
 
   // ---------------------------------------------------------------- state
   var S = { selected: PLATFORMS.map(function(p){return p[0];}), saved: new Set(), played: new Set(), hidden: new Set(),
-    recent: [], tab: "search", query: "", estimates: {}, journal: {}, gold: ChapterGold.clean(), lastChapter: 0, challenge: null, log: [], trash: [], chOn: true, spinPools: [], packData: { packs: [], badges: [], equipped: [] } };
+    recent: [], tab: "search", query: "", blackjack:null, estimates: {}, journal: {}, gold: ChapterGold.clean(), lastChapter: 0, challenge: null, log: [], trash: [], chOn: true, spinPools: [], packData: { packs: [], badges: [], equipped: [] } };
   // A blind spin saves the whole chapter before the wheel reveals its pick.
   var picked = null, wheelSpins = 0, lastSpinIndex = null;
   var poolSearchQuery = "", poolVisibleLimit = 8;
@@ -4032,7 +4084,7 @@ body::before, body::after { content:none !important; display:none !important; }
         selected: S.selected, tab: S.tab, chOn: S.chOn,
         saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
         hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools),
-        estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean), packData: cleanPackData(S.packData)
+        blackjack:S.blackjack, estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean), packData: cleanPackData(S.packData)
       });
       sagaStore.setItem(STORE_KEY,payload); storedCore=payload;
       localSaveFailureShown = false; return true;
@@ -4078,6 +4130,7 @@ body::before, body::after { content:none !important; display:none !important; }
     }
   }
   function restoreChapters(d) {
+    S.blackjack=d.blackjack ? Blackjack.pending(d.blackjack,d.journal) : null;
     applyEstimates(QuestLoop.cleanEstimates(d.estimates));
     S.journal=QuestLoop.clean(d.journal); S.gold = ChapterGold.clean(d.gold);
     renumberChapters();
@@ -5982,7 +6035,11 @@ body::before, body::after { content:none !important; display:none !important; }
     resetCasinoFilters();
     $("casino-search").focus();
   });
+  const blackjackTable = mountBlackjack({
+    available:questBalance, pending:()=>S.blackjack, commit:playBlackjack
+  });
   function showCasinoEntrance() {
+    blackjackTable.hide();
     const entrance = $("casino-entrance");
     $("casino-lobby").hidden = true;
     $("view-casino").scrollTop = 0;
@@ -6074,6 +6131,7 @@ body::before, body::after { content:none !important; display:none !important; }
   function renderCasinoBalance() {
     const amount = $("casino-balance"), label = goldLabel(questBalance());
     if (amount.textContent !== label) amount.textContent = label;
+    blackjackTable.refresh();
   }
   function goldWallet() {
     return '<div class="chapter-wallet" role="status"><span>Gold balance</span><b>' +
@@ -6321,7 +6379,7 @@ body::before, body::after { content:none !important; display:none !important; }
       "No eligible games. Try selecting another console or unhiding a game.";
   }
   function questBalance() {
-    return ChapterGold.balance(S.gold) + Object.values(S.journal).reduce((a,b)=>a+b,0);
+    return ChapterGold.balance(S.gold) + Object.values(S.journal).reduce((a,b)=>a+b,0) - (S.blackjack?.stake || 0);
   }
   // Call once per settled round with its stable id and gross return (including stake).
   // The balance and the current Quest's loss counter share one save transaction.
@@ -6336,6 +6394,28 @@ body::before, body::after { content:none !important; display:none !important; }
     if (privateSave) privateSave.touch();
     renderCasinoBalance(); renderChallenge();
     return true;
+  }
+  // Reserve the full stake until settlement. Replace the reservation and post
+  // the net result in one write, including an immediate natural or push.
+  function playBlackjack(action,bet) {
+    if (rolling) return null;
+    const old=S.blackjack, funds=questBalance()+(old?.stake||0);
+    const round=old ? Blackjack.advance(Blackjack.replay(old),action,funds) :
+      action==="deal" ? Blackjack.deal(bet,funds) : null;
+    if (!round) return null;
+    if (round.over) {
+      S.blackjack=null;
+      if (!settleCasinoRound(round.record.id,round.stake,round.returned)) {
+        S.blackjack=old;
+        return null;
+      }
+    } else {
+      S.blackjack={...round.record,stake:round.stake};
+      if (!persistCore()) { S.blackjack=old; return null; }
+      if (privateSave) privateSave.touch();
+      renderCasinoBalance(); renderChallenge();
+    }
+    return round;
   }
   function questTimer(q) {
     const t=q.timer, {clock,elapsed}=QuestLoop;
@@ -6634,7 +6714,7 @@ body::before, body::after { content:none !important; display:none !important; }
       if (bridge === null) bridge = null;
     }
     return { prefs:preferences(d.prefs||{}), companion:d.companion?Familiar.clean(d.companion):null, selected: srt(d.selected), saved: srt(d.saved), played: srt(d.played), hidden: srt(d.hidden), spinPools: cleanSpinPools(d.spinPools), packData: cleanPackData(d.packData),
-      recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), estimates:QuestLoop.cleanEstimates(d.estimates), journal:QuestLoop.clean(d.journal), gold: ChapterGold.clean(d.gold), lastChapter: chapterNumber(d.lastChapter), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
+      recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), blackjack:d.blackjack ? Blackjack.pending(d.blackjack,d.journal) : null, estimates:QuestLoop.cleanEstimates(d.estimates), journal:QuestLoop.clean(d.journal), gold: ChapterGold.clean(d.gold), lastChapter: chapterNumber(d.lastChapter), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
   }
   function syState() { return syNorm(backupObject()); }
   function syStr(d) { return JSON.stringify(syNorm(d)); }
@@ -6642,7 +6722,7 @@ body::before, body::after { content:none !important; display:none !important; }
     d = syNorm(d);
     var hasRax = Object.keys(d.rax.map).length || Object.keys(d.rax.noset).length || Object.keys(d.rax.skip).length;
     return !d.selected.length && !d.saved.length && !d.played.length && !d.hidden.length && !d.spinPools.length && !d.recent.length &&
-      !Object.keys(d.estimates).length && !Object.keys(d.journal).length && !Object.keys(d.gold).length && !d.lastChapter && !d.log.length && !d.challenge && !d.trash.length && !d.packData.packs.length && !d.packData.badges.length && !hasRax && d.sgdbBridge === null;
+      !d.blackjack && !Object.keys(d.estimates).length && !Object.keys(d.journal).length && !Object.keys(d.gold).length && !d.lastChapter && !d.log.length && !d.challenge && !d.trash.length && !d.packData.packs.length && !d.packData.badges.length && !hasRax && d.sgdbBridge === null;
   }
   function sySummary(d) {
     d = syNorm(d);
@@ -6793,7 +6873,7 @@ body::before, body::after { content:none !important; display:none !important; }
     }
     if(ch?.quest && Array.isArray(ch.quest.sessions)) journal[ch.quest.id]=QuestLoop.earned(ch.quest);
     return syNorm({ prefs:{tab:pick(B.prefs.tab,L.prefs.tab,R.prefs.tab),collapsed:pick(B.prefs.collapsed,L.prefs.collapsed,R.prefs.collapsed),drawers:mergeMap(B.prefs.drawers,L.prefs.drawers,R.prefs.drawers)}, companion:(L.companion||R.companion)?Familiar.merge(L.companion,R.companion):null, selected: mergeSelection(B.selected, L.selected, R.selected), saved: mergeSet(B.saved, L.saved, R.saved), played: mergeSet(B.played, L.played, R.played),
-      hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, estimates:mergeMap(B.estimates,L.estimates,R.estimates), journal, gold: ChapterGold.merge(L.gold,R.gold), lastChapter: Math.max(B.lastChapter,L.lastChapter,R.lastChapter), challenge: ch, log: log, trash: trash.slice(0, 100),
+      hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, blackjack:pick(B.blackjack,L.blackjack,R.blackjack), estimates:mergeMap(B.estimates,L.estimates,R.estimates), journal, gold: ChapterGold.merge(L.gold,R.gold), lastChapter: Math.max(B.lastChapter,L.lastChapter,R.lastChapter), challenge: ch, log: log, trash: trash.slice(0, 100),
       rax: { map: mergeMap(B.rax.map, L.rax.map, R.rax.map), noset: mergeMap(B.rax.noset, L.rax.noset, R.rax.noset), skip: mergeMap(B.rax.skip, L.rax.skip, R.rax.skip) },
       spinPools: mergeSpinPools(B.spinPools, L.spinPools, R.spinPools), packData: mergePackData(L.packData, R.packData),
       chOn:pick(B.chOn,L.chOn,R.chOn),controller:pick(B.controller,L.controller,R.controller), sgdbBridge: pick(B.sgdbBridge, L.sgdbBridge, R.sgdbBridge) });
@@ -6843,7 +6923,7 @@ body::before, body::after { content:none !important; display:none !important; }
       selected: S.selected,
       saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
       hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools), packData: cleanPackData(S.packData),
-      estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean),
+      blackjack:S.blackjack, estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean),
       rax: raxNorm({ map: raManual, noset: raNoSet, skip: raSkip }),
       chOn:S.chOn, controller:controllerControlsEnabled!==false, sgdbBridge: sgdbBridgeSyncValue
     };
@@ -7366,7 +7446,11 @@ body::before, body::after { content:none !important; display:none !important; }
   installDemoControls();
   if (sagaDemo) {
     RA.u="Demo player";
-    if (!sagaStore.getItem(STORE_KEY)) {demoSeed(S,games,keyOf);persistCore();}
+    if (!sagaStore.getItem(STORE_KEY)) {
+      demoSeed(S,games,keyOf);
+      S.journal[crypto.randomUUID()]=500; // Demo-only Gold for trying the Casino.
+      persistCore();
+    }
   }
   restore();
   try {
@@ -13181,6 +13265,7 @@ body { overscroll-behavior:none !important; }
 
 <link rel="stylesheet" href="cloud.css?v=plain2">
 <link rel="stylesheet" href="casino.css">
+<link rel="stylesheet" href="blackjack.css">
 <style id="casino-styles">
 #view-casino .casino-wallet {
   grid-area:1/1;justify-self:end;margin-right:6px;max-width:26%;box-sizing:border-box;

@@ -1,0 +1,114 @@
+const assert=require("node:assert/strict"), vm=require("node:vm"), fs=require("node:fs");
+const B=require("../blackjack.js"), Q=require("../quest-loop.js");
+function record(sequence) {
+  const rest=Array.from({length:312},(_,i)=>i%52);
+  const first=sequence.map(rank=>{
+    const index=rest.indexOf(rank-1);
+    assert(index>=0);
+    return rest.splice(index,1)[0];
+  });
+  return {id:crypto.randomUUID(),shoe:first.concat(rest),bet:10,moves:[]};
+}
+const start=sequence=>B.replay(record(sequence));
+const act=(r,m,funds=100)=>B.advance(r,m,funds);
+for (const bet of [-10,0,1,1.5,3,NaN,Infinity,102]) assert.equal(B.deal(bet,100),null);
+assert(B.validBet(2,2));
+assert.deepEqual(B.score([0,13,8]),{total:21,soft:true});
+assert.deepEqual(B.score([0,13,9]),{total:12,soft:false});
+assert.equal(start([1,9,13,7]).net,15);
+assert.equal(start([1,1,13,12]).net,0);
+assert.equal(start([10,1,9,12]).net,-10);
+const soft17=act(start([10,1,8,6,4]),"stand");
+assert.equal(soft17.net,10);
+assert.equal(soft17.dealer.length,2);
+assert.equal(act(start([8,9,10,7,2]),"stand").net,0);
+assert.equal(act(start([10,6,7,10,10]),"stand").net,10);
+const bust=act(start([10,5,6,10,8]),"hit");
+assert.equal(bust.net,-10);
+assert.equal(bust.dealer.length,2);
+assert.equal(act(bust,"hit"),null);
+const open=start([5,10,6,9,10]);
+assert.equal(act(open,"double",19),null);
+assert.equal(act(open,"double",20).net,20);
+assert.equal(act(open,"split"),null);
+assert.equal(act(act(start([2,10,3,8,4]),"hit"),"double"),null);
+const pair=start([8,10,8,8,3,10,2,9]);
+assert.equal(act(pair,"split",19),null);
+const split=act(pair,"split",20);
+assert.equal(split.stake,20);
+assert.equal(split.hands[1].cards.length,1);
+assert.equal(act(split,"split"),null);
+const second=act(split,"double",30);
+assert.equal(second.active,1);
+assert.equal(second.stake,30);
+assert.equal(act(second,"double",39),null);
+const done=act(second,"stand");
+assert.equal(done.stake,30);
+assert.deepEqual(done.hands.map(h=>h.result),["Win","Loss"]);
+assert.equal(done.net,10);
+const aces=act(start([1,10,1,8,10,10]),"split");
+assert(aces.over);
+assert.equal(aces.net,20);
+assert.deepEqual(aces.hands.map(h=>h.cards.length),[2,2]);
+const saved=JSON.parse(JSON.stringify(second.record));
+assert.deepEqual(B.replay(B.pending({...saved,stake:0},{})).hands,second.hands);
+assert.equal(B.pending(saved,{}).stake,30);
+assert.equal(B.pending(saved,{["round:"+saved.id]:0}),null);
+assert.equal(B.pending({...saved,moves:["stand","hit"]},{}),null);
+assert.equal(B.pending({...saved,shoe:Array(312).fill(7)},{}),null);
+// Drive the live transaction path with reproducible cards and storage failures.
+const page=fs.readFileSync(require.resolve("../index.html"),"utf8");
+const S={journal:{[crypto.randomUUID()]:100},gold:{},challenge:{quest:{lossUnits:0}},blackjack:null};
+let save=true, next;
+const box={S,rolling:false,privateSave:null,renderCasinoBalance(){},renderChallenge(){},
+  QuestLoop:Q,ChapterGold:require("../chapter-gold.js"),persistCore:()=>save,
+  Blackjack:{...B,deal:(bet,wallet)=>B.validBet(bet,wallet)?B.replay(next):null}};
+vm.createContext(box);
+vm.runInContext(page.slice(page.indexOf("  function questBalance()"),page.indexOf("  function questTimer(")),box);
+const move=(action,bet=10)=>box.playBlackjack(action,bet);
+next=record([10,10,6,9,8]);
+assert.equal(move("deal",102),null);
+save=false;
+assert.equal(move("deal"),null);
+assert.equal(box.questBalance(),100);
+save=true;
+assert(move("deal"));
+assert.equal(box.questBalance(),90);
+assert.equal(move("deal"),null);
+const pending=B.pending(JSON.parse(JSON.stringify(S.blackjack)),S.journal);
+S.blackjack=pending;
+assert.equal(box.questBalance(),90);
+save=false;
+assert.equal(move("hit"),null);
+assert.equal(S.blackjack,pending);
+assert.equal(box.questBalance(),90);
+assert.equal(S.challenge.quest.lossUnits,0);
+save=true;
+assert.equal(move("hit").net,-10);
+assert.equal(S.blackjack,null);
+assert.equal(S.challenge.quest.lossUnits,10*Q.UNIT);
+assert.equal(B.pending(pending,S.journal),null);
+assert.equal(move("stand"),null);
+assert.equal(box.questBalance(),90);
+next=record([1,9,10,7]);
+assert.equal(move("deal").net,15);
+assert.equal(box.questBalance(),105);
+assert.equal(S.challenge.quest.lossUnits,0);
+next=record([8,10,8,8,3,10,2,9]);
+move("deal");move("split");move("double");
+assert.equal(box.questBalance(),75);
+move("stand");
+assert.equal(box.questBalance(),115);
+assert.equal(Object.keys(S.journal).length,4);
+for(let i=0;i<1000;i++) {
+  let r=B.deal(10,40);
+  while(!r.over) {
+    const options=["hit","stand","double","split"].filter(a=>B.can(r,a,40));
+    const resumed=B.pending(r.record,{});
+    assert.equal(resumed.stake,r.stake);
+    r=act(B.replay(resumed),options[i%options.length],40);
+  }
+  assert(r.stake<=40 && r.returned>=0 && Number.isSafeInteger(r.net));
+  assert.equal(r.net,r.returned-r.stake);
+}
+console.log("Blackjack rules, splits, reload, settlement, loss tracking, rollback and 1,000 simulated hands passed.");
