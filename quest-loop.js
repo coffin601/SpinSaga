@@ -141,10 +141,31 @@ const QuestLoop = (() => {
     return !!q.version && !withdrawn.has(q.game+"|"+q.version) && Array.isArray(q.sessions) &&
       [q.rate,q.price,q.payout].every(n=>Number.isSafeInteger(n)&&n>0);
   }
+  // Redemption is a separate, permanent credit per release. The original
+  // journal line still contains its playtime less the actual buyout.
+  function redemption(state,c) {
+    const q=c.quest, key="redeem:"+q.game;
+    if (!q.game || c.practice || Object.hasOwn(state.journal,key)) return null;
+    const same=other=>!other.practice && other.quest?.game===q.game;
+    if (state.log.some(other=>same(other) && other.s==="done")) return null;
+    const released=state.log.find(other=>same(other) && other.s==="released" &&
+      valid(other.quest) && Object.hasOwn(state.journal,other.quest.id));
+    if (!released || (c.s==="released" && (released!==c || state.challenge?.i===c.i))) return null;
+    const old=released.quest, paid=old.paid ?? old.price;
+    if (!Number.isSafeInteger(paid) || paid<1 || state.journal[old.id]!==earned(old)-paid) return null;
+    const mastery=valuation(q.game)?.payout ?? Math.round(q.price/2);
+    return {key,source:old.id,paid,mastery,reward:mastery+Math.round(0.4*paid)};
+  }
+  function settledGold(c) {
+    const q=c.quest;
+    if (c.s==="released" || q.redemption?.source===q.id) return earned(q)-(q.paid ?? q.price);
+    return earned(q)+(q.redemption?0:q.payout);
+  }
   function clean(raw) {
     const ledger = Object.create(null);
     for(const [id,n] of Object.entries(raw||{})) {
       if(/^[a-f0-9-]{36}$/.test(id) && Number.isSafeInteger(n)) ledger[id]=n;
+      else if (id.startsWith("redeem:") && eligible(id.slice(7),"") && Number.isSafeInteger(n) && n>0) ledger[id]=n;
       else if (/^mark:[012]:[^|]+\|.+$/.test(id) && Number.isSafeInteger(n) && n>0) ledger[id]=n;
     }
     return ledger;
@@ -164,6 +185,6 @@ const QuestLoop = (() => {
       : transition+Math.ceil((target*3600-opening)/q.steadyRate);
     return {gap,needed:Math.max(0,total-t)};
   }
-  return {mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
+  return {redemption,settledGold,mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
 })();
 if (typeof module!=="undefined") module.exports=QuestLoop;

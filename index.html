@@ -5533,7 +5533,7 @@ body::before, body::after { content:none !important; display:none !important; }
         hc:list.filter(x => x.DateEarnedHardcore).length, list:list };
     });
   }
-  function raLoad(g, force) {
+  function raLoad(g, force, historyQuest) {
     const cid=RA_CONSOLE[g.platform], manual=Number(raManual[keyOf(g.i)])||0;
     if (sagaDemo) {
       raMem[g.i]=cid ? {...demoSet(g,S),consoleId:cid} : {s:"none",verified:true};
@@ -5543,7 +5543,7 @@ body::before, body::after { content:none !important; display:none !important; }
     const cur=raMem[g.i];
     if (cur?.s==="loading" || (cur && !force && cur.s!=="error")) return;
     const requestState=raMem[g.i]={s:"loading"};
-    const pinned=S.challenge?.i===g.i ? S.challenge.quest?.raSetId || S.challenge.quest?.achievements?.id : null;
+    const pinned=S.challenge?.i===g.i ? S.challenge.quest?.raSetId || S.challenge.quest?.achievements?.id : historyQuest?.raSetId || historyQuest?.achievements?.id;
     (cid?raList(cid):Promise.resolve(null)).then(directory=>{
       if (raMem[g.i]!==requestState) return;
       const hit=raMatch(g,directory);
@@ -5564,7 +5564,7 @@ body::before, body::after { content:none !important; display:none !important; }
       if (raMem[g.i]!==requestState) return;
       raMem[g.i]={s:"error",m:error.message==="mismatch"?"Check the game and console for this set.":raConnectionMessage(error)};
     }).then(()=>{
-      if (S.challenge?.i===g.i) renderChallenge();
+      if (S.challenge?.i===g.i || S.log.some(c=>c.i===g.i && c.s==="released")) renderChallenge();
       else refreshGoldPreview();
       renderRA();
     });
@@ -6022,6 +6022,7 @@ body::before, body::after { content:none !important; display:none !important; }
       '<p class="list-note"><b>Buyout.</b> Difficulty 1 starts at 22.5% of estimated 100% playtime. Each difficulty step adds 2.5 percentage points, up to 32.5% at level 5. The price is fixed at the draw. Pay immediately if you have enough Gold.</p>'+
       '<p class="list-note"><b>Active play.</b> Earn 15 Gold per minute until play alone covers the fee, then 1 Gold per minute. Savings shorten the wait. Confirmed seconds carry across sessions.</p>'+
       '<p class="list-note"><b>Mastery.</b> For new Quests the mastery reward is half the buyout, rounded to the nearest Gold. Confirm 100% to collect it. You keep all Gold from logged playtime.</p>'+
+      '<p class="list-note"><b>Redemption.</b> Finish a bought-out game later and claim it from History. Earn mastery plus 40% of the last buyout you paid, once. Previously paid playtime stays paid.</p>'+
       '<p class="list-note">The wheel skips recent draws and favors games you have drawn the fewest times when enough choices remain. Earlier chapters keep their original Gold rules.</p></details>';
   }
   function rewardsText(q) {
@@ -6183,7 +6184,7 @@ body::before, body::after { content:none !important; display:none !important; }
       const last=S.log[0], recent=last?.quest;
       prog='<section class="b-panel b-intro"><b>'+(recent?chapterLabel(last):chapterTitle(S.lastChapter+1))+'</b>'+
         (recent?'<h2>'+esc(games[last.i].title)+' &middot; '+outcomeLabel(last)+'</h2>'+
-          '<p>'+(last.s==="invalid"?"This version cannot be completed. No charge.":rewardsText(recent)+' &middot; '+(last.s==="done"?'Mastery +'+goldLabel(recent.payout):'Buyout &minus;'+goldLabel(recent.price)))+'</p>':'<h2>Start a blind quest</h2>')+
+          '<p>'+(last.s==="invalid"?"This version cannot be completed. No charge.":rewardsText(recent)+' &middot; '+(last.s==="done"?(recent.redemption?'Redemption +':'Mastery +')+goldLabel(recent.redemption?.reward ?? recent.payout):'Buyout &minus;'+goldLabel(recent.price)))+'</p>':'<h2>Start a blind quest</h2>')+
         '<p>Choose your consoles, then spin to commit. Earn the required RetroAchievements when available, then confirm 100% or spend Gold to leave. Pausing is free.</p>'+
         '<button class="btn-gold" data-go="spin">Go to the wheel</button></section>';
     }
@@ -6316,9 +6317,10 @@ body::before, body::after { content:none !important; display:none !important; }
     const old=QuestLoop.legacyCredit(q);
     const stats='<dl class="q-stat"><div><dt>Time played</dt><dd>'+clock(seconds(q))+'</dd></div>'+
       '<div><dt>Gold earned</dt><dd>+'+goldLabel(earned(q)+old)+'</dd></div></dl>';
+    const offer=QuestLoop.redemption(S,S.challenge);
     const mastery='<section class="b-panel b-side q-mastery" aria-label="Mastery">'+
-      '<div class="q-line">'+qIcon("trophy")+'<h3>Mastery</h3></div>'+
-      '<strong class="q-payout"><i class="gold-coin" aria-hidden="true"></i>+'+goldLabel(q.payout)+'</strong>'+
+      '<div class="q-line">'+qIcon("trophy")+'<h3>'+(offer?"Redemption":"Mastery")+'</h3></div>'+
+      '<strong class="q-payout"><i class="gold-coin" aria-hidden="true"></i>+'+goldLabel(offer?.reward ?? q.payout)+'</strong>'+
       stats+questGateHTML(S.challenge,gate)+'<button class="b-primary" data-b="master"'+(gate.allowed?disabled:" disabled")+'>Confirm 100% &amp; collect</button>'+
       (q.timer?'<small>End your session to close the chapter.</small>':'')+'</section>';
     const buyout='<section class="b-panel b-side q-buyout" aria-label="Buyout">'+
@@ -6341,8 +6343,34 @@ body::before, body::after { content:none !important; display:none !important; }
     const progress=c.s==="done"?"100%":saved.legacyProgress!=null?saved.legacyProgress+"% recorded":"";
     return '<div class="b-record">'+ChapterRanks.badge(q.payout,true)+' '+esc(q.version)+' &middot; '+QuestLoop.clock(QuestLoop.seconds(q))+' played'+
       '<p>'+(progress?progress+' &middot; ':'')+rewardsText(q)+' &middot; '+
-      (c.s==="done"?'+'+goldLabel(q.payout)+' mastery':c.s==="released"?'-'+goldLabel(q.price)+' buyout':'No charge')+'</p>'+
+      (q.redemption?'+'+goldLabel(q.redemption.reward)+' redemption (buyout paid: '+goldLabel(q.redemption.paid)+')':
+       c.s==="done"?'+'+goldLabel(q.payout)+' mastery':c.s==="released"?'-'+goldLabel(q.price)+' buyout':'No charge')+'</p>'+
+      (c.s==="released"?redemptionControl(c):"")+
       (q.first||q.verdict?'<details><summary>Reflections</summary><div class="b-thoughts"><p><b>First impression</b>'+esc(q.first||"\u2014")+'</p><p><b>Final verdict</b>'+esc(q.verdict||"\u2014")+'</p></div></details>':'')+'</div>';
+  }
+  function redemptionControl(c) {
+    const offer=QuestLoop.redemption(S,c);
+    if (!offer) return "";
+    const gate=questGate(c);
+    const button=(act,label)=>'<button type="button" class="btn-soft btn-sm" data-act="'+act+
+      '" data-i="'+c.i+'" data-id-quest="'+esc(c.quest.id)+'">'+label+'</button>';
+    if (gate.allowed) return button("redeem","Confirm 100% for +"+goldLabel(offer.reward)+" Redemption");
+    if (gate.mode==="link") return '<button type="button" class="btn-soft btn-sm" data-go="achievements">Link account for Redemption</button>';
+    if (gate.mode==="unknown") return button("ra-link","Link game")+button("redeem-none","Confirm no set");
+    return button("redeem-sync",gate.mode==="set"?"Sync Redemption ("+gate.earned+"/"+gate.total+")":"Check Redemption");
+  }
+  function redeemChapter(c) {
+    const offer=QuestLoop.redemption(S,c);
+    if (!offer || c.s!=="released" || !questGate(c).allowed || rolling) return;
+    if (!confirm("Confirm 100% in "+games[c.i].title+" for "+goldLabel(offer.reward)+"? This includes 40% of the buyout. Previous playtime stays paid.")) return;
+    const log=S.log, journal=S.journal;
+    const quest={...c.quest,paid:offer.paid,boughtOutAt:c.b,redemption:offer};
+    S.log=log.map(row=>row===c?{...row,s:"done",b:Date.now(),quest}:row);
+    S.journal={...journal,[offer.key]:offer.reward};
+    if (!persistCore()) { S.log=log; S.journal=journal; return; }
+    if (privateSave) privateSave.touch();
+    refresh(); renderChallenge(); renderRA();
+    toast("Redemption +"+goldLabel(offer.reward));
   }
   // Commit the quest and wallet in the same storage write. The previous
   // objects remain intact until the replacement has been saved.
@@ -6367,14 +6395,18 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!invalid && (q.timer || !["done","released"].includes(status))) return;
     if (status==="done" && !questGate(c).allowed) return;
     if (status==="released" && questBalance()<q.price) return;
-    const charge=invalid?0:status==="done"?q.payout:-q.price;
+    const offer=status==="done"?QuestLoop.redemption(S,c):null;
+    const charge=invalid?0:status==="done"?(offer?.reward ?? q.payout):-q.price;
     const journal=S.journal, log=S.log;
     const entry={...c,s:status,b:Date.now(),p:invalid?0:Math.floor(QuestLoop.seconds(q)/60)};
     if (!invalid) {
       entry.quest=QuestLoop.snapshot(q);
       const gate=questGate(c);
       if (gate.mode==="set") entry.quest.raSetId=gate.id;
-      S.journal={...journal,[q.id]:QuestLoop.earned(q)+charge};
+      if (status==="released") entry.quest.paid=q.price;
+      if (offer) entry.quest.redemption=offer;
+      S.journal={...journal,[q.id]:QuestLoop.settledGold(entry)};
+      if (offer) S.journal[offer.key]=offer.reward;
     }
     S.log=[entry,...log]; S.challenge=null;
     if (!persistCore()) { S.journal=journal; S.log=log; S.challenge=c; return; }
@@ -6443,7 +6475,7 @@ body::before, body::after { content:none !important; display:none !important; }
     const action=event.target.closest("[data-b]")?.dataset.b, c=S.challenge, q=c?.quest;
     if (!action || !q || rolling) return;
     const t=q.timer, ms=QuestLoop.elapsed(t);
-    if (action==="master" && !t && questGate(c).allowed && confirm("Did you reach 100% in "+games[c.i].title+"? This closes the chapter and pays "+goldLabel(q.payout)+".")) settleBlind("done");
+    if (action==="master" && !t && questGate(c).allowed && confirm("Did you reach 100% in "+games[c.i].title+"? This closes the chapter and pays "+goldLabel(QuestLoop.redemption(S,c)?.reward ?? q.payout)+".")) settleBlind("done");
     if (action==="release" && confirm("Spend "+goldLabel(q.price)+" to release this chapter?")) settleBlind("released");
     if (action==="start" && !t && updateQuest(v=>{v.timer={id:crypto.randomUUID(),start:Date.now(),ms:0}})) questDrawers.delete("manual");
     if (action==="pause" && t?.start) updateQuest(v=>{v.timer={...t,ms,start:0}});
@@ -6673,7 +6705,7 @@ body::before, body::after { content:none !important; display:none !important; }
     const journal=mergeMap(B.journal,L.journal,R.journal);
     for (const c of log.concat(trash)) {
       const q=c.quest;
-      if (q && (c.s==="done" || c.s==="released") && Array.isArray(q.sessions)) journal[q.id]=QuestLoop.earned(q)+(c.s==="done"?q.payout:-q.price);
+      if (q && (c.s==="done" || c.s==="released") && Array.isArray(q.sessions)) journal[q.id]=QuestLoop.settledGold(c);
     }
     if(ch?.quest && Array.isArray(ch.quest.sessions)) journal[ch.quest.id]=QuestLoop.earned(ch.quest);
     return syNorm({ prefs:{tab:pick(B.prefs.tab,L.prefs.tab,R.prefs.tab),collapsed:pick(B.prefs.collapsed,L.prefs.collapsed,R.prefs.collapsed),drawers:mergeMap(B.prefs.drawers,L.prefs.drawers,R.prefs.drawers)}, companion:(L.companion||R.companion)?Familiar.merge(L.companion,R.companion):null, selected: mergeSelection(B.selected, L.selected, R.selected), saved: mergeSet(B.saved, L.saved, R.saved), played: mergeSet(B.played, L.played, R.played),
@@ -6843,6 +6875,18 @@ body::before, body::after { content:none !important; display:none !important; }
       return;
     }
     var act = el.getAttribute("data-act");
+    if (act==="redeem" || act==="redeem-sync" || act==="redeem-none") {
+      const c=S.log.find(row=>row.s==="released" && row.quest?.id===el.dataset.idQuest);
+      if (!c || !QuestLoop.redemption(S,c)) return;
+      if (act==="redeem") redeemChapter(c);
+      else if (act==="redeem-sync") { raLoad(games[c.i],true,c.quest); renderChallenge(); }
+      else if (questGate(c).mode==="unknown" && confirm("Confirm that "+games[c.i].title+" has no official RetroAchievements set?")) {
+        raNoSet[keyOf(c.i)]=1;
+        try { sagaStore.setItem(RA_NOSET_KEY,JSON.stringify(raNoSet)); } catch(e) {}
+        renderChallenge();
+      }
+      return;
+    }
     if (act === "search-spin") { startSearchSpin(); return; }
     if (act === "pool-create") { openPoolBuilder(null); return; }
     if (act === "pool-builder-cancel") { poolBuilderOpen = false; poolBuilderId = ""; poolDraftKeys = []; poolBuilderQuery = ""; renderRows(); return; }
