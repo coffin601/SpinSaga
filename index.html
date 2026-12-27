@@ -64,7 +64,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
              phones keep the bottom dock. The desktop redesign block at the end has the final word on wide-screen layout.
              Colours are tokens: --hp (hue of the
              purple), --hg (secondary highlight hue), --s1 etc. (surfaces), --line, --text, and --muted. The default purple palette is fixed.
-   <body>    header (brand + coffin logo), six views switched by the section navigation: spin, challenge, achievements, cloud sync, games, more.
+   <body>    header (brand + coffin logo), six views switched by the section navigation: spin, challenge, casino, achievements, games, more.
              Plus <dialog id="zoom-dlg"> (cover zoom) and <dialog id="wz-dlg"> (first-time setup wizard), and #toast.
    <script id="catalog" type="application/json">   the game list. Rows are arrays:
              [title, platformId, year|null, genre|null, regionTag, artName?]. Platform ids are in PLATFORMS below.
@@ -3487,6 +3487,17 @@ body::before, body::after { content:none !important; display:none !important; }
 <header class="top"><div class="bar"><button type="button" class="brand-logo" aria-label="Spin Saga"><img src="vesper-logo.webp" width="1200" height="300" alt="Spin Saga"></button><nav class="tabs" id="nav" aria-label="Sections">
       <button type="button" class="nav-btn" data-go="spin" aria-label="Home" aria-current="page"><span class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><path d="M16.25 13.76L20.31 15.44M13.76 16.25L15.44 20.31M10.24 16.25L8.56 20.31M7.75 13.76L3.69 15.44M7.75 10.24L3.69 8.56M10.24 7.75L8.56 3.69M13.76 7.75L15.44 3.69M16.25 10.24L20.31 8.56"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="3.2" r="1.5" fill="currentColor" stroke="none"/></svg></span><span class="tab-label">Home</span></button>
       <button type="button" class="nav-btn" data-go="challenge" id="nav-ch" aria-label="Quests"><span class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><i class="nav-dot"></i></span><span class="tab-label">Quests</span></button>
+      <button type="button" class="nav-btn" data-go="casino" aria-label="Casino">
+        <span class="tab-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="currentColor">
+            <path d="M10 5 3 7a2 2 0 0 0-1.4 2.5L7 28a2 2 0 0 0 2.5 1.4l5-1.5-5-1a4 4 0 0 1-3.1-4.7Z"/>
+            <g transform="rotate(12 19 16)">
+              <path fill-rule="evenodd" d="M11 3h16a2 2 0 0 1 2 2v22a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm8 5c-2 3-7 6-7 9a3.6 3.6 0 0 0 6 2.6L16 24h6l-2-4.4a3.6 3.6 0 0 0 6-2.6c0-3-5-6-7-9Z"/>
+            </g>
+          </svg>
+        </span>
+        <span class="tab-label">Casino</span>
+      </button>
       <button type="button" class="nav-btn" data-go="achievements" aria-label="Achievements"><span class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 8 5-3 5 3-1.5-8"/></svg></span><span class="tab-label">Achievements</span></button>
       <button type="button" class="nav-btn" data-go="games" aria-label="Library"><span class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><rect x="3" y="4" width="18" height="4" rx="1.2"/><rect x="3" y="10" width="18" height="4" rx="1.2"/><rect x="3" y="16" width="18" height="4" rx="1.2"/></svg></span><span class="tab-label">Library</span></button>
       <button type="button" class="nav-btn" data-go="more" aria-label="More"><span class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="tab-label">More</span></button>
@@ -3574,6 +3585,118 @@ body::before, body::after { content:none !important; display:none !important; }
       </div></div></div>
     </section>
 
+    <section class="view" data-view="casino" id="view-casino" aria-labelledby="casino-title" hidden>
+      <header class="casino-head">
+        <h1 id="casino-title">
+          <svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">
+            <circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-dasharray="7 3.603"/>
+            <circle cx="16" cy="16" r="10.3" fill="none" stroke="currentColor" stroke-width="1.45"/>
+            <path d="M16 8.7c-1.6 2.6-6.4 5.1-6.4 8.4a3.5 3.5 0 0 0 5.7 2.7l-1.7 3.4h4.8l-1.7-3.4a3.5 3.5 0 0 0 5.7-2.7c0-3.3-4.8-5.8-6.4-8.4Z"/>
+          </svg>
+          Casino
+        </h1>
+        <output class="casino-wallet" aria-label="Gold balance">
+          <i class="gold-coin" aria-hidden="true"></i>
+          <span id="casino-balance"></span>
+        </output>
+      </header>
+      <div id="casino-lobby" hidden>
+        <div class="casino-toolbar">
+          <div class="casino-filters" role="group" aria-label="Game category">
+            <button type="button" data-category="all" aria-pressed="true">
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+                <rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/>
+                <rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/>
+              </svg>All games
+            </button>
+            <button type="button" data-category="cards" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M5.5 4 2 5a1.6 1.6 0 0 0-1.1 2l3 10a1.6 1.6 0 0 0 2 1.1l3-.9-4-.8A2.5 2.5 0 0 1 3 13.5Z"/>
+                <path transform="rotate(13 12 10)" fill-rule="evenodd" d="M8 2h8q2 0 2 2v12q0 2-2 2H8q-2 0-2-2V4q0-2 2-2Zm4 3.5L8.8 10l3.2 4.5 3.2-4.5Z"/>
+              </svg>Cards
+            </button>
+            <button type="button" data-category="numbers" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="10" cy="10" r="8"/><path d="M7.6 6.7h5L9.3 13.5"/>
+              </svg>Numbers
+            </button>
+          </div>
+          <label class="casino-search">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+              <circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5"/>
+            </svg>
+            <input id="casino-search" type="search" placeholder="Search games" aria-label="Search casino games" autocomplete="off">
+          </label>
+        </div>
+        <ul class="casino-games" aria-label="Casino games">
+          <li data-game="blackjack" data-category="cards">
+            <h2>Blackjack</h2><span>Coming soon</span>
+          </li>
+          <li data-game="poker" data-category="cards">
+            <h2>3 Card Poker</h2><span>Coming soon</span>
+          </li>
+          <li data-game="keno" data-category="numbers">
+            <h2>Keno</h2><span>Coming soon</span>
+          </li>
+        </ul>
+        <div id="casino-empty" hidden>
+          <p role="status">No matching games</p>
+          <button type="button" id="casino-reset">Show all games</button>
+        </div>
+      </div>
+      <div id="casino-tutorial" class="casino-tutorial" role="dialog" aria-modal="true"
+           aria-labelledby="casino-tutorial-name" aria-describedby="casino-tutorial-text" hidden>
+        <div class="casino-tutorial-backdrop"></div>
+        <div class="casino-tutorial-panel">
+          <div class="casino-tutorial-portrait-wrap">
+            <img class="casino-tutorial-portrait" src="kitten-guide.png" alt="Your friendly purple cat guide">
+          </div>
+          <div class="casino-tutorial-dialogue">
+            <div class="casino-tutorial-nameplate" id="casino-tutorial-name">Your Casino Guide</div>
+            <p id="casino-tutorial-text" aria-live="polite"></p>
+            <div class="casino-tutorial-footer">
+              <span id="casino-tutorial-progress">1 / 4</span>
+              <div class="casino-tutorial-actions">
+                <button type="button" id="casino-tutorial-skip" class="casino-tutorial-skip">Skip</button>
+                <button type="button" id="casino-tutorial-next" class="casino-tutorial-next">Next <span aria-hidden="true">›</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="casino-entrance" hidden>
+        <div class="casino-facade" aria-hidden="true">
+          <svg class="casino-lights" viewBox="0 0 1536 1024" focusable="false">
+            <defs>
+              <linearGradient id="casino-beam" x2="0" y2="1">
+                <stop stop-color="#bcdcff" stop-opacity="0"/><stop offset="1" stop-color="#fff2d7"/>
+              </linearGradient>
+              <radialGradient id="casino-halo">
+                <stop stop-color="#fffbe0"/><stop offset=".28" stop-color="#ffbb45" stop-opacity=".68"/>
+                <stop offset="1" stop-color="#ffa736" stop-opacity="0"/>
+              </radialGradient>
+              <path id="casino-bulbs" d="M400 471Q423 407 497 424Q542 369 710 348 M426 508Q465 505 507 525Q589 476 735 469"/>
+            </defs>
+            <g class="casino-beams" opacity=".52">
+              <path d="M-118-240H32L392 305Z" fill="url(#casino-beam)"/>
+              <path d="M1504-240H1654L1144 305Z" fill="url(#casino-beam)"/>
+            </g>
+            <g class="casino-chase" fill="none" stroke="#fffad7" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 69">
+              <use href="#casino-bulbs"/><use href="#casino-bulbs" transform="translate(1536) scale(-1 1)"/>
+            </g>
+            <g fill="url(#casino-halo)" class="casino-lanterns">
+              <circle cx="100" cy="721" r="99"/><circle cx="1436" cy="721" r="99"/>
+              <circle cx="443" cy="731" r="70"/><circle cx="1093" cy="731" r="70"/>
+              <circle cx="767" cy="478" r="44"/><circle cx="768" cy="16" r="65"/>
+            </g>
+          </svg>
+          <div class="casino-doors"><i></i><i></i></div>
+        </div>
+        <div class="casino-curtain" aria-hidden="true"></div>
+        <div class="casino-curtain right" aria-hidden="true"></div>
+        <button type="button" id="casino-enter">Enter Casino</button>
+      </div>
+    </section>
     <section class="view" data-view="achievements" id="view-achievements" aria-labelledby="ach-title" hidden>
       <header class="view-head achievements-hero">
         <span class="achievements-hero-kicker">YOUR COMPLETION RECORD</span>
@@ -4599,7 +4722,10 @@ body::before, body::after { content:none !important; display:none !important; }
   }
 
   // ---------------------------------------------------------------- sections (tabs)
-  var VIEW_KEY = "game-roullete:view", VIEWS = ["spin", "challenge", "achievements", "games", "more"], view = "spin";
+  var VIEW_KEY = "game-roullete:view", VIEWS = ["spin", "challenge", "casino", "achievements", "games", "more"], view = "spin";
+  // This flag intentionally lives only in memory: tab navigation preserves the
+  // Casino lobby, while a fresh page load starts at the Casino entrance again.
+  var casinoEnteredThisLoad = false;
   try { var vv = sagaStore.getItem(VIEW_KEY); if (VIEWS.indexOf(vv) > -1) view = vv; } catch (e) {}
   function setView(v, keepScroll) {
     if (rolling || VIEWS.indexOf(v) < 0) return;
@@ -4613,6 +4739,12 @@ body::before, body::after { content:none !important; display:none !important; }
     document.documentElement.setAttribute("data-view", v);
     try { sagaStore.setItem(VIEW_KEY, v); } catch (e) {}
     if (v === "achievements") raRefresh(false);
+    if (v === "casino") {
+      renderCasinoBalance();
+      // Once entered, keep the lobby (and its filters/scroll position) alive
+      // for this page load. A fresh page load resets the entrance.
+      if (!casinoEnteredThisLoad) showCasinoEntrance();
+    }
 
     if (!rolling && v === "challenge" && typeof raLoad === "function" && S.challenge && games[S.challenge.i] && raLinked()) raLoad(games[S.challenge.i], true);
   }
@@ -5761,6 +5893,121 @@ body::before, body::after { content:none !important; display:none !important; }
     return '<span class="chapter-receipt">' + ChapterRanks.badge(c.reward.value || null, true) +
       ' +' + goldLabel(c.reward.gained) + '</span>';
   }
+  const lobbyFilters = $("casino-lobby").querySelector(".casino-filters");
+  const lobbyGames = $("casino-lobby").querySelectorAll("[data-game]");
+  function filterCasinoGames() {
+    const category = lobbyFilters.querySelector('[aria-pressed="true"]').dataset.category;
+    const query = $("casino-search").value.trim().toLowerCase();
+    let count = 0;
+    for (const game of lobbyGames) {
+      const matches = game.querySelector("h2").textContent.toLowerCase().includes(query);
+      game.hidden = !matches || (category !== "all" && game.dataset.category !== category);
+      if (!game.hidden) count++;
+    }
+    $("casino-empty").hidden = count !== 0;
+  }
+  function selectCasinoCategory(category) {
+    for (const button of lobbyFilters.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.category === category));
+    }
+    filterCasinoGames();
+  }
+  function resetCasinoFilters() {
+    $("casino-search").value = "";
+    selectCasinoCategory("all");
+  }
+  lobbyFilters.addEventListener("click", function (event) {
+    const button = event.target.closest("button");
+    if (button) selectCasinoCategory(button.dataset.category);
+  });
+  $("casino-search").addEventListener("input", filterCasinoGames);
+  $("casino-reset").addEventListener("click", function () {
+    resetCasinoFilters();
+    $("casino-search").focus();
+  });
+  function showCasinoEntrance() {
+    const entrance = $("casino-entrance");
+    $("casino-lobby").hidden = true;
+    $("view-casino").scrollTop = 0;
+    resetCasinoFilters();
+    entrance.hidden = true;
+    entrance.classList.remove("opening");
+    // Repeat the opening sequence even when the active tab is clicked again.
+    void entrance.offsetWidth;
+    entrance.hidden = false;
+  }
+  $("casino-enter").addEventListener("click", function () {
+    const entrance = $("casino-entrance");
+    if (entrance.classList.contains("opening")) return;
+    entrance.classList.add("opening");
+    if (calm()) finishCasinoEntry();
+  });
+  const casinoTutorialSteps = [
+    "Psst… welcome to the Casino! I’m your little guide. This is where you can put some of your hard-earned Gold on the line for a chance to change your Quest’s fate.",
+    "Each game lets you risk Gold. Think of it as a fun side adventure: you’re hoping luck will give you a shortcut, but there’s no guaranteed win.",
+    "Come out ahead and you can get out of your current Quest earlier. But luck can turn its back on you… lose your wager and you may lose Gold, leaving you stuck in that Quest for longer.",
+    "So take a peek at the wager before you play, and only risk Gold you’re happy to put on the line. Your Gold balance is always shown at the top of the Casino.",
+    "That’s the tour! Have fun, adventurer—and may fortune curl up in your lap!"
+  ];
+  let casinoTutorialStep = 0;
+  let casinoTutorialActive = false;
+  function casinoTutorialComplete() {
+    try { return localStorage.getItem("spinSagaCasinoTutorialV1") === "done"; }
+    catch (e) { return false; }
+  }
+  function renderCasinoTutorialStep() {
+    const text = $("casino-tutorial-text");
+    const next = $("casino-tutorial-next");
+    text.textContent = casinoTutorialSteps[casinoTutorialStep];
+    $("casino-tutorial-progress").textContent = (casinoTutorialStep + 1) + " / " + casinoTutorialSteps.length;
+    next.innerHTML = casinoTutorialStep === casinoTutorialSteps.length - 1
+      ? 'Let’s play <span aria-hidden="true">›</span>'
+      : 'Next <span aria-hidden="true">›</span>';
+  }
+  function closeCasinoTutorial() {
+    $("casino-tutorial").hidden = true;
+    casinoTutorialActive = false;
+    try { localStorage.setItem("spinSagaCasinoTutorialV1", "done"); } catch (e) {}
+    $("casino-lobby").querySelector("button, input")?.focus();
+  }
+  function maybeShowCasinoTutorial() {
+    if (casinoTutorialComplete() || casinoTutorialActive) return;
+    casinoTutorialStep = 0;
+    casinoTutorialActive = true;
+    renderCasinoTutorialStep();
+    $("casino-tutorial").hidden = false;
+    $("casino-tutorial-next").focus();
+  }
+  $("casino-tutorial-next").addEventListener("click", function () {
+    if (casinoTutorialStep < casinoTutorialSteps.length - 1) {
+      casinoTutorialStep++;
+      renderCasinoTutorialStep();
+    } else {
+      closeCasinoTutorial();
+    }
+  });
+  $("casino-tutorial-skip").addEventListener("click", closeCasinoTutorial);
+
+  function finishCasinoEntry() {
+    const entrance = $("casino-entrance");
+    if (!entrance.classList.contains("opening")) return;
+    if (view === "casino" && document.activeElement === $("casino-enter")) {
+      $("main-content").focus({preventScroll:true});
+    }
+    entrance.hidden = true;
+    $("casino-lobby").hidden = false;
+    casinoEnteredThisLoad = true;
+    maybeShowCasinoTutorial();
+  }
+  function onCasinoTransition(event) {
+    if (event.animationName === "casino-cross-threshold") finishCasinoEntry();
+  }
+  $("casino-entrance").addEventListener("animationend", onCasinoTransition);
+  $("casino-entrance").addEventListener("animationcancel", onCasinoTransition);
+  function renderCasinoBalance() {
+    const amount = $("casino-balance"), label = goldLabel(questBalance());
+    if (amount.textContent !== label) amount.textContent = label;
+  }
   function goldWallet() {
     return '<div class="chapter-wallet" role="status"><span>Gold balance</span><b>' +
       '<i class="gold-coin" aria-hidden="true"></i>' + questBalance().toLocaleString("en-US") +
@@ -5827,6 +6074,7 @@ body::before, body::after { content:none !important; display:none !important; }
       syncChapterGold(S.challenge);
     }
     refreshGoldPreview();
+    if (view === "casino") renderCasinoBalance();
     var el = $("challenge-body");
     var st = chStats(), dash = "–";
     var more = (function () {
@@ -7031,7 +7279,7 @@ body::before, body::after { content:none !important; display:none !important; }
   fab.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }); setTimeout(doSpinKey, calm() ? 0 : 350); });
   window.addEventListener("scroll", function () { fabUpdate(); }, { passive: true });
   // ---- keyboard and game controller (handy on a handheld)
-  var VIEW_ORDER = ["spin", "challenge", "achievements", "games", "more"];
+  var VIEW_ORDER = VIEWS;
   function curView() { var v = document.querySelector("section.view:not([hidden])"); return v ? v.getAttribute("data-view") : "spin"; }
   function stepView(d) { var n = (VIEW_ORDER.indexOf(curView()) + d + VIEW_ORDER.length) % VIEW_ORDER.length; setView(VIEW_ORDER[n]); }
   function doSpinKey() { var b = $("spin"); if (b && !b.disabled && curView() === "spin") runSpinAction(); }
@@ -7039,7 +7287,7 @@ body::before, body::after { content:none !important; display:none !important; }
     var t = ev.target, tag = t && t.tagName;
     if (ev.ctrlKey || ev.metaKey || ev.altKey || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
     if ((ev.key === " " || ev.key === "Enter") && (t === document.body || !t || tag === "HTML")) { if (curView() === "spin") { ev.preventDefault(); doSpinKey(); } return; }
-    if (/^[1-5]$/.test(ev.key) && !(t && (tag === "BUTTON" || tag === "A"))) setView(VIEW_ORDER[Number(ev.key) - 1]);
+    if (/^[1-6]$/.test(ev.key) && !(t && (tag === "BUTTON" || tag === "A"))) setView(VIEW_ORDER[Number(ev.key) - 1]);
   });
   var CONTROLLER_CONTROLS_KEY = "spin-saga:controller-controls:enabled:v1";
   var controllerControlsEnabled = true, padOn = false, padPrev = {}, padFrame = 0;
@@ -12787,6 +13035,32 @@ body { overscroll-behavior:none !important; }
 <link rel="stylesheet" href="citadel.css?v=sky-nav3">
 
 <link rel="stylesheet" href="cloud.css?v=plain2">
+<link rel="stylesheet" href="casino.css">
+<style id="casino-styles">
+#view-casino .casino-wallet {
+  grid-area:1/1;justify-self:end;margin-right:6px;max-width:26%;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;gap:.36em;position:relative;
+  padding:.42em .85em;
+  font:700 clamp(15px,1.8vw,19px)/1.25 var(--display);color:#ffe1a0;
+  text-shadow:0 2px 3px #090e25;overflow-wrap:anywhere;
+  border:1px solid transparent;border-radius:10px;
+  background:linear-gradient(#253e72,#101b3c) padding-box,
+    linear-gradient(115deg,#bf8747,#fff0bd 30%,#c68942 66%,#ffe6a6) border-box;
+  box-shadow:inset 0 0 0 3px #0a1430,inset 0 0 0 4px #e6ba705c,0 5px 18px #080e3270;
+}
+#view-casino .casino-wallet .gold-coin { width:1.25em;height:1.25em }
+#view-casino .casino-wallet::before,#view-casino .casino-wallet::after {
+  content:"";position:absolute;width:6px;height:6px;transform:rotate(45deg);
+  background:linear-gradient(135deg,#fff5ce,#d88d34);border:1px solid #ffdf9d;box-shadow:0 0 0 2px #152245;
+}
+#view-casino .casino-wallet::before { left:-4px }
+#view-casino .casino-wallet::after { right:-4px }
+body .top #nav.tabs .nav-btn[data-go=casino] .tab-icon { background:none }
+body .top #nav.tabs [data-go=casino] .tab-icon svg { display:block;width:100%;height:100% }
+@media(max-width:820px) {
+  body .top #nav.tabs { grid-template-columns:1fr 1fr 1fr 1.65fr 1fr .85fr!important }
+}
+</style>
 <link rel="stylesheet" href="scenery.css?v=home4">
 <script src="scenery.js"></script>
 <link rel="stylesheet" href="chapter-ranks.css?v=regalia2">
@@ -12805,6 +13079,35 @@ body { overscroll-behavior:none !important; }
   color:#e7ecff;font:600 13px/1.5 system-ui;margin:8px 0 16px;
 }
 #main-content #view-challenge .chapter-pages button {min-width:0!important;padding:7px 12px!important}
+</style>
+<style id="casino-tutorial-styles">
+#view-casino .casino-tutorial[hidden] { display:none!important }
+#view-casino .casino-tutorial { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; padding:22px; box-sizing:border-box; }
+#view-casino .casino-tutorial-backdrop { position:absolute; inset:0; background:rgba(5,5,20,.82); backdrop-filter:blur(5px); }
+#view-casino .casino-tutorial-panel { position:relative; width:min(760px,100%); min-height:260px; display:grid; grid-template-columns:minmax(150px,230px) 1fr; align-items:end; gap:12px; }
+#view-casino .casino-tutorial-portrait-wrap { display:flex; align-items:end; justify-content:center; align-self:stretch; }
+#view-casino .casino-tutorial-portrait { display:block; width:100%; max-width:230px; max-height:min(48vh,360px); object-fit:contain; filter:drop-shadow(0 8px 18px rgba(0,0,0,.55)); }
+#view-casino .casino-tutorial-dialogue { position:relative; align-self:end; min-height:185px; box-sizing:border-box; padding:28px 24px 17px; border:2px solid #e8bd70; border-radius:13px; color:#f7edda; background:linear-gradient(145deg,#25264e,#10152f 72%); box-shadow:inset 0 0 0 3px #6b4a7b, inset 0 0 0 5px rgba(239,196,119,.17),0 15px 45px #0009; }
+#view-casino .casino-tutorial-dialogue::after { content:""; position:absolute; inset:7px; border:1px solid rgba(255,222,159,.25); border-radius:7px; pointer-events:none; }
+#view-casino .casino-tutorial-nameplate { position:absolute; top:-17px; left:18px; z-index:1; padding:6px 16px; border:1px solid #f5d18e; border-radius:7px; color:#fff0c7; background:linear-gradient(#76519a,#34224f); font:700 14px/1.2 var(--display,Georgia,serif); letter-spacing:.04em; box-shadow:0 3px 9px #0008; }
+#view-casino #casino-tutorial-text { position:relative; z-index:1; min-height:78px; margin:0 0 14px; font:500 15px/1.65 system-ui,sans-serif; }
+#view-casino .casino-tutorial-footer { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:12px; color:#c9b9d8; font:600 11px/1.3 system-ui,sans-serif; }
+#view-casino .casino-tutorial-actions { display:flex; align-items:center; gap:9px; }
+#view-casino .casino-tutorial-actions button { min-height:38px; padding:8px 15px; border-radius:8px; cursor:pointer; font:700 13px/1 system-ui,sans-serif; }
+#view-casino .casino-tutorial-skip { color:#d8cce3; border:1px solid #82718f; background:#25223d; }
+#view-casino .casino-tutorial-next { color:#2b1b25; border:1px solid #ffe1a0; background:linear-gradient(#ffe8ad,#d99b4e); box-shadow:0 2px 0 #80502e; }
+#view-casino .casino-tutorial-actions button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+@media(max-width:560px) {
+  #view-casino .casino-tutorial { padding:14px; }
+  #view-casino .casino-tutorial-panel { grid-template-columns:100px 1fr; gap:5px; min-height:220px; }
+  #view-casino .casino-tutorial-portrait { max-height:230px; }
+  #view-casino .casino-tutorial-dialogue { min-height:210px; padding:25px 14px 13px; }
+  #view-casino #casino-tutorial-text { font-size:13px; line-height:1.5; min-height:110px; }
+  #view-casino .casino-tutorial-actions button { padding:8px 10px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #view-casino .casino-tutorial-backdrop { backdrop-filter:none; }
+}
 </style>
 </body>
 </html>
