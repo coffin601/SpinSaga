@@ -29,7 +29,7 @@ function mountCardTable({poker=false,available,pending,commit,refreshWallet}) {
       return '<i style="left:'+x+'%;top:'+y+'%;rotate:'+(y>50?180:0)+'deg">'+icon+'</i>';
     }).join("")+'</div>' : '<b class="bj-face">'+(rank==="A"?icon:"&#"+({J:9822,Q:9819,K:9818})[rank]+";")+'</b>';
     return '<div class="bj-card" role="img" aria-label="'+rank+' of '+suits[s]+'">'+
-      '<div class="bj-front'+(s===1||s===2?' red':'')+(rank==="10"?' ten':'')+'">'+corner+center+corner+'</div>'+back+'</div>';
+      '<div aria-hidden="true" class="bj-front'+(s===1||s===2?' red':'')+(rank==="10"?' ten':'')+'">'+corner+center+corner+'</div>'+back+'</div>';
   }
   function stack(cards) {
     const overlap=Math.min(.89,Math.max(-.075,1-2.15/Math.max(1,cards.length-1)));
@@ -53,13 +53,13 @@ function mountCardTable({poker=false,available,pending,commit,refreshWallet}) {
     return label+"  "+(r.net===0?"\u00b7 Even":(r.net>0?"+":"\u2212")+gold(Math.abs(r.net)));
   }
 
-  function renderBlackjackDealer(dealer) {
-    const total=dealer[0]===null?"":dealer[1]===null?ranks[dealer[0]%13]:score(dealer);
+  function renderBlackjackDealer(dealer,shown) {
+    const total=dealer[0]===null?"":score(dealer.filter(c=>c!==null).slice(0,shown));
     field("dealer").innerHTML='<div class="bj-label">Dealer '+(total?'<b>'+total+'</b>':'')+'</div>'+stack(dealer);
   }
-  function renderCards(r) {
+  function renderCards(r,shown) {
     if (poker) {
-      const visible=r?.over && !r.folded;
+      const visible=r?.over;
       const label=visible?'<b>'+r.opponent.label+'</b>':"";
       field("dealer").innerHTML='<div class="bj-label">Dealer '+label+'</div>'+
         stack(visible?r.dealer:[null,null,null]);
@@ -71,7 +71,7 @@ function mountCardTable({poker=false,available,pending,commit,refreshWallet}) {
     }
     const live=r&&!r.over;
     const dealer=!r?[null,null]:live?[r.dealer[0],null]:r.dealer;
-    renderBlackjackDealer(dealer);
+    renderBlackjackDealer(dealer,shown?.dealer);
     const player=field("player");
     player.classList.toggle("bj-pair",r?.hands.length>1);
     player.innerHTML=!r?'<div class="bj-hand"><div class="bj-empty" aria-hidden="true"><i></i><i></i></div><div class="bj-label">You</div></div>':
@@ -79,7 +79,7 @@ function mountCardTable({poker=false,available,pending,commit,refreshWallet}) {
         const split=r.hands.length>1;
         const label=split?"Hand "+(i+1)+" &middot; "+gold(h.bet):"You";
         return '<div class="bj-hand '+(live && i===r.active?"active":"")+'">'+stack(h.cards)+
-          '<div class="bj-label"><span>'+label+'</span><b>'+score(h.cards)+'</b>'+
+          '<div class="bj-label"><span>'+label+'</span><b>'+score(h.cards.slice(0,shown?.player[i]))+'</b>'+
           (split && h.result?'<span class="bj-result">'+h.result+'</span>':"")+'</div></div>';
       }).join("");
   }
@@ -161,21 +161,36 @@ function mountCardTable({poker=false,available,pending,commit,refreshWallet}) {
     if (action==="split") before.splice(current.active+1,0,before[current.active].splice(1));
     // Never reserve slots for future hits. They would give away the next draw.
     const draws=!poker && r.over && r.dealer.length>2;
-    renderCards(draws?{...r,dealer:r.dealer.slice(0,2)}:r);
+    // Begin with only the cards already on the felt, including each half of a split.
+    const shown={dealer:initial?0:1,player:r.hands?.map((_,i)=>before[i]?.length||0)};
+    renderCards(draws?{...r,dealer:r.dealer.slice(0,2)}:r,shown);
     const animations=[];
     const animate=(el,frames,duration,delay=0,easing="cubic-bezier(.22,.74,.22,1)")=>{
       const a=el.animate(frames,{duration,delay,fill:"backwards",easing});
-      animations.push(a.finished.catch(()=>{}));
+      const done=a.finished.catch(()=>{});
+      animations.push(done);
+      return done;
     };
-    function label(row,delay) {
-      animate(row.querySelector(".bj-label"),[{opacity:0},{opacity:1}],pace.label,delay);
+    function pokerRank(row,delay) {
+      const rank=row.querySelector(".bj-label b");
+      if (rank) animate(rank,[{visibility:"hidden",opacity:0},{visibility:"visible",opacity:1}],pace.label,delay);
+    }
+    // Keep the previous number visible until the actual flip finishes. Capture
+    // the badge now so a late callback cannot overwrite a new hand.
+    function countWhenShown(done,row,list,index) {
+      const badge=row.querySelector(".bj-label b");
+      done.then(()=>{badge.textContent=score(list.slice(0,index+1));});
     }
     function flip(el,delay,duration=pace.turn) {
-      animate(el,[
+      const name=el.getAttribute("aria-label");
+      el.setAttribute("aria-label","Face down");
+      const done=animate(el,[
         {transform:"perspective(650px) rotateY(180deg)"},
         {transform:"perspective(650px) rotateY(90deg) scale(1.07)",offset:.5},
         {transform:"perspective(650px) rotateY(0deg)"}
       ],duration,delay,"ease-in-out");
+      done.then(()=>el.setAttribute("aria-label",name));
+      return done;
     }
     function slide(el,old,delay,faceUp) {
       const next=el.getBoundingClientRect();
@@ -193,34 +208,37 @@ function mountCardTable({poker=false,available,pending,commit,refreshWallet}) {
         {visibility:"visible",translate:"0 0",rotate:"0deg",scale:1}
       ],pace.flight,delay,"cubic-bezier(.25,.55,.25,1)");
       // Let the Plum back travel first, then turn the face up as the card lands.
-      if (faceUp) flip(el,delay+pace.flight*.35,pace.flight*.65);
+      if (faceUp) return flip(el,delay+pace.flight*.35,pace.flight*.65);
     }
     let playerEnd=0;
     for (const [h,hand] of Array.from(field("player").children).entries()) {
       let handEnd=0;
       cards(hand).forEach((el,i)=>{
         const old=before[h]?.[i], delay=initial?2*i*pace.beat:playerEnd;
-        slide(el,old,delay,true);
+        const landed=slide(el,old,delay,true);
         if (!old) {
+          if (!poker) countWhenShown(landed,hand,r.hands[h].cards,i);
           handEnd=delay+pace.flight;
           playerEnd=handEnd;
         }
       });
-      if (handEnd) label(hand,handEnd);
+      if (poker && handEnd) pokerRank(hand,handEnd);
     }
     const row=field("dealer"), dealer=cards(row);
     const dealEnd=initial?(2*dealer.length-1)*pace.beat+pace.flight:playerEnd;
     const reveal=dealEnd+pace.pause;
     let dealerEnd=dealEnd;
     dealer.forEach((el,i)=>{
-      slide(el,dealerBefore[i],(2*i+1)*pace.beat,!poker && i===0);
-      if (r.over && (poker?!r.folded:i===1)) {
+      const landed=slide(el,dealerBefore[i],(2*i+1)*pace.beat,!poker && i===0);
+      if (landed) countWhenShown(landed,row,r.dealer,i);
+      if (r.over && (poker || i===1)) {
         const start=reveal+(poker?i*(pace.turn+pace.between):0);
-        flip(el,start);
+        const revealed=flip(el,start);
+        if (!poker) countWhenShown(revealed,row,r.dealer,i);
         dealerEnd=start+pace.turn;
       }
     });
-    if (initial || (r.over && !r.folded)) label(row,dealerEnd);
+    if (poker && r.over) pokerRank(row,dealerEnd);
     const results=table.querySelectorAll(".bj-result");
     for (const result of results) result.hidden=true;
     await Promise.all(animations);
@@ -229,10 +247,12 @@ function mountCardTable({poker=false,available,pending,commit,refreshWallet}) {
         if (turn!==generation || source!==pending()) return;
         animations.length=0;
         const old=positions(row);
-        renderBlackjackDealer(r.dealer.slice(0,i+1));
+        renderBlackjackDealer(r.dealer.slice(0,i+1),i);
         dealerCat.play("cards");
-        cards(row).forEach((el,j)=>slide(el,old[j],pace.between,true));
-        label(row,pace.between+pace.flight);
+        cards(row).forEach((el,j)=>{
+          const landed=slide(el,old[j],pace.between+pace.label,true);
+          if (landed) countWhenShown(landed,row,r.dealer,j);
+        });
         await Promise.all(animations);
       }
     }
@@ -300,7 +320,7 @@ function mountCardTable({poker=false,available,pending,commit,refreshWallet}) {
       source=pending();
       controls();
       table.dataset.phase="moving";
-      field("status").textContent=action==="deal"?"Dealing":action==="split"?"Splitting":r.folded?"Folding":r.over?"Revealing hand":"Drawing";
+      field("status").textContent=action==="deal"?"Dealing":action==="split"?"Splitting":r.folded?"Folded \u00b7 Revealing hand":r.over?"Revealing hand":"Drawing";
       dealerCat.play("cards");
       await animateRound(r,action);
     } finally {
