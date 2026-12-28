@@ -1,0 +1,15 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const read = file => fs.readFileSync(require.resolve("../"+file), "utf8");
+const page = read("index.html"), worker = read("sw.js");
+const css = read("citadel.css") + read("scenery.css");
+assert.doesNotMatch(page + worker + css, /scenery\.js|aether\.webp|data-quest-genre|--landscape\b/);
+assert.match(css, /--saga-landscape:\s*url\(quest-rpg\.webp\)/);
+const backgrounds = [...css.matchAll(/\.citadel\s*\{([^}]*background(?:-image)?:[^}]*)\}/g)];
+assert(backgrounds.length >= 2);
+for (const [,rule] of backgrounds) assert(rule.includes("var(--saga-landscape)"));
+assert.equal(worker.split('"quest-rpg.webp"').length, 2);
+assert.equal(fs.readFileSync(require.resolve("../quest-rpg.webp")).toString("ascii",8,12),"WEBP");
+assert(worker.includes(page.match(/href="(scenery\.css\?v=[^"]+)"/)[1]));
+assert(worker.includes(page.match(/href="citadel\.css(\?v=[^"]+)"/)[1]));
+console.log("Verified fixed desktop, mobile and offline artwork.");

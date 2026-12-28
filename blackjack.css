@@ -138,11 +138,9 @@
 .bj-pips i {position:absolute;font-style:normal;translate:-50% -50%}
 .bj-face {position:absolute;inset:0;display:grid;place-items:center;font-size:2.22em}
 .bj-back {
-  background:repeating-linear-gradient(45deg,#f4d69145 0 1px,transparent 1px 7px),
-    repeating-linear-gradient(-45deg,#f4d69145 0 1px,transparent 1px 7px),linear-gradient(135deg,#752341,#350e2a);
-  border:3px solid #fffae8;box-shadow:inset 0 0 0 2px #590f28,inset 0 0 0 3px #d8ad66,0 3px 7px #07121380;
+  border-radius:calc(.058 * var(--card));
+  background:#450830 url("Spin-Saga-Plum.svg") center / 100% 100% no-repeat;
 }
-.bj-back::after {content:"\2660";display:grid;place-items:center;position:absolute;inset:24% 15%;border-radius:50%;border:1px solid #edc889;background:#51132d;color:#ffdb97;font-size:1.65em}
 .bj-console {
   background:linear-gradient(#192e46,#142339);padding:17px 22px 12px;
   border-radius:0 0 20px 20px;box-shadow:0 12px 24px #050b182b;border:1px solid #ffffff15;border-top:2px solid #c39a60;
@@ -238,7 +236,6 @@
 #poker-table .bj-portrait canvas {mask-image:radial-gradient(ellipse 50% 63% at 50% 47%,black 79%,transparent 100%)}
 #poker-table .bj-portrait.is-live .pk-sprite {visibility:hidden}
 #poker-table .bj-pet {inset-inline:6%}
-#poker-table .bj-back::after {content:"\2663"}
 #poker-table .bj-banner {gap:10px}
 #poker-table #pk-status {line-height:1.2}
 #poker-table #pk-betting {max-width:730px;display:grid;grid-template-columns:1fr 1fr .88fr;gap:12px}
