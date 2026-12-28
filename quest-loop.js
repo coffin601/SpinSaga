@@ -148,7 +148,19 @@ const QuestLoop = (() => {
     return [{limit:first,rate:q.rate},{limit:recovery,rate:300,recovery:true},
       {limit:Infinity,rate:q.steadyRate||q.rate}];
   }
-  function project(q,balance,ms) {
+  // Settle daily bonuses at the instant each threshold is crossed. Recovery
+  // uses the resulting wallet even when a single confirmation spans the hour.
+  function project(q,balance,ms,due=[]) {
+    let elapsed=0, current=q;
+    for (const step of due) {
+      const next=accrue(current,balance,step.offsetMs-elapsed);
+      balance+=Math.floor(next.playUnits/UNIT)-earned(current)+step.gold;
+      current={...current,...next};
+      elapsed=step.offsetMs;
+    }
+    return accrue(current,balance,ms-elapsed);
+  }
+  function accrue(q,balance,ms) {
     let playUnits=units(q), lossUnits=q.lossUnits||0;
     for (const part of intervals(q,balance)) {
       if (!ms) break;
@@ -251,21 +263,43 @@ const QuestLoop = (() => {
   }
   // Each milestone is a separate, permanent credit shared across chapters.
   // The confirmation date stays fixed if the player changes time zones.
-  const dailySteps=[{minutes:15,gold:10},{minutes:30,gold:20},{minutes:60,gold:60}];
-  const dailyTotal=dailySteps.reduce((sum,step)=>sum+step.gold,0);
+  const dailySteps=[{minutes:15,gold:10},{minutes:30,gold:20},{minutes:60,gold:30}];
+  const streakStep=5, streakCap=7;
+  const dailyBase=dailySteps.reduce((sum,step)=>sum+step.gold,0);
+  const dailyTotal=dailyBase+(streakCap-1)*streakStep;
+  const streakBonus=prior=>Math.min(prior,streakCap-1)*streakStep;
   function localDay(at=Date.now()) {
     const d=new Date(at), pad=n=>String(n).padStart(2,"0");
     return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
   }
+  // The paid hour is the permanent proof of a completed day, including
+  // pre-streak credits. Walk local calendar days, not fixed 24-hour spans.
+  function previousDays(journal,at) {
+    const date=new Date(at);
+    date.setHours(12,0,0,0);
+    let count=0;
+    for (;;) {
+      date.setDate(date.getDate()-1);
+      if (!Object.hasOwn(journal,"daily:"+localDay(date)+":60")) return count;
+      count++;
+    }
+  }
   function daily(state,extraMs=0,at=Date.now()) {
     const day=localDay(at), goal=dailySteps.at(-1).minutes*60000;
+    const prior=previousDays(state.journal,at);
     const steps=dailySteps.map(({minutes,gold})=>{
       const key="daily:"+day+":"+minutes;
-      return {minutes,gold,key,paid:Object.hasOwn(state.journal,key)};
+      const paid=Object.hasOwn(state.journal,key);
+      const reward=gold+(minutes===60?streakBonus(prior):0);
+      return {minutes,gold:paid?state.journal[key]:reward,key,paid};
     });
     const earned=steps.reduce((sum,s)=>sum+(s.paid?s.gold:0),0);
     let confirmed=0;
-    if (earned<dailyTotal) {
+    const complete=steps.at(-1).paid;
+    const streak=prior+Number(complete);
+    const total=steps.reduce((sum,s)=>sum+s.gold,0);
+    const tomorrow=dailyBase+streakBonus(prior+1);
+    if (!complete) {
       const seen=new Set();
       for (const chapter of [state.challenge,...state.log,...state.trash]) {
         if (!chapter?.quest || chapter.practice || seen.has(chapter.quest.id)) continue;
@@ -282,13 +316,17 @@ const QuestLoop = (() => {
     const pending=Number.isSafeInteger(extraMs) && extraMs>0 && state.challenge?.quest &&
       !state.challenge.practice ? extraMs : 0;
     const progress=Math.min(goal,confirmed+pending);
-    const due=steps.filter(s=>pending && !s.paid && progress>=s.minutes*60000);
-    return {day,goal,steps,earned,progress,due,bonus:due.reduce((sum,s)=>sum+s.gold,0)};
+    const due=steps.filter(s=>pending && !s.paid && progress>=s.minutes*60000)
+      .map(s=>({...s,offsetMs:Math.max(0,s.minutes*60000-confirmed)}));
+    return {day,goal,steps,earned,total,complete,streak,tomorrow,progress,due,
+      bonus:due.reduce((sum,s)=>sum+s.gold,0)};
   }
   function dailyCredit(id,n) {
     const match=/^daily:(\d{4}-\d{2}-\d{2}):(\d+)$/.exec(id);
     return match && localDay(Date.parse(match[1]+"T12:00:00"))===match[1] &&
-      dailySteps.some(s=>String(s.minutes)===match[2] && s.gold===n);
+      dailySteps.some(s=>String(s.minutes)===match[2] && (s.gold===n ||
+        (s.minutes===60 && Number.isSafeInteger(n) && n>s.gold &&
+          n<=s.gold+streakBonus(streakCap-1) && (n-s.gold)%streakStep===0)));
   }
   function clean(raw) {
     const ledger = Object.create(null);
@@ -302,10 +340,10 @@ const QuestLoop = (() => {
     }
     return ledger;
   }
-  function addSession(q,id,duration,balance=earned(q),at=Date.now()) {
+  function addSession(q,id,duration,balance=earned(q),at=Date.now(),due=[]) {
     const ms=Math.round(duration*1000);
     if (q.sessions.some(s=>s.id===id) || !Number.isSafeInteger(ms) || ms<1) return false;
-    Object.assign(q,project(q,balance,ms));
+    Object.assign(q,project(q,balance,ms,due));
     q.sessions.push({id,seconds:ms/1000,at,day:localDay(at)});
     return true;
   }
@@ -322,6 +360,6 @@ const QuestLoop = (() => {
     }
     return {gap,needed:Math.ceil(ms/1000)};
   }
-  return {UNIT,dailySteps,dailyTotal,localDay,daily,validHours,cleanEstimates,reprice,units,intervals,project,roundResult,redemption,settledGold,mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
+  return {UNIT,dailySteps,dailyBase,dailyTotal,streakStep,streakCap,localDay,daily,validHours,cleanEstimates,reprice,units,intervals,project,roundResult,redemption,settledGold,mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
 })();
 if (typeof module!=="undefined") module.exports=QuestLoop;

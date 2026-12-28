@@ -10,7 +10,7 @@
 <script src="chapter-ranks.js?v=regalia3"></script>
 <script src="chapter-gold.js"></script>
 <script src="release-data.js?v=2"></script>
-<script src="quest-loop.js?v=14"></script>
+<script src="quest-loop.js?v=15"></script>
 <script src="blackjack.js?v=2"></script>
 <script src="poker.js?v=1"></script>
 <script src="keno.js?v=4"></script>
@@ -6322,7 +6322,8 @@ body::before, body::after { content:none !important; display:none !important; }
         active?'<p class="list-note"><b>Current chapter.</b> Your saved rate and rewards still apply. These new rules start on your next Quest.</p>':'')+
       '<p class="list-note"><b>Buyout.</b> Difficulty 1 starts at 22.5% of estimated 100% playtime. Each difficulty step adds 2.5 percentage points, up to 32.5% at level 5. Only an estimate correction can change the price after the draw. Pay immediately if you have enough Gold.</p>'+
       '<p class="list-note"><b>Active play.</b> Earn 15 Gold/min until play alone covers the buyout, then 1 Gold/min. If you are still short after a Casino loss, earn 5 Gold/min until you recover the loss or can afford the buyout. Wins reduce outstanding losses. Recovery ends with the Quest. Fractional earnings carry across sessions.</p>'+
-      '<p class="list-note"><b>Daily goal.</b> Confirm active play with the timer or Log time. Earn '+QuestLoop.dailySteps.map(s=>s.gold+' extra Gold at '+s.minutes+' minutes').join(', ')+'. Each bonus pays once per local day, up to '+goldLabel(QuestLoop.dailyTotal)+'. Sessions add up across Quests and count on the day you confirm them. Progress resets at midnight. You keep every bonus you earn.</p>'+
+      '<p class="list-note"><b>Daily goal.</b> Confirm active play with the timer or Log time. Earn 10 Gold at 15 minutes, 20 more at 30 minutes and at least 30 more at 60 minutes. Bonuses count toward the buyout at each threshold, even when you log the whole hour at once.</p>'+
+      '<p class="list-note"><b>Daily streak.</b> Finish an hour on consecutive days to raise the full daily bonus from '+goldLabel(QuestLoop.dailyBase)+' to '+goldLabel(QuestLoop.dailyTotal)+'. Each consecutive day adds '+goldLabel(QuestLoop.streakStep)+' to the final reward through day '+QuestLoop.streakCap+'. Sessions add up across Quests and count on the local day you confirm them. Missing a day resets the streak. You keep all earned Gold.</p>'+
       '<p class="list-note"><b>Mastery.</b> For new Quests the mastery reward is half the buyout, rounded to the nearest Gold. Confirm 100% to collect it. You keep all Gold from logged playtime.</p>'+
       '<p class="list-note"><b>Redemption.</b> Finish a bought-out game later and claim it from History. Earn mastery plus 40% of the last buyout you paid, once. Previously paid playtime stays paid.</p>'+
       '<p class="list-note">The wheel skips recent draws and favors games you have drawn the fewest times when enough choices remain. Earlier chapters keep their original Gold rules.</p></details>';
@@ -6339,7 +6340,7 @@ body::before, body::after { content:none !important; display:none !important; }
     ).join(", then ");
   }
   function sessionPreview(q,extra,daily) {
-    const preview=QuestLoop.project(q,questBalance(),Math.round(extra*1000));
+    const preview=QuestLoop.project(q,questBalance(),Math.round(extra*1000),daily.due);
     const play=Math.floor(preview.playUnits/QuestLoop.UNIT)-QuestLoop.earned(q);
     const after=questBalance()+play+daily.bonus;
     return '+'+goldLabel(play)+(daily.bonus?' + '+daily.bonus+' daily bonus':'')+' on confirmation'+
@@ -6351,8 +6352,9 @@ body::before, body::after { content:none !important; display:none !important; }
       '<div><h3>Daily goal</h3><span id="daily-time"></span></div></div>'+
       '<ol class="q-steps">'+QuestLoop.dailySteps.map(s=>
         '<li><progress max="100" value="0" aria-label="'+s.minutes+' minute daily goal"></progress>'+
-        '<span>'+s.minutes+' min</span><strong>+'+s.gold+' <i class="gold-coin" aria-hidden="true"></i><span class="visually-hidden"> Gold</span></strong></li>'
-      ).join("")+'</ol><div class="q-daily-total"><strong id="daily-reward"></strong><span id="daily-note"></span></div></section>';
+        '<span>'+s.minutes+' min</span><strong><span class="q-step-award">+'+s.gold+'</span> <i class="gold-coin" aria-hidden="true"></i><span class="visually-hidden"> Gold</span></strong></li>'
+      ).join("")+'</ol><div class="q-daily-total"><strong id="daily-reward"></strong><span id="daily-note"></span></div>'+
+      '<div class="q-streak"><strong>'+qIcon("flame")+'<span id="streak-length"></span></strong><span id="streak-next"></span></div></section>';
   }
   function refreshSession() {
     const q=S.challenge?.quest, preview=$("gold-preview");
@@ -6365,16 +6367,23 @@ body::before, body::after { content:none !important; display:none !important; }
     if (preview.textContent!==copy) preview.textContent=copy;
     if (!panel) return;
     panel.dataset.day=goal.day;
-    const complete=goal.earned===QuestLoop.dailyTotal;
+    const complete=goal.complete;
     panel.classList.toggle("complete",complete);
     const seconds=Math.floor(goal.progress/1000);
     const time=seconds%60?Math.floor(seconds/60)+"m "+seconds%60+"s":seconds/60;
     $("daily-time").textContent=complete?"Hour complete":time+" / 60 min";
-    $("daily-reward").textContent=complete?"+"+goldLabel(goal.earned):goal.earned+" / "+goldLabel(QuestLoop.dailyTotal);
-    $("daily-note").textContent=complete?"Back tomorrow":goal.bonus?"Confirm to earn +"+goal.bonus:"Resets at midnight";
+    $("daily-reward").textContent=complete?"+"+goldLabel(goal.earned):goal.earned+" / "+goldLabel(goal.total);
+    $("daily-note").textContent=complete?"Earned today":goal.bonus?"Confirm to earn +"+goal.bonus:"Resets at midnight";
+    $("streak-length").textContent=goal.streak?goal.streak+"-day streak":"Start a streak";
+    const next=goldLabel(goal.tomorrow);
+    $("streak-next").textContent=complete?"Tomorrow's goal pays "+next:
+      goal.streak>=QuestLoop.streakCap?"Finish the hour to keep the maximum bonus.":
+      "Finish the hour to unlock "+next+" tomorrow.";
     let start=0;
     panel.querySelectorAll("li").forEach((el,i)=>{
       const step=goal.steps[i],end=step.minutes*60000;
+      const label=el.querySelector(".q-step-award");
+      if (label.textContent!=="+"+step.gold) label.textContent="+"+step.gold;
       el.querySelector("progress").value=100*Math.max(0,Math.min(1,(goal.progress-start)/(end-start)));
       el.classList.toggle("paid",step.paid);
       el.classList.toggle("pending",!step.paid && goal.progress>=end);
@@ -6384,6 +6393,7 @@ body::before, body::after { content:none !important; display:none !important; }
     });
   }
   const questGlyphs={
+    flame:'<path d="M12 22a8 8 0 0 1-8-8c0-3 1.4-5.1 3-7 .1 2 1.1 3.1 2.2 3.6C12 8 12.6 5 11.4 2 17 4.6 20 9.3 20 14a8 8 0 0 1-8 8Z"/><path d="M9 19a3 3 0 1 0 6 0c0-2-1-3-3-5-1 2-3 3-3 5Z"/>',
     sun:'<circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',
     swords:'<path d="M3 3l4 1 12 12-3 3L4 7zM14 20l6-6m-3 3 4 4M3 21l4-4m-3-3 6 6m-5-4 3-3m5-5 4-4 4-1-1 4-4 4"/>',
     history:'<path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/>',
@@ -6727,7 +6737,7 @@ body::before, body::after { content:none !important; display:none !important; }
     const buyout='<section class="b-panel b-side q-buyout" aria-label="Buyout">'+
       '<div class="q-line">'+qIcon("exit")+'<h3>Buyout</h3></div>'+
       '<strong class="q-payout"><i class="gold-coin" aria-hidden="true"></i>'+goldLabel(q.price)+'</strong>'+
-      '<div class="q-cost">'+(gap?'<small class="q-gap">'+goldLabel(gap)+' short &middot; '+clock(needed)+' of play</small>':
+      '<div class="q-cost">'+(gap?'<small class="q-gap">'+goldLabel(gap)+' short &middot; '+clock(needed)+' before bonuses</small>':
       '<small>You would keep '+goldLabel(balance-q.price)+'.</small>')+
       '<small>'+rateNote(q)+'</small></div>'+
       '<button data-b="release"'+(gap?' disabled':disabled)+'>Buy out for '+goldLabel(q.price)+'</button></section>';
@@ -6828,7 +6838,7 @@ body::before, body::after { content:none !important; display:none !important; }
     const before=QuestLoop.earned(S.challenge.quest), at=Date.now();
     const goal=QuestLoop.daily(S,Math.round(duration*1000),at);
     if (updateQuest(q=>{
-      if (!QuestLoop.addSession(q,id,duration,questBalance(),at)) return false;
+      if (!QuestLoop.addSession(q,id,duration,questBalance(),at,goal.due)) return false;
       q.timer=null;
     },false,goal.due)) {
       $("b-manual")?.reset();
@@ -13538,7 +13548,7 @@ body .top #nav.tabs [data-go=casino] .tab-icon svg { display:block;width:100%;he
 <link rel="stylesheet" href="scenery.css?v=home6">
 <link rel="stylesheet" href="chapter-ranks.css?v=regalia2">
 <link rel="stylesheet" href="chapter-gold.css?v=regalia1">
-<link rel="stylesheet" href="quest-loop.css?v=daily1">
+<link rel="stylesheet" href="quest-loop.css?v=daily2">
 <link rel="stylesheet" href="library.css?v=3">
 <style id="chapter-styles">
 #main-content #view-challenge :is(.ch-start-kicker,.ch-progress-label,.chapter-number) {

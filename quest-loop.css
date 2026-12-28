@@ -231,7 +231,7 @@
 /* One daily track across confirmed Quest sessions. */
 #challenge-body .q-daily {
   grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
-  gap:clamp(16px,3vw,42px);align-items:center;
+  gap:14px clamp(16px,3vw,42px);align-items:center;
   border-top:1px solid var(--q-line);padding-top:18px;
   color:var(--q-label);font:500 13px/1.4 var(--body-font,system-ui);
   font-variant-numeric:tabular-nums
@@ -261,9 +261,15 @@
 .q-steps progress::-moz-progress-bar {background:var(--q-accent);border-radius:8px}
 #challenge-body .q-steps strong {display:inline-flex;align-items:center;gap:4px;color:var(--q-accent)}
 #challenge-body .q-steps .gold-coin {width:15px;height:15px}
-#challenge-body .q-steps li.paid span:first-of-type {color:var(--q-ink)}
+#challenge-body .q-steps li.paid > span:first-of-type {color:var(--q-ink)}
 #challenge-body .q-steps li.paid strong::before {content:"\2713";color:var(--q-accent)}
 #challenge-body .q-steps li.pending progress {opacity:.7}
+#challenge-body .q-streak {
+  grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
+  gap:5px 16px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--q-line)
+}
+#challenge-body .q-streak strong {display:inline-flex;align-items:center;gap:6px;color:var(--q-accent)}
+#challenge-body .q-streak .q-icon {width:17px;height:17px}
 .q-daily-total {display:grid;gap:2px;text-align:right;min-width:133px}
 #challenge-body .q-daily-total strong {color:var(--q-accent);font-size:16px}
 #challenge-body .q-daily.complete .q-sun {background:var(--q-accent);color:var(--ground,#101a3b)}
