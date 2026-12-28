@@ -1,4 +1,4 @@
-// Local coordinates are the original 476 x 444 portrait. The upper spine,
+// Both cats use a 476 x 444 stage. The upper spine,
 // skull, two ears and three tail joints share the same skinned surface.
 const DealerCat = (() => {
   const clamp=x=>Math.max(0,Math.min(1,x));
@@ -33,7 +33,7 @@ const DealerCat = (() => {
     };
   }
 
-  function rig(canvas,img) {
+  function rig(canvas,img,poker) {
     const gl=canvas.getContext("webgl",{alpha:false,antialias:false,depth:false,powerPreference:"low-power"});
     if (!gl) throw Error("No WebGL");
     const program=gl.createProgram();
@@ -45,6 +45,7 @@ const DealerCat = (() => {
       gl.deleteShader(part);
     }
     shader(gl.VERTEX_SHADER,`
+      uniform bool poker;
       attribute vec2 rest;
       varying highp vec2 uv;
       uniform vec4 head;
@@ -62,12 +63,12 @@ const DealerCat = (() => {
         p.y-=(3.25*body.x+body.z)*torso;
         // Pin each ear to its own base. Raise the face off the skull using
         // ellipsoid depth so nose, whiskers and cheeks turn at different rates.
-        float mask=1.-smoothstep(173.,228.,rest.y);
+        float mask=poker ? 1.-smoothstep(165.,222.,rest.y) : 1.-smoothstep(173.,228.,rest.y);
         float left=(1.-smoothstep(53.,98.,rest.y))*(1.-smoothstep(221.,250.,rest.x));
         float right=(1.-smoothstep(76.,122.,rest.y))*smoothstep(257.,304.,rest.x);
-        p=hinge(p,vec2(197.,85.),ears.x*left);
-        p=hinge(p,vec2(293.,105.),ears.y*right);
-        vec2 face=(rest-vec2(232.,123.))/vec2(108.,103.);
+        p=hinge(p,poker?vec2(191.,87.):vec2(197.,85.),ears.x*left);
+        p=hinge(p,poker?vec2(289.,100.):vec2(293.,105.),ears.y*right);
+        vec2 face=(rest-vec2(232.,123.))/(poker?vec2(122.,107.):vec2(108.,103.));
         float depth=64.*max(0.,1.-dot(face,face))+
           16.*(1.-smoothstep(2.,38.,distance(rest,vec2(250.,146.))));
         vec3 skull=vec3(p-vec2(224.,169.),depth);
@@ -82,9 +83,15 @@ const DealerCat = (() => {
         base*=smoothstep(296.,327.,rest.x+max(0.,300.-rest.y)*.6);
         float mid=1.-smoothstep(272.,361.,rest.y);
         float tip=(1.-smoothstep(329.,388.,rest.x))*(1.-smoothstep(280.,319.,rest.y));
-        p=hinge(p,vec2(365.,252.),tail.z*tip*base);
+        if (poker) {
+          // The longhair's plume curls up behind her right shoulder.
+          base=smoothstep(286.,310.,rest.x)*smoothstep(166.,205.,rest.y);
+          mid=1.-smoothstep(268.,378.,rest.y);
+          tip=1.-smoothstep(225.,300.,rest.y);
+          p=hinge(p,vec2(367.,261.),tail.z*.55*tip*base);
+        } else p=hinge(p,vec2(365.,252.),tail.z*tip*base);
         p=hinge(p,vec2(373.,316.),tail.y*mid*base);
-        p=hinge(p,vec2(308.,381.),tail.x*base);
+        p=hinge(p,vec2(308.,381.),tail.x*base*(poker ? .67 : 1.));
         gl_Position=vec4(p/vec2(238.,-222.)+vec2(-1.,1.),0.,1.);
       }`);
     shader(gl.FRAGMENT_SHADER,`
@@ -92,7 +99,17 @@ const DealerCat = (() => {
       varying vec2 uv;
       uniform sampler2D portrait;
       uniform vec3 eyes;
-      vec3 tex(vec2 p){return texture2D(portrait,p/vec2(476.,444.)).rgb;}
+      uniform bool poker;
+      vec3 tex(vec2 p){
+        vec2 coord=p/vec2(476.,444.);
+        if(poker){
+          // Original sheet is 1254 square. Map x=0..627, y=603..1254
+          // uniformly onto the stage, clamping at the adjacent portrait.
+          coord=(p-vec2(238.,0.))*(651./444.)+vec2(313.5,603.);
+          coord=clamp(coord,vec2(.5,603.5),vec2(626.5,1253.5))/1254.;
+        }
+        return texture2D(portrait,coord).rgb;
+      }
       // Eye contours in local coordinates. The upper lid travels further
       // than the lower one and the lash follows the moving boundary.
       vec3 eye(vec2 d,vec2 axis,vec2 size,vec3 colour){
@@ -114,15 +131,20 @@ const DealerCat = (() => {
       }
       void main(){
         vec3 colour=tex(uv);
-        if(uv.x>192. && uv.x<240. && uv.y>94. && uv.y<139.)
+        // Poker dealer keeps her signature wink. Only the copper eye tracks play.
+        if(poker) {
+          if(uv.x>191. && uv.x<242. && uv.y>94. && uv.y<139.)
+            colour=eye(uv-vec2(216.4,116.5),vec2(.833,.553),vec2(18.8,10.1),colour);
+        } else if(uv.x>192. && uv.x<240. && uv.y>94. && uv.y<139.)
           colour=eye(uv-vec2(216.,115.5),vec2(.816,.578),vec2(22.,8.9),colour);
-        if(uv.x>259. && uv.x<297. && uv.y>125. && uv.y<155.)
+        if(!poker && uv.x>259. && uv.x<297. && uv.y>125. && uv.y<155.)
           colour=eye(uv-vec2(278.,138.),vec2(.996,-.09),vec2(15.2,7.5),colour);
         gl_FragColor=vec4(colour,1.);
       }`);
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
+    gl.uniform1i(gl.getUniformLocation(program,"poker"),poker?1:0);
     const points=[],indices=[];
     const nx=119,ny=111;
     for(let y=0;y<=ny;y++) for(let x=0;x<=nx;x++){
@@ -199,7 +221,7 @@ const DealerCat = (() => {
       }
       loading=true;
       image.decode().then(()=>{
-        render=rig(canvas,image);
+        render=rig(canvas,image,table.id==="poker-table");
       }).catch(()=>{
         failed=true;
       }).finally(()=>{ loading=false; update(); });
