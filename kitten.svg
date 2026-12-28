@@ -1,0 +1,50 @@
+<svg viewBox="0 0 240 260" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+ <linearGradient id="fur" x2=".25" y2="1"><stop stop-color="#524073"/><stop offset=".46" stop-color="#241b38"/><stop offset="1" stop-color="#100e20"/></linearGradient>
+ <radialGradient id="face" cy=".7" r=".66"><stop stop-color="#382845"/><stop offset=".77" stop-color="#191528"/><stop offset="1" stop-color="#08091a"/></radialGradient>
+ <linearGradient id="cloak" x2=".8" y2=".45"><stop stop-color="#c098ff"/><stop offset=".18" stop-color="#773eaf"/><stop offset=".5" stop-color="#411965"/><stop offset=".8" stop-color="#692b8c"/><stop offset="1" stop-color="#270f4b"/></linearGradient>
+ <linearGradient id="sun" x2=".1" y2="1"><stop stop-color="#fff5c4"/><stop offset=".5" stop-color="#ffcb66"/><stop offset="1" stop-color="#a85330"/></linearGradient>
+ <linearGradient id="iris" x2="0" y2="1"><stop stop-color="#602b27"/><stop offset=".64" stop-color="#f49c37"/><stop offset="1" stop-color="#ffe696"/></linearGradient>
+ <path id="spark" d="M0-12Q2-2 10 0 2 2 0 12-2 2-10 0-2-2 0-12" fill="url(#sun)"/>
+</defs>
+<ellipse cx="120" cy="239" rx="105" ry="11" fill="#090c23" opacity=".6"/>
+<g class="pillow"><ellipse cx="120" cy="230" rx="115" ry="24" fill="currentColor" stroke="#ffd886" stroke-width="3"/><ellipse cx="120" cy="226" rx="103" ry="15" fill="#170b4555"/></g>
+<g class="body">
+<path d="M67 139Q41 161 36 206L13 230Q53 246 103 225L127 213Q164 253 224 230L201 196Q196 152 164 128Z" fill="url(#cloak)" stroke="url(#sun)" stroke-width="3"/>
+<path d="M88 148C34 186 40 233 78 236H166C209 214 181 158 142 143Z" fill="url(#fur)"/>
+<path d="M119 166Q140 183 135 229Q134 248 107 239Q98 232 110 222Z" fill="url(#fur)"/>
+<g class="paw"><path d="M97 165C64 160 53 205 76 207Q83 211 88 205Q103 206 99 190L106 184Z" fill="url(#fur)" stroke="#120d20" stroke-width="2"/><path d="M75 206q-4-5-1-11m13 10q-3-5-1-9" fill="none" stroke="#0e091d" stroke-width="2"/></g>
+<g class="tail"><path d="M165 192C229 174 226 249 162 242L106 245Q102 232 112 226L101 229Q115 204 149 209Q172 213 165 192" fill="url(#fur)" stroke="#151025" stroke-width="2"/><path d="M113 223Q133 210 153 218L141 213Q175 222 184 199Q186 225 150 225Q131 222 113 223" fill="#584475" opacity=".6"/></g>
+<g class="head">
+<g class="ear"><path d="M40 84Q24 40 38 5Q74 15 91 55Z" fill="url(#fur)" stroke="#9774c6" stroke-width="2"/><path d="M46 68Q35 36 42 16Q65 29 75 55L50 43 58 56Z" fill="#974874"/></g>
+<g class="ear2"><path d="M155 59Q190 17 222 25Q223 65 191 93Z" fill="url(#fur)" stroke="#9774c6" stroke-width="2"/><path d="M172 62Q192 39 214 34L200 54 211 50 191 79Z" fill="#974874"/></g>
+<path d="M18 111Q39 27 106 22Q186 17 219 118Q223 152 123 165Q14 158 18 111" fill="url(#cloak)"/>
+<path d="M18 115Q27 82 109 39Q130 36 218 119Q223 147 121 166Q12 159 18 115" fill="#1a0c31" stroke="url(#sun)" stroke-width="3"/>
+<path d="M42 106L34 102 51 95Q59 74 110 48Q146 53 185 98L201 110 190 111 199 119 187 120Q174 144 130 149L118 155 108 149Q62 148 46 121L34 124 42 112 31 114Z" fill="url(#face)"/>
+<path d="M51 100Q63 76 84 80L79 76Q90 75 97 82Q80 72 61 84L67 77Z" fill="#594265" opacity=".55"/>
+<path d="M136 83Q146 71 164 79L157 75Q176 80 183 96Q162 72 136 83" fill="#594265" opacity=".55"/>
+<path d="M73 123Q88 129 98 123L92 132Q100 138 111 137L121 147Q101 145 88 136L94 143Z" fill="#493256" opacity=".5"/>
+<g class="eyes">
+<g id="eye"><ellipse cx="83" cy="101" rx="18" ry="21" fill="url(#iris)" stroke="#10091d" stroke-width="3"/><ellipse class="pupil" cx="85" cy="98" rx="10" ry="15" fill="#1b101c"/><circle cx="89" cy="89" r="4.6" fill="white"/><circle cx="76" cy="111" r="2" fill="#fff9ce"/></g>
+<use href="#eye" x="72"/>
+</g>
+<path class="closed" d="M66 106q16-15 34 0m38 0q16-15 34 0" stroke="#080715" fill="none" stroke-width="5" stroke-linecap="round"/>
+<path d="M113 115Q120 110 126 115L120 120Z" fill="#ca779b"/>
+<path class="tongue" d="M110 125q10 24 20 0" fill="#e887a6"/>
+<path d="M106 123q6 7 14-3 7 10 14 3" stroke="#0b0711" fill="none" stroke-width="2"/>
+<path d="M72 126L27 119M70 130 34 135M166 127l41-4m-40 8 38 9" stroke="#bc94c3" opacity=".55"/>
+<use class="pin" href="#spark" x="57" y="57"/>
+<path class="tiara" d="M89 53L87 33 105 41 114 20 125 40 144 30 139 51 114 44Z" fill="url(#sun)"/>
+</g>
+<g class="collar"><path d="M119 158Q78 142 54 137L59 159 41 179Q85 185 119 168Q155 191 195 180L181 155 185 140Z" fill="url(#cloak)" stroke="#401748" stroke-width="2"/>
+<path d="M46 179Q77 184 118 165Q166 187 194 180" fill="none" stroke="url(#sun)" stroke-width="3"/>
+<path d="M130 154A14 14 0 1 0 133 172A11 11 0 1 1 130 154" fill="url(#sun)" stroke="#ffdc90"/>
+</g>
+</g>
+<g class="curl">
+ <path d="M94 227Q118 206 158 207Q207 206 193 168Q220 180 208 209Q233 203 212 226Q186 253 94 241L69 244Q75 230 94 227" fill="url(#fur)" stroke="#140e25" stroke-width="2"/>
+ <path d="M88 233Q107 213 151 216L136 221Q184 216 192 196Q189 224 135 227Q115 221 88 233" fill="#493264"/>
+</g>
+<path class="heart" fill="#ffa1c6" stroke="#fff2cf" d="M193 43C172 30 185 18 193 26C201 18 214 30 193 43Z"/>
+<g class="glints"><use href="#spark" x="22" y="63"/><use href="#spark" x="210" y="169"/><use href="#spark" x="155" y="19"/></g>
+</svg>

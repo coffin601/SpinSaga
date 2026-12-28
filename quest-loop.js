@@ -24,35 +24,74 @@ const QuestLoop = (() => {
     ["dsiware|Shantae: Risky's Revenge", 2],
     ["wiiware|World of Goo", 4]
   ]);
-  function valuation(key) {
+  // Keep reviewed releases distinct from the imported HLTB snapshot.
+  // Evidence and the attempt model are in tools/estimate-review.md.
+  const reviewed = new Map([
+    ["nes|Home Alone", {hours:6.5, confidence:"low",
+      note:"Blind first playthrough without guides or exploits, including failed attempts and achievement cleanup."}]
+  ]);
+  const sharedIds = new Set();
+  {
+    const firstSystem = new Map();
+    for (const [key,[,id]] of Object.entries(ledger.games)) {
+      if (!id) continue;
+      const system=key.split("|")[0];
+      if (firstSystem.has(id) && firstSystem.get(id)!==system) sharedIds.add(id);
+      else firstSystem.set(id,system);
+    }
+  }
+  function validHours(n) {
+    return Number.isFinite(n) && n>=0.01 && n<=100000;
+  }
+  function cleanEstimates(raw) {
+    return Object.fromEntries(Object.entries(raw||{}).filter(([key,n])=>
+      Object.hasOwn(ledger.games,key) && validHours(n)));
+  }
+  function valuation(key,estimates) {
     const entry=ledger.games[key];
     if (!entry) return null;
-    const [hours,id,samples,year,basis,match,cohort]=entry;
+    let [hours,id,samples,year,basis,match,cohort]=entry;
+    const review=reviewed.get(key);
+    if (validHours(estimates?.[key])) {
+      hours=estimates[key];
+      basis="manual";
+      id=null;
+      samples=0;
+    } else if (review) {
+      hours=review.hours;
+      basis="reviewed";
+      id=null;
+      samples=0;
+    }
     const difficulty=ratings.get(key) ?? 3;
     const {payout}=quote(hours,difficulty);
-    return {hours,id,samples,year,basis,match,cohort,payout,difficulty,provisional:!ratings.has(key)};
+    return {hours,id,samples,year,basis,match,cohort,payout,difficulty,
+      shared:sharedIds.has(id),review:basis==="reviewed"?review:null,provisional:!ratings.has(key)};
   }
-  // Only new draws call quote. Economy 2 identifies the two-rate ledger format,
-  // so older snapshots keep using their own rates, transition and rewards.
+  // Freeze prior earnings at the original rates before changing future terms.
+  function reprice(q,value) {
+    return {...q,playUnits:units(q),...quote(value.hours,value.difficulty),
+      manualEstimate:value.basis==="manual"};
+  }
   function quote(hours,difficulty) {
     if (!Number.isFinite(hours) || hours<=0 || !Number.isInteger(difficulty) ||
         difficulty<1 || difficulty>5) throw new RangeError("Invalid Quest estimate");
     const rate=900, steadyRate=60;
     const commitmentPercent=20+2.5*difficulty;
-    const targetMinutes=hours*60*commitmentPercent/100;
+    const exact=hours*(8+difficulty)*rate/40;
     // Snap down to whole Gold (four seconds each). The opening rate lasts
     // exactly until play alone pays the fee, even for fractional minutes.
-    const price=Math.max(1,Math.floor(targetMinutes*rate/60));
+    const price=Math.max(1,Math.floor(exact+exact*Number.EPSILON));
     const openingSeconds=price*3600/rate;
 
-    const payout=Math.round(price*1.25);
+    const payout=Math.round(price/2);
     return {economy:2,hours,difficulty,commitmentPercent,price,payout,rate,steadyRate,
       openingSeconds};
   }
   function create(g,version) {
     const game=g.platform+"|"+g.title;
-    const {hours,difficulty}=valuation(game);
-    return {id:crypto.randomUUID(),game,version,sessions:[],
+    const {hours,difficulty,basis}=g.value || valuation(game);
+    return {id:crypto.randomUUID(),game,version,sessions:[],manualEstimate:basis==="manual",
       timer:null,first:"",verdict:"",...quote(hours,difficulty)};
   }
   // Skip recent draws, then favor the least-drawn games. Keep the last
@@ -78,14 +117,63 @@ const QuestLoop = (() => {
   }
   const clock = seconds => [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
     .map(v=>String(v).padStart(2,"0")).join(":");
-  const seconds = q => q.sessions.reduce((s,a)=>s+a.seconds,0);
+  const sessionMs = q => q.sessions.reduce((s,a)=>s+Math.round(a.seconds*1000),0);
+  const seconds = q => Math.floor(sessionMs(q)/1000);
   // Round once on cumulative time, including across the rate change. A pause or
   // splitting a session must not change a single Gold of the total.
   function playGold(q,time) {
     const opening=q.economy===2 ? Math.min(time,q.openingSeconds) : time;
     return Math.floor((opening*q.rate+(time-opening)*(q.steadyRate||0))/3600);
   }
-  const earned=q=>playGold(q,seconds(q));
+  // One unit is 1/60,000 Gold. Every millisecond earns 15, 5 or 1 units.
+  // An old save seeds this counter just once from its locked playtime rates.
+  const UNIT=60000;
+  function units(q) {
+    if (Number.isFinite(q.playUnits) && q.playUnits>=0) return q.playUnits;
+    const ms=sessionMs(q);
+    const first=q.economy===2?Math.min(ms,q.openingSeconds*1000):ms;
+    return (first*q.rate+(ms-first)*(q.steadyRate||0))/60;
+  }
+  const earned=q=>Math.floor(units(q)/UNIT);
+  function currentRates(q) {
+    return q.economy===2 && q.rate===900 && q.steadyRate===60;
+  }
+  // Build the remaining intervals in credit units. Deduct only actual recovery
+  // earnings from losses. Crossing the buyout with savings never cuts 900 short.
+  function intervals(q,balance) {
+    const e=units(q), gap=Math.max(0,(q.price-Math.floor(balance))*UNIT-e%UNIT);
+    const first=Math.max(0,(currentRates(q)?q.price*UNIT:
+      q.economy===2?q.openingSeconds*q.rate*1000/60:Infinity)-e);
+    const recovery=currentRates(q)?Math.min(q.lossUnits||0,Math.max(0,gap-first)):0;
+    return [{limit:first,rate:q.rate},{limit:recovery,rate:300,recovery:true},
+      {limit:Infinity,rate:q.steadyRate||q.rate}];
+  }
+  function project(q,balance,ms) {
+    let playUnits=units(q), lossUnits=q.lossUnits||0;
+    for (const part of intervals(q,balance)) {
+      if (!ms) break;
+      const delta=Math.min(part.limit,ms*part.rate/60);
+      playUnits+=delta;
+      if (part.recovery) lossUnits=Math.max(0,lossUnits-delta);
+      ms=Math.max(0,ms-delta*60/part.rate);
+    }
+    return {playUnits,lossUnits};
+  }
+  // Only new Keno tickets can settle to tenths. Keep other journals in whole Gold.
+  const kenoId=id=>/^keno-[a-f0-9-]{36}$/.test(id);
+  const validTenths=n=>typeof n==="number" && Number.isSafeInteger(n*10);
+  function roundResult(q,journal,balance,id,stake,returned) {
+    const key="round:"+id;
+    if (typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id) || Object.hasOwn(journal,key) ||
+        !Number.isSafeInteger(stake) || !validTenths(balance) ||
+        !(kenoId(id) ? validTenths(returned) : Number.isSafeInteger(returned)) ||
+        stake<1 || stake>balance || returned<0) return null;
+    const delta=returned*10-stake*10, net=delta/10, unitsDelta=delta*(UNIT/10);
+    if (!Number.isSafeInteger(balance*10+delta) || !Number.isSafeInteger(unitsDelta)) return null;
+    const lossUnits=q?Math.max(0,(q.lossUnits||0)-unitsDelta):0;
+    if (!Number.isFinite(lossUnits) || lossUnits>Number.MAX_SAFE_INTEGER) return null;
+    return {journal:{...journal,[key]:net},quest:q?{...q,lossUnits}:null};
+  }
   // Old saves can contain previously paid credits. Their journal entries
   // remain part of the wallet, but no new credits are generated.
   const legacyCredit=q=>q.legacyCredit ?? (q.collected||[]).reduce((a,b)=>a+b,0);
@@ -141,29 +229,57 @@ const QuestLoop = (() => {
     return !!q.version && !withdrawn.has(q.game+"|"+q.version) && Array.isArray(q.sessions) &&
       [q.rate,q.price,q.payout].every(n=>Number.isSafeInteger(n)&&n>0);
   }
+  // Redemption is a separate, permanent credit per release. The original
+  // journal line still contains its playtime less the actual buyout.
+  function redemption(state,c) {
+    const q=c.quest, key="redeem:"+q.game;
+    if (!q.game || c.practice || Object.hasOwn(state.journal,key)) return null;
+    const same=other=>!other.practice && other.quest?.game===q.game;
+    if (state.log.some(other=>same(other) && other.s==="done")) return null;
+    const released=state.log.find(other=>same(other) && other.s==="released" &&
+      valid(other.quest) && Object.hasOwn(state.journal,other.quest.id));
+    if (!released || (c.s==="released" && (released!==c || state.challenge?.i===c.i))) return null;
+    const old=released.quest, paid=old.paid ?? old.price;
+    if (!Number.isSafeInteger(paid) || paid<1 || state.journal[old.id]!==earned(old)-paid) return null;
+    const mastery=valuation(q.game,state.estimates)?.payout ?? Math.round(q.price/2);
+    return {key,source:old.id,paid,mastery,reward:mastery+Math.round(0.4*paid)};
+  }
+  function settledGold(c) {
+    const q=c.quest;
+    if (c.s==="released" || q.redemption?.source===q.id) return earned(q)-(q.paid ?? q.price);
+    return earned(q)+(q.redemption?0:q.payout);
+  }
   function clean(raw) {
     const ledger = Object.create(null);
     for(const [id,n] of Object.entries(raw||{})) {
       if(/^[a-f0-9-]{36}$/.test(id) && Number.isSafeInteger(n)) ledger[id]=n;
+      else if (/^round:[a-zA-Z0-9_-]{1,80}$/.test(id) &&
+        (Number.isSafeInteger(n) || (kenoId(id.slice(6)) && validTenths(n)))) ledger[id]=n;
+      else if (id.startsWith("redeem:") && eligible(id.slice(7),"") && Number.isSafeInteger(n) && n>0) ledger[id]=n;
       else if (/^mark:[012]:[^|]+\|.+$/.test(id) && Number.isSafeInteger(n) && n>0) ledger[id]=n;
     }
     return ledger;
   }
-  function addSession(q,id,duration) {
-    if (q.sessions.some(s=>s.id===id) || !Number.isSafeInteger(duration) || duration<1) return false;
-    q.sessions.push({id,seconds:duration,at:Date.now()});
+  function addSession(q,id,duration,balance=earned(q)) {
+    const ms=Math.round(duration*1000);
+    if (q.sessions.some(s=>s.id===id) || !Number.isSafeInteger(ms) || ms<1) return false;
+    Object.assign(q,project(q,balance,ms));
+    q.sessions.push({id,seconds:ms/1000,at:Date.now()});
     return true;
   }
   function terms(q,balance) {
-    const gap=Math.max(0,q.price-balance);
+    const gap=Math.max(0,q.price*10-balance*10)/10;
     if (!gap) return {gap:0,needed:0};
-    const t=seconds(q), target=playGold(q,t)+gap;
-    const transition=q.economy===2 ? q.openingSeconds : Infinity;
-    const opening=transition*q.rate;
-    const total=target*3600<=opening ? Math.ceil(target*3600/q.rate)
-      : transition+Math.ceil((target*3600-opening)/q.steadyRate);
-    return {gap,needed:Math.max(0,total-t)};
+    // Quest playtime still awards whole Gold, even with a fractional wallet.
+    let left=Math.ceil(gap)*UNIT-units(q)%UNIT, ms=0;
+    for (const part of intervals(q,balance)) {
+      const delta=Math.min(left,part.limit);
+      ms+=delta*60/part.rate;
+      left-=delta;
+      if (left<=0) break;
+    }
+    return {gap,needed:Math.ceil(ms/1000)};
   }
-  return {mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
+  return {UNIT,validHours,cleanEstimates,reprice,units,intervals,project,roundResult,redemption,settledGold,mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
 })();
 if (typeof module!=="undefined") module.exports=QuestLoop;

@@ -3,16 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="interface.css?v=6">
 <title>Spin Saga</title><link rel="stylesheet" href="companion.css?v=stella1"><link rel="stylesheet" href="housing.css?v=guild1">
-<script src="familiar-live/live2dcubismcore.min.js"></script><script src="familiar-live/rig.js?v=stella1"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo1"></script><script src="companion.js?v=stella2"></script>
+<script id="cubism-core" async crossorigin="anonymous" integrity="sha384-KshektsgDLeJaInLQF891mST1tYYMpWEuzK4rQ6eYpwBwPohR3CjQEO855CYGgh6" src="https://cubism.live2d.com/sdk-web/core/06/live2dcubismcore.min.js"></script>
+<script src="familiar-live/rig.js?v=stella1"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo2"></script><script src="companion.js?v=stella3"></script>
 <script src="chapter-ranks.js?v=regalia3"></script>
 <script src="chapter-gold.js"></script>
 <script src="release-data.js?v=2"></script>
-<script src="quest-loop.js?v=10"></script>
+<script src="quest-loop.js?v=13"></script>
+<script src="blackjack.js?v=2"></script>
+<script src="poker.js?v=1"></script>
+<script src="keno.js?v=4"></script>
+<script src="keno-table.js?v=4"></script>
+<script src="blackjack-dealer.js?v=4"></script>
+<script src="blackjack-table.js?v=5"></script>
 <script src="demo.js?v=sync2"></script>
 <script src="cloud-config.js"></script>
 <script src="supabase.js"></script>
-<script src="cloud.js?v=chapters1"></script>
+<script src="cloud.js?v=chapters2"></script>
 
 <meta name="description" content="Choose your retro consoles, spin for your next game, and keep your saves, challenges, and collections together.">
 <meta name="theme-color" content="#090811">
@@ -63,7 +71,7 @@ so keep it current whenever behaviour changes (see "How to keep this guide true"
              phones keep the bottom dock. The desktop redesign block at the end has the final word on wide-screen layout.
              Colours are tokens: --hp (hue of the
              purple), --hg (secondary highlight hue), --s1 etc. (surfaces), --line, --text, and --muted. The default purple palette is fixed.
-   <body>    header (brand + coffin logo), six views switched by the section navigation: spin, challenge, achievements, cloud sync, games, more.
+   <body>    header (brand + coffin logo), six views switched by the section navigation: spin, challenge, casino, achievements, games, more.
              Plus <dialog id="zoom-dlg"> (cover zoom) and <dialog id="wz-dlg"> (first-time setup wizard), and #toast.
    <script id="catalog" type="application/json">   the game list. Rows are arrays:
              [title, platformId, year|null, genre|null, regionTag, artName?]. Platform ids are in PLATFORMS below.
@@ -475,6 +483,10 @@ button.cover:active { transform: scale(.95); }
 .backup[open] > summary::after { content: "\2212"; }
 .backup[open] > *:not(summary) { animation: fade-slide .3s ease both; }
 .backup:first-child { margin-top: 0; border-top: 0; }
+#dev-estimate-controls { min-width:0; margin:18px 0 24px; padding:14px 16px; border:1px solid rgba(202,179,119,.45); border-radius:10px; }
+#dev-estimate-controls legend { padding:0 7px; color:#f6da95; font-weight:700; }
+#dev-estimate-controls .list-note { margin:0; }
+#dev-estimate-controls:disabled { opacity:.65; }
 .backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field-label { display: block; margin: 0 0 6px; color: var(--muted); font-size: 13px; font-weight: 600; }
@@ -3486,6 +3498,17 @@ body::before, body::after { content:none !important; display:none !important; }
 <header class="top"><div class="bar"><button type="button" class="brand-logo" aria-label="Spin Saga"><img src="vesper-logo.webp" width="1200" height="300" alt="Spin Saga"></button><nav class="tabs" id="nav" aria-label="Sections">
       <button type="button" class="nav-btn" data-go="spin" aria-label="Home" aria-current="page"><span class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><path d="M16.25 13.76L20.31 15.44M13.76 16.25L15.44 20.31M10.24 16.25L8.56 20.31M7.75 13.76L3.69 15.44M7.75 10.24L3.69 8.56M10.24 7.75L8.56 3.69M13.76 7.75L15.44 3.69M16.25 10.24L20.31 8.56"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="3.2" r="1.5" fill="currentColor" stroke="none"/></svg></span><span class="tab-label">Home</span></button>
       <button type="button" class="nav-btn" data-go="challenge" id="nav-ch" aria-label="Quests"><span class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><i class="nav-dot"></i></span><span class="tab-label">Quests</span></button>
+      <button type="button" class="nav-btn" data-go="casino" aria-label="Casino">
+        <span class="tab-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="currentColor">
+            <path d="M10 5 3 7a2 2 0 0 0-1.4 2.5L7 28a2 2 0 0 0 2.5 1.4l5-1.5-5-1a4 4 0 0 1-3.1-4.7Z"/>
+            <g transform="rotate(12 19 16)">
+              <path fill-rule="evenodd" d="M11 3h16a2 2 0 0 1 2 2v22a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm8 5c-2 3-7 6-7 9a3.6 3.6 0 0 0 6 2.6L16 24h6l-2-4.4a3.6 3.6 0 0 0 6-2.6c0-3-5-6-7-9Z"/>
+            </g>
+          </svg>
+        </span>
+        <span class="tab-label">Casino</span>
+      </button>
       <button type="button" class="nav-btn" data-go="achievements" aria-label="Achievements"><span class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 8 5-3 5 3-1.5-8"/></svg></span><span class="tab-label">Achievements</span></button>
       <button type="button" class="nav-btn" data-go="games" aria-label="Library"><span class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><rect x="3" y="4" width="18" height="4" rx="1.2"/><rect x="3" y="10" width="18" height="4" rx="1.2"/><rect x="3" y="16" width="18" height="4" rx="1.2"/></svg></span><span class="tab-label">Library</span></button>
       <button type="button" class="nav-btn" data-go="more" aria-label="More"><span class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="tab-label">More</span></button>
@@ -3573,6 +3596,304 @@ body::before, body::after { content:none !important; display:none !important; }
       </div></div></div>
     </section>
 
+    <section class="view" data-view="casino" id="view-casino" aria-labelledby="casino-title" hidden>
+      <header class="casino-head">
+        <h1 id="casino-title">
+          <svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">
+            <circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-dasharray="7 3.603"/>
+            <circle cx="16" cy="16" r="10.3" fill="none" stroke="currentColor" stroke-width="1.45"/>
+            <path d="M16 8.7c-1.6 2.6-6.4 5.1-6.4 8.4a3.5 3.5 0 0 0 5.7 2.7l-1.7 3.4h4.8l-1.7-3.4a3.5 3.5 0 0 0 5.7-2.7c0-3.3-4.8-5.8-6.4-8.4Z"/>
+          </svg>
+          Casino
+        </h1>
+        <div id="bj-heading" hidden>
+          <button type="button" id="bj-back" aria-label="Back to Casino lobby"><span aria-hidden="true">&#8249;</span> Lobby</button>
+          <h2>Blackjack</h2>
+        </div>
+        <div id="pk-heading" hidden>
+          <button type="button" id="pk-back" aria-label="Back to Casino lobby"><span aria-hidden="true">&#8249;</span> Lobby</button>
+          <h2>3 Card Poker</h2>
+        </div>
+        <div id="kn-heading" hidden>
+          <button type="button" id="kn-back" aria-label="Back to Casino lobby"><span aria-hidden="true">&#8249;</span> Lobby</button>
+          <h2>Keno</h2>
+        </div>
+        <output class="casino-wallet" aria-label="Gold balance">
+          <i class="gold-coin" aria-hidden="true"></i>
+          <span id="casino-balance"></span>
+        </output>
+      </header>
+      <div id="casino-lobby" hidden>
+        <div class="casino-toolbar">
+          <div class="casino-filters" role="group" aria-label="Game category">
+            <button type="button" data-category="all" aria-pressed="true">
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+                <rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/>
+                <rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/>
+              </svg>All games
+            </button>
+            <button type="button" data-category="cards" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M5.5 4 2 5a1.6 1.6 0 0 0-1.1 2l3 10a1.6 1.6 0 0 0 2 1.1l3-.9-4-.8A2.5 2.5 0 0 1 3 13.5Z"/>
+                <path transform="rotate(13 12 10)" fill-rule="evenodd" d="M8 2h8q2 0 2 2v12q0 2-2 2H8q-2 0-2-2V4q0-2 2-2Zm4 3.5L8.8 10l3.2 4.5 3.2-4.5Z"/>
+              </svg>Cards
+            </button>
+            <button type="button" data-category="numbers" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="10" cy="10" r="8"/><path d="M7.6 6.7h5L9.3 13.5"/>
+              </svg>Numbers
+            </button>
+          </div>
+          <label class="casino-search">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+              <circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5"/>
+            </svg>
+            <input id="casino-search" type="search" placeholder="Search games" aria-label="Search casino games" autocomplete="off">
+          </label>
+        </div>
+        <ul class="casino-games" aria-label="Casino games">
+          <li data-game="blackjack" data-category="cards">
+            <h2>Blackjack</h2><button type="button" id="bj-open" aria-label="Play Blackjack">Play now</button>
+          </li>
+          <li data-game="poker" data-category="cards">
+            <h2>3 Card Poker</h2><button type="button" id="pk-open" aria-label="Play 3 Card Poker">Play now</button>
+          </li>
+          <li data-game="keno" data-category="numbers">
+            <h2>Keno</h2><button type="button" id="kn-open" aria-label="Play Keno">Play now</button>
+          </li>
+        </ul>
+        <div id="casino-empty" hidden>
+          <p role="status">No matching games</p>
+          <button type="button" id="casino-reset">Show all games</button>
+        </div>
+      </div>
+      <div id="blackjack-table" hidden aria-label="Blackjack table">
+        <div class="bj-stage">
+          <div class="bj-rostrum">
+            <div class="bj-rule"><span>Blackjack pays</span><b>3 to 2</b></div>
+            <div class="bj-portrait">
+              <img src="blackjackcat.png" alt="Your tuxedo cat dealer in a burgundy vest">
+              <button type="button" class="bj-pet" aria-label="Pet the Blackjack dealer" hidden></button>
+            </div>
+            <div class="bj-rule"><span>Dealer stands</span><b>on all 17s</b></div>
+          </div>
+          <div class="bj-felt">
+            <div id="bj-dealer"></div>
+            <div class="bj-banner"><strong id="bj-status" role="status" aria-live="polite"></strong></div>
+            <div id="bj-player"></div>
+          </div>
+        </div>
+        <div class="bj-console">
+          <div id="bj-betting">
+            <label class="bj-input">
+              <i class="gold-coin" aria-hidden="true"></i>
+              <input id="bj-amount" aria-label="Bet amount in Gold" aria-describedby="bj-help" type="number" inputmode="numeric" min="2" step="2" placeholder="Enter bet" autocomplete="off">
+              <span>Gold</span>
+            </label>
+            <button type="button" class="bj-primary" id="bj-deal">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                <rect x="9" y="3" width="12" height="17" rx="2" transform="rotate(10 15 11.5)"/>
+                <path d="m6 6-2.5.7a2 2 0 0 0-1.4 2.5l3 11a2 2 0 0 0 2.4 1.4l3.5-.9"/>
+                <path d="m16 8 1.7 4-3.2 3-1.8-4z" fill="currentColor" stroke="none"/>
+              </svg>
+              <span>Deal</span>
+            </button>
+          </div>
+          <div id="bj-playing" hidden>
+            <div class="bj-stake">In play<strong id="bj-stake"></strong></div>
+            <button type="button" data-move="hit" class="bj-primary">Hit</button>
+            <button type="button" data-move="stand">Stand</button>
+            <button type="button" data-move="double">Double</button>
+            <button type="button" data-move="split">Split</button>
+          </div>
+          <p id="bj-help" role="status"></p>
+        </div>
+        <details id="bj-rules">
+          <summary>Table rules</summary>
+          <ul>
+            <li>Bet an even amount of Gold, starting at 2. Six decks are shuffled before each round. Aces count as 1 or 11.</li>
+            <li>Get closer to 21 than the dealer without going over. Hit draws a card. Stand ends your turn. The dealer checks for blackjack and stands on all 17s.</li>
+            <li>A starting ace and a ten-value card pays 3 to 2. Other wins pay even money. A tie returns your stake. A bust loses even if the dealer busts.</li>
+            <li>Double down on the first two cards of any hand for one final card.</li>
+            <li>Split or re-split two cards of equal value with a matching bet. Any combination of 10, J, Q and K counts. You can hit, stand, double down or re-split after splitting aces. A split 21 pays even money.</li>
+            <li>No insurance or surrender. Leaving the table keeps your wager in play until you finish the round.</li>
+          </ul>
+        </details>
+      </div>
+      <div id="poker-table" hidden aria-label="3 Card Poker table">
+        <div class="bj-stage">
+          <div class="bj-rostrum">
+            <div class="bj-rule"><span>Dealer needs</span><b>Q high +</b></div>
+            <div class="bj-portrait">
+              <div class="pk-sprite"><img src="casino-dealers.jpg" alt="Your winking cinnamon cat dealer in a green vest and red bow tie"></div>
+              <button type="button" class="bj-pet" aria-label="Pet the 3 Card Poker dealer" hidden></button>
+            </div>
+            <div class="bj-rule"><span>Ante bonus</span><b>Up to 5:1</b></div>
+          </div>
+          <div class="bj-felt">
+            <div id="pk-dealer"></div>
+            <div class="bj-banner"><strong id="pk-status" role="status" aria-live="polite"></strong></div>
+            <div id="pk-player"></div>
+          </div>
+        </div>
+        <div class="bj-console">
+          <div id="pk-betting">
+            <label class="bj-input">
+              <span>Ante</span>
+              <input id="pk-amount" type="number" min="1" step="1" inputmode="numeric" aria-label="Ante in Gold" aria-describedby="pk-help" placeholder="Gold" autocomplete="off">
+            </label>
+            <label class="bj-input">
+              <span>Pair Plus</span>
+              <input id="pk-side" type="number" min="0" step="1" inputmode="numeric" aria-label="Optional Pair Plus in Gold" aria-describedby="pk-help" placeholder="0" autocomplete="off">
+            </label>
+            <button type="button" class="bj-primary" id="pk-deal"><span>Deal</span></button>
+          </div>
+          <div id="pk-playing" hidden>
+            <div class="bj-stake">In play<strong id="pk-stake"></strong></div>
+            <button type="button" data-move="play" class="bj-primary">Play</button>
+            <button type="button" data-move="fold">Fold</button>
+          </div>
+          <p id="pk-help" role="status"></p>
+        </div>
+        <details id="pk-rules">
+          <summary>Table rules &amp; payouts</summary>
+          <ul>
+            <li>Enter a whole Gold ante of at least 1. Pair Plus is optional. Each deal uses a fresh 52-card deck and gives you and the dealer three cards each.</li>
+            <li>Deal holds your ante, a matching Play bet and any Pair Plus wager. Play commits the matching bet. Fold releases it and forfeits your ante and Pair Plus. Leaving the table keeps the same hand and Gold on hold.</li>
+            <li>The dealer needs queen high or better. Otherwise the ante pays 1 to 1 and Play is returned. Beat a qualifying dealer to win 1 to 1 on both bets. Ties return both bets. A loss forfeits both.</li>
+            <li>A straight beats a flush. A-2-3 is the lowest straight and Q-K-A is the highest. Compare matching hands by rank, then remaining cards. Suits never break a tie.</li>
+            <li>When you Play, both bonuses depend only on your cards, even if the dealer wins. Pair Plus loses on high card. Payouts below show profit per Gold wagered.</li>
+          </ul>
+          <table aria-label="Three card hands from strongest to weakest">
+            <thead><tr><th>Hand</th><th>Ante bonus</th><th>Pair Plus</th></tr></thead>
+            <tbody>
+              <tr><th>Straight flush</th><td>5 to 1</td><td>40 to 1</td></tr>
+              <tr><th>Three of a kind</th><td>4 to 1</td><td>30 to 1</td></tr>
+              <tr><th>Straight</th><td>1 to 1</td><td>6 to 1</td></tr>
+              <tr><th>Flush</th><td>&mdash;</td><td>3 to 1</td></tr>
+              <tr><th>Pair</th><td>&mdash;</td><td>1 to 1</td></tr>
+              <tr><th>High card</th><td>&mdash;</td><td>&mdash;</td></tr>
+            </tbody>
+          </table>
+        </details>
+      </div>
+      <div id="keno-table" hidden aria-label="Keno table">
+        <div class="kn-game">
+          <aside class="kn-panel" aria-label="Keno controls">
+            <div class="kn-host">
+              <div class="bj-portrait">
+                <div class="kn-sprite"><img src="casino-dealers.jpg" alt="Your violet-eyed Siamese dealer in a plum cape"></div>
+                <button type="button" class="bj-pet" aria-label="Pet the Keno dealer" hidden></button>
+              </div>
+            </div>
+            <div class="kn-controls">
+              <div class="kn-tabs" role="group" aria-label="Play mode">
+                <button type="button" aria-pressed="true" id="kn-manual">Manual</button>
+                <button type="button" aria-pressed="false" id="kn-auto">Auto</button>
+              </div>
+              <div class="kn-field">
+                <label for="kn-amount">Bet amount</label>
+                <div class="kn-wager">
+                  <i class="gold-coin" aria-hidden="true"></i>
+                  <input id="kn-amount" type="number" inputmode="numeric" min="10" step="10" placeholder="Gold" aria-label="Bet amount in Gold" aria-describedby="kn-help" autocomplete="off">
+                  <button type="button" id="kn-half" aria-label="Halve bet">&frac12;</button>
+                  <button type="button" id="kn-double" aria-label="Double bet">2&times;</button>
+                </div>
+              </div>
+              <div class="kn-choices">
+                <label class="kn-field">Difficulty
+                  <select id="kn-risk"><option value="classic">Classic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+                </label>
+                <label class="kn-field" id="kn-count-label" hidden>Draws
+                  <select id="kn-count"><option>2</option><option>3</option><option>5</option><option>10</option></select>
+                </label>
+              </div>
+              <button type="button" id="kn-play" disabled>Play</button>
+              <p id="kn-help" role="status">Bet in steps of 10 Gold.</p>
+            </div>
+          </aside>
+          <section class="kn-board" aria-label="Keno board">
+            <div class="kn-tools">
+              <strong id="kn-selected">Pick 1 to 10 numbers</strong>
+              <button type="button" id="kn-random"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.4 0 2.5-1 3.6-2.4m4.8-7.2C15.5 7 16.6 6 18 6h3m-3-3 3 3-3 3"/></svg>Random pick</button>
+              <button type="button" id="kn-clear" disabled>Clear</button>
+            </div>
+            <div id="kn-grid" role="group" aria-label="Select up to 10 numbers"></div>
+            <div class="kn-draw">
+              <div id="kn-balls" aria-label="Drawn numbers"></div>
+              <strong id="kn-hits">0 hits</strong>
+            </div>
+            <div class="kn-ticket">
+              <div id="kn-status" role="status" aria-live="polite">Choose numbers to see payouts</div>
+              <div id="kn-pays" role="group" aria-label="Payouts by number of matches"></div>
+              <div id="kn-odds"></div>
+            </div>
+          </section>
+        </div>
+        <details id="kn-rules">
+          <summary>How to play &amp; payouts</summary>
+          <ul>
+            <li>Pick 1 to 10 numbers. Random pick replaces your picks with the same number of new picks, or chooses 10 if the board is empty.</li>
+            <li>Each round draws 10 different numbers from 1 to 40. A gold check marks a match. Each number has a 1 in 4 chance of appearing.</li>
+            <li>Difficulty changes payouts, never the draw. Select a payout to see its exact return and chance. Returns include your bet. A 1&times; return breaks even. Fractional Gold stays in your wallet.</li>
+            <li>Bet in multiples of 10 Gold. Half rounds down to the nearest 10. Only available quest Gold can be spent.</li>
+            <li>Auto repeats your picks, difficulty and bet for the selected number of draws. Stop cancels future draws. Leaving the table also stops Auto. Each draw settles before its animation begins.</li>
+          </ul>
+        </details>
+      </div>
+      <div id="casino-tutorial" class="casino-tutorial" role="dialog" aria-modal="true"
+           aria-labelledby="casino-tutorial-name" aria-describedby="casino-tutorial-text" hidden>
+        <div class="casino-tutorial-backdrop"></div>
+        <div class="casino-tutorial-panel">
+          <div class="casino-tutorial-portrait-wrap">
+            <img class="casino-tutorial-portrait" src="kitten-guide.png" alt="Your friendly purple cat guide">
+          </div>
+          <div class="casino-tutorial-dialogue">
+            <div class="casino-tutorial-nameplate" id="casino-tutorial-name">Your Casino Guide</div>
+            <p id="casino-tutorial-text" aria-live="polite"></p>
+            <div class="casino-tutorial-footer">
+              <span id="casino-tutorial-progress">1 / 4</span>
+              <div class="casino-tutorial-actions">
+                <button type="button" id="casino-tutorial-skip" class="casino-tutorial-skip">Skip</button>
+                <button type="button" id="casino-tutorial-next" class="casino-tutorial-next">Next <span aria-hidden="true">›</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="casino-entrance" hidden>
+        <div class="casino-facade" aria-hidden="true">
+          <svg class="casino-lights" viewBox="0 0 1536 1024" focusable="false">
+            <defs>
+              <linearGradient id="casino-beam" x2="0" y2="1">
+                <stop stop-color="#bcdcff" stop-opacity="0"/><stop offset="1" stop-color="#fff2d7"/>
+              </linearGradient>
+              <radialGradient id="casino-halo">
+                <stop stop-color="#fffbe0"/><stop offset=".28" stop-color="#ffbb45" stop-opacity=".68"/>
+                <stop offset="1" stop-color="#ffa736" stop-opacity="0"/>
+              </radialGradient>
+              <path id="casino-bulbs" d="M400 471Q423 407 497 424Q542 369 710 348 M426 508Q465 505 507 525Q589 476 735 469"/>
+            </defs>
+            <g class="casino-beams" opacity=".52">
+              <path d="M-118-240H32L392 305Z" fill="url(#casino-beam)"/>
+              <path d="M1504-240H1654L1144 305Z" fill="url(#casino-beam)"/>
+            </g>
+            <g class="casino-chase" fill="none" stroke="#fffad7" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 69">
+              <use href="#casino-bulbs"/><use href="#casino-bulbs" transform="translate(1536) scale(-1 1)"/>
+            </g>
+            <g fill="url(#casino-halo)" class="casino-lanterns">
+              <circle cx="100" cy="721" r="99"/><circle cx="1436" cy="721" r="99"/>
+              <circle cx="443" cy="731" r="70"/><circle cx="1093" cy="731" r="70"/>
+              <circle cx="767" cy="478" r="44"/><circle cx="768" cy="16" r="65"/>
+            </g>
+          </svg>
+          <div class="casino-doors"><i></i><i></i></div>
+        </div>
+        <div class="casino-curtain" aria-hidden="true"></div>
+        <div class="casino-curtain right" aria-hidden="true"></div>
+        <button type="button" id="casino-enter">Enter Casino</button>
+      </div>
+    </section>
     <section class="view" data-view="achievements" id="view-achievements" aria-labelledby="ach-title" hidden>
       <header class="view-head achievements-hero">
         <span class="achievements-hero-kicker">YOUR COMPLETION RECORD</span>
@@ -3599,7 +3920,7 @@ body::before, body::after { content:none !important; display:none !important; }
         <div id="lib-tools">
           <div class="lib-filters">
             <select id="lib-sort" aria-label="Sort games">
-              <option value="">Default</option>
+              <option value="">Default order</option>
               <option value="high">Rank: SSS to F</option>
               <option value="low">Rank: F to SSS</option>
               <option value="short">Shortest first</option>
@@ -3616,7 +3937,7 @@ body::before, body::after { content:none !important; display:none !important; }
           </div>
           <details class="lib-help">
             <summary>How are ranks and Gold calculated?</summary>
-            <p>Rank follows the mastery payout. Each difficulty step adds 2.5 percentage points to a base of 20% of the completion time. Multiply those hours by 900 Gold, round down, then multiply by 1.25 and round to the nearest Gold. The Library shows new Quest values. Accepted Quests keep their original terms.</p>
+            <p>Rank follows the mastery payout. Each difficulty step adds 2.5 percentage points to a base of 20% of the completion time. Multiply those hours by 900 Gold, round down, then divide by two and round to the nearest Gold. The Library shows new Quest values. Accepted Quests keep their original terms.</p>
             <p>All releases can appear on the wheel. Games without a difficulty rating use a provisional 3/5.</p>
             <p>HLTB links show HowLongToBeat Completionist averages from 2026 or 2025. Times can combine platforms. Estimates use story or extras times when available, otherwise a median for similar games. Hover over a time for details.</p>
           </details>
@@ -3679,7 +4000,7 @@ body::before, body::after { content:none !important; display:none !important; }
         </div>
         <label class="controller-controls-option" for="controller-controls-enabled">
           <input type="checkbox" id="controller-controls-enabled" data-act="controller-controls-toggle" checked>
-          <span><strong>Enable controller controls</strong><small>Turn this off to ignore every controller input in Spin Saga, including spinning, switching tabs, and D-pad scrolling. Keyboard and touchscreen controls remain available.</small></span>
+          <span><strong>Enable controller controls</strong><small>Use your gamepad to spin, switch tabs and scroll. Keyboard and touch controls always stay available.</small></span>
         </label>
         <p class="list-note controller-controls-status" id="controller-controls-status" role="status" aria-live="polite">Controller controls are enabled on this device.</p>
       </div>
@@ -3693,10 +4014,16 @@ body::before, body::after { content:none !important; display:none !important; }
       <div class="panel" id="dev-panel" hidden>
         <details class="backup" open>
           <summary>Developer</summary>
-          <p class="list-note">Add a finished game to your log by hand.</p>
+          <div class="backup-actions"><button type="button" class="btn-soft" data-act="dev-current">Use current Quest</button></div>
           <label class="field"><span class="field-label">Game</span><input class="ra-input" id="dev-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search the catalog"></label>
           <div id="dev-results"></div>
           <p class="list-note" id="dev-picked">No game selected.</p>
+          <fieldset id="dev-estimate-controls" disabled>
+            <legend>Completion estimate</legend>
+            <label class="field"><span class="field-label">Estimated hours to 100%</span><input class="ra-input" id="dev-hours" type="number" min="0.01" max="100000" step="any" inputmode="decimal" placeholder="Select a game" aria-describedby="dev-estimate-help"></label>
+            <div class="backup-actions"><button type="button" class="btn-gold" data-act="dev-estimate">Save estimate</button><button type="button" class="btn-soft" data-act="dev-default">Restore catalog estimate</button></div>
+            <p class="list-note" id="dev-estimate-help">Use decimal hours (6.5 = 6h 30m). Changes apply to this release and its active Quest. Gold already earned or spent stays the same.</p>
+          </fieldset>
           <label class="field"><span class="field-label">How was this quest chosen?</span><select class="ra-input" id="dev-how"><option value="picked">Picked by me</option><option value="spun">Chosen by the wheel</option></select></label>
           <label class="field"><span class="field-label">Result</span><select class="ra-input" id="dev-s"><option value="done">100%</option><option value="gave-up">Gave up</option></select></label>
           <label class="field"><span class="field-label">Started</span><input class="ra-input" id="dev-a" type="datetime-local"></label>
@@ -3704,7 +4031,7 @@ body::before, body::after { content:none !important; display:none !important; }
           <div class="play-time"><span class="play-label">In-game time</span><input class="play-in" id="dev-h" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="In-game time, hours"><span class="play-u">h</span><input class="play-in" id="dev-m" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0" aria-label="In-game time, minutes"><span class="play-u">m</span></div>
           <label class="field"><span class="field-label">Rating (out of 10, 100% only)</span><select class="ra-input" id="dev-r"><option value="">No rating</option></select></label>
           <label class="field"><span class="field-label">Note</span><input class="ra-input" id="dev-n" maxlength="500" autocomplete="off"></label>
-          <div class="backup-actions"><button type="button" class="btn-gold" data-act="dev-add">Add to log</button><button type="button" class="btn-soft" data-act="dev-challenge">Set as current quest</button><button type="button" class="btn-soft" data-act="dev-lock">Hide this area</button></div>
+          <div class="backup-actions"><button type="button" class="btn-gold" data-act="dev-add">Add to log</button><button type="button" class="btn-soft" data-act="dev-challenge">Set as current quest</button><button type="button" class="btn-soft" data-act="dev-casino-reset">Reset Casino Tutorial</button><button type="button" class="btn-soft" data-act="dev-lock">Hide this area</button></div>
           <p class="list-note">Set as current quest uses the selected game, How chosen, the Started time (or now) and the Note.</p>
         </details>
       </div>
@@ -3825,7 +4152,7 @@ body::before, body::after { content:none !important; display:none !important; }
 
   // ---------------------------------------------------------------- state
   var S = { selected: PLATFORMS.map(function(p){return p[0];}), saved: new Set(), played: new Set(), hidden: new Set(),
-    recent: [], tab: "search", query: "", journal: {}, gold: ChapterGold.clean(), lastChapter: 0, challenge: null, log: [], trash: [], chOn: true, spinPools: [], packData: { packs: [], badges: [], equipped: [] } };
+    recent: [], tab: "search", query: "", blackjack:null, poker:null, keno:null, estimates: {}, journal: {}, gold: ChapterGold.clean(), lastChapter: 0, challenge: null, log: [], trash: [], chOn: true, spinPools: [], packData: { packs: [], badges: [], equipped: [] } };
   // A blind spin saves the whole chapter before the wheel reveals its pick.
   var picked = null, wheelSpins = 0, lastSpinIndex = null;
   var poolSearchQuery = "", poolVisibleLimit = 8;
@@ -3898,7 +4225,7 @@ body::before, body::after { content:none !important; display:none !important; }
         selected: S.selected, tab: S.tab, chOn: S.chOn,
         saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
         hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools),
-        journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean), packData: cleanPackData(S.packData)
+        blackjack:S.blackjack, poker:S.poker, keno:S.keno, estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean), packData: cleanPackData(S.packData)
       });
       sagaStore.setItem(STORE_KEY,payload); storedCore=payload;
       localSaveFailureShown = false; return true;
@@ -3931,7 +4258,23 @@ body::before, body::after { content:none !important; display:none !important; }
     chapters.forEach((entry,index) => { entry.chapter = index + 1; });
     S.lastChapter = chapters.length;
   }
+  function applyEstimates(estimates) {
+    const keys = new Set([...Object.keys(S.estimates), ...Object.keys(estimates)]);
+    S.estimates = estimates;
+    for (const key of keys) byKey[key].value = QuestLoop.valuation(key, estimates);
+    const c = S.challenge, q = c?.quest;
+    if (!q || !QuestLoop.valid(q) || q.game !== keyOf(c.i)) return;
+    const v = games[c.i].value;
+    if (v && (v.basis === "manual" || v.basis === "reviewed" || q.manualEstimate) &&
+        (q.hours !== v.hours || !!q.manualEstimate !== (v.basis === "manual"))) {
+      S.challenge = {...c, quest:QuestLoop.reprice(q, v)};
+    }
+  }
   function restoreChapters(d) {
+    S.blackjack=d.blackjack ? Blackjack.pending(d.blackjack,d.journal) : null;
+    S.poker=d.poker ? Poker.pending(d.poker,d.journal) : null;
+    S.keno=d.keno ? Keno.restore(d.keno,d.journal) : null;
+    applyEstimates(QuestLoop.cleanEstimates(d.estimates));
     S.journal=QuestLoop.clean(d.journal); S.gold = ChapterGold.clean(d.gold);
     renumberChapters();
     logPage = 0;
@@ -4598,7 +4941,10 @@ body::before, body::after { content:none !important; display:none !important; }
   }
 
   // ---------------------------------------------------------------- sections (tabs)
-  var VIEW_KEY = "game-roullete:view", VIEWS = ["spin", "challenge", "achievements", "games", "more"], view = "spin";
+  var VIEW_KEY = "game-roullete:view", VIEWS = ["spin", "challenge", "casino", "achievements", "games", "more"], view = "spin";
+  // This flag intentionally lives only in memory: tab navigation preserves the
+  // Casino lobby, while a fresh page load starts at the Casino entrance again.
+  var casinoEnteredThisLoad = false;
   try { var vv = sagaStore.getItem(VIEW_KEY); if (VIEWS.indexOf(vv) > -1) view = vv; } catch (e) {}
   function setView(v, keepScroll) {
     if (rolling || VIEWS.indexOf(v) < 0) return;
@@ -4612,6 +4958,12 @@ body::before, body::after { content:none !important; display:none !important; }
     document.documentElement.setAttribute("data-view", v);
     try { sagaStore.setItem(VIEW_KEY, v); } catch (e) {}
     if (v === "achievements") raRefresh(false);
+    if (v === "casino") {
+      renderCasinoBalance();
+      // Once entered, keep the lobby (and its filters/scroll position) alive
+      // for this page load. A fresh page load resets the entrance.
+      if (!casinoEnteredThisLoad) showCasinoEntrance();
+    }
 
     if (!rolling && v === "challenge" && typeof raLoad === "function" && S.challenge && games[S.challenge.i] && raLinked()) raLoad(games[S.challenge.i], true);
   }
@@ -4970,10 +5322,15 @@ body::before, body::after { content:none !important; display:none !important; }
     var duration=(minutes>=60 ? Math.floor(minutes/60)+"h " : "")+(minutes%60 ? minutes%60+"m" : "");
     var reported=v.basis==="completionist";
     var detail=reported ? "Completionist average from "+v.samples.toLocaleString()+" submission"+(v.samples===1?"":"s") :
+      v.basis==="reviewed" ? v.review.note+" Confidence is "+v.review.confidence+"." :
+      v.basis==="manual" ? "Personal estimate for this release" :
       v.basis==="median" ? "Estimated from the median for "+({"system+genre":"this system and genre",system:"this system",genre:"this genre",all:"all systems"}[v.cohort]) :
       "Estimated from HLTB "+(v.basis==="story" ? "Main Story" : "Main + Extras")+" and typical completion ratios";
     if(v.id) detail+=" (20"+v.year+" snapshot)";
-    var label=reported ? "HLTB "+duration : "Est. "+duration;
+    if(v.shared) detail+=". The same HLTB record covers multiple systems.";
+    var label=(reported ? "HLTB " : v.basis==="manual" ? "Custom " : "Est. ")+duration;
+    if (v.basis==="reviewed") label+=" ("+v.review.confidence+" confidence)";
+    else if (v.shared && reported) label+=" (shared)";
     var time=v.id ? '<a href="https://howlongtobeat.com/game/'+v.id+'" target="_blank" rel="noopener noreferrer" title="'+esc(detail)+'">'+label+'</a>' :
       '<span title="'+esc(detail)+'">'+label+'</span>';
     return '<span class="lib-time">'+time+(reported && v.samples<5 ? ' &middot; '+v.samples+' poll'+(v.samples===1?'':'s') : '')+
@@ -5115,7 +5472,7 @@ body::before, body::after { content:none !important; display:none !important; }
     $("spin-pools-root").hidden=!poolsView;
     if (poolsView) { renderSpinPools(); return; }
     var list=S.tab==="search" ? searchResults() : listFor(S.tab).filter(libraryFilter);
-    libSort.options[0].textContent=S.tab==="search" ? (norm(S.query)?"Best match":"Default") : "Newest first";
+    libSort.options[0].textContent=S.tab==="search" ? (norm(S.query)?"Best match":"Default order") : "Newest first";
     sortGames(list);
     var pages=Math.ceil(list.length/pageSize);
     libraryPage=Math.max(0,Math.min(pages-1,libraryPage));
@@ -5220,6 +5577,35 @@ body::before, body::after { content:none !important; display:none !important; }
     box.innerHTML = hits.length ? '<ul class="rows">' + hits.map(function (g) {
       return '<li class="row"><button type="button" class="ra-game-head" data-act="dev-pick" data-i="' + g.i + '"><span class="ra-gtext"><span class="row-title">' + esc(g.title) + '</span><span class="row-meta">' + esc(NAMES[g.platform]) + "</span></span></button></li>"; }).join("") + "</ul>" : '<p class="list-note">No matches.</p>';
   }
+  function devSelectGame(i) {
+    const g = games[i];
+    devPick = g?.value ? g.i : null;
+    $("dev-picked").textContent = devPick == null ? "No game selected." : g.title + " (" + NAMES[g.platform] + ")";
+    $("dev-hours").value = g?.value?.hours ?? "";
+    $("dev-estimate-controls").disabled = devPick == null;
+    $("dev-results").innerHTML = "";
+    $("dev-q").value = "";
+  }
+  function devEstimate(reset) {
+    if (!devOn() || rolling) return;
+    const g = games[devPick];
+    if (!g?.value) { toast("Select a game first."); return; }
+    const key = keyOf(g.i), hours = $("dev-hours").valueAsNumber;
+    if (!reset && !QuestLoop.validHours(hours)) { toast("Enter 0.01 to 100,000 hours."); return; }
+    const prior = {estimates:S.estimates, challenge:S.challenge}, oldValue = g.value;
+    const next = {...S.estimates};
+    if (reset) delete next[key]; else next[key] = hours;
+    applyEstimates(next);
+    if (!persistCore()) {
+      Object.assign(S, prior);
+      g.value = oldValue;
+      return;
+    }
+    $("dev-hours").value = g.value.hours;
+    renderLists(); renderChallenge(); renderCard();
+    if (privateSave && !syApplying) privateSave.touch();
+    toast(reset ? "Catalog estimate restored." : "Estimate saved.");
+  }
   function devAdd() {
     if (devPick == null || !games[devPick]) { toast("Pick a game first"); return; }
     var st = $("dev-s").value, b = $("dev-b").value ? new Date($("dev-b").value).getTime() : Date.now(), a = $("dev-a").value ? new Date($("dev-a").value).getTime() : b;
@@ -5234,7 +5620,7 @@ body::before, body::after { content:none !important; display:none !important; }
     }
     S.log.push(e); S.log.sort(function (p, q) { return (q.b || 0) - (p.b || 0); });
     renderChallenge(); renderSummary(); persist(); toast("Added to your log");
-    devPick = null; $("dev-picked").textContent = "No game selected."; $("dev-q").value = ""; $("dev-results").innerHTML = ""; $("dev-n").value = "";
+    devSelectGame(null); $("dev-n").value = "";
   }
   function devEmergencyQuest() {
     if (!devOn() || rolling) { toast("Wait for the spin to finish"); return; }
@@ -5257,7 +5643,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (familiar) { if (prior.challenge) familiar.abandon(); familiar.pick(g.title); familiar.quest("start", keyOf(g.i)); }
     picked=null; applyMode(); renderCard(); refresh(); renderChallengeSwitch(); renderChallenge(); renderRA(); toast("Quest set: " + g.title);
     devPick=null; $("dev-picked").textContent="No game selected."; $("dev-q").value=""; $("dev-results").innerHTML=""; $("dev-n").value="";
-  }  
+  }
   function devChallenge() {
     if (devPick == null || !games[devPick]) { toast("Pick a game first"); return; }
     if (S.challenge && S.challenge.chapter) { toast("Close your current chapter before starting practice."); return; }
@@ -5267,7 +5653,7 @@ body::before, body::after { content:none !important; display:none !important; }
     var c = { i: devPick, practice:true, a: a, m: $("dev-how").value === "spun" ? "spun" : "picked" }, n = $("dev-n").value.trim(); if (n) c.n = n.slice(0, 500);
     S.challenge = c; S.chOn = true; picked = null;
     applyMode(); renderChallenge(); renderChallengeSwitch(); persist(); toast("Quest set · " + games[devPick].title);
-    devPick = null; $("dev-picked").textContent = "No game selected."; $("dev-q").value = ""; $("dev-results").innerHTML = ""; $("dev-n").value = "";
+    devSelectGame(null); $("dev-n").value = "";
   }
 
   var rolling = null, rollTimer = 0;
@@ -5422,7 +5808,7 @@ body::before, body::after { content:none !important; display:none !important; }
         hc:list.filter(x => x.DateEarnedHardcore).length, list:list };
     });
   }
-  function raLoad(g, force) {
+  function raLoad(g, force, historyQuest) {
     const cid=RA_CONSOLE[g.platform], manual=Number(raManual[keyOf(g.i)])||0;
     if (sagaDemo) {
       raMem[g.i]=cid ? {...demoSet(g,S),consoleId:cid} : {s:"none",verified:true};
@@ -5432,7 +5818,7 @@ body::before, body::after { content:none !important; display:none !important; }
     const cur=raMem[g.i];
     if (cur?.s==="loading" || (cur && !force && cur.s!=="error")) return;
     const requestState=raMem[g.i]={s:"loading"};
-    const pinned=S.challenge?.i===g.i ? S.challenge.quest?.raSetId || S.challenge.quest?.achievements?.id : null;
+    const pinned=S.challenge?.i===g.i ? S.challenge.quest?.raSetId || S.challenge.quest?.achievements?.id : historyQuest?.raSetId || historyQuest?.achievements?.id;
     (cid?raList(cid):Promise.resolve(null)).then(directory=>{
       if (raMem[g.i]!==requestState) return;
       const hit=raMatch(g,directory);
@@ -5453,7 +5839,7 @@ body::before, body::after { content:none !important; display:none !important; }
       if (raMem[g.i]!==requestState) return;
       raMem[g.i]={s:"error",m:error.message==="mismatch"?"Check the game and console for this set.":raConnectionMessage(error)};
     }).then(()=>{
-      if (S.challenge?.i===g.i) renderChallenge();
+      if (S.challenge?.i===g.i || S.log.some(c=>c.i===g.i && c.s==="released")) renderChallenge();
       else refreshGoldPreview();
       renderRA();
     });
@@ -5581,7 +5967,7 @@ body::before, body::after { content:none !important; display:none !important; }
       '<div class="ra-account-row"><span class="ra-account-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 4h8v4a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v2a4 4 0 0 0 4 4M16 6h3v2a4 4 0 0 1-4 4M12 12v4m-4 4h8m-7-4h6l1 4H8l1-4Z"/></svg></span><span class="ra-account-copy"><span class="ra-eyebrow">RETROACHIEVEMENTS ACCOUNT</span><strong>' + esc(RA.u) + '</strong><small><span class="ra-connected-dot"></span> Connection verified</small></span><span class="ra-connected-pill">CONNECTED</span></div>' +
       '<div class="ra-overview">' +
         '<div class="ra-progress-ring" style="--ra-progress:' + pct + '%"><div class="ra-ring-inner"><strong>' + pct + '<small>%</small></strong><span>complete</span></div></div>' +
-        '<div class="ra-overview-copy"><span class="ra-eyebrow">OVERALL ACHIEVEMENT PROGRESS</span><h2>Your quest record</h2><p>' + got + ' of ' + tot + ' achievements unlocked</p><div class="ra-bar ra-overview-bar" role="progressbar" aria-label="Overall achievement progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div><small>' + esc(detail) + '</small></div>' +
+        '<div class="ra-overview-copy"><h2>Your quest record</h2><p>' + got + ' of ' + tot + ' achievements unlocked</p><div class="ra-bar ra-overview-bar" role="progressbar" aria-label="Overall achievement progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div><small>' + esc(detail) + '</small></div>' +
       '</div>' +
       '<div class="ra-stat-grid"><div class="ra-stat"><span>Quest games</span><strong>' + rows.length + '</strong><small>tracked runs</small></div><div class="ra-stat"><span>Hardcore unlocks</span><strong>' + hc + '</strong><small>earned in Hardcore</small></div><div class="ra-stat"><span>Hardcore complete</span><strong>' + hardComplete + '</strong><small>game sets at 100%</small></div></div>' +
     '</section>';
@@ -5607,9 +5993,7 @@ body::before, body::after { content:none !important; display:none !important; }
       }
       if (!sagaDemo) h += '<div class="panel ra-connection-panel"><details class="backup ch-details ra-settings"><summary>Connection &amp; account <span class="ra-settings-meta">' + esc(RA.u) + '</span></summary>' + raSettings(false, "").replace(/^<details[^>]*><summary>RetroAchievements[^<]*<\/summary>/, '').replace(/<\/details>$/, '') + '</details></div>';
     }
-
     if(sagaDemo) h=h.replace("linked achievement sets","simulated achievement sets").replace("Only linked achievement sets are included in the combined progress. Unsupported games and games without an official set remain visible in your quest history.","Use Unlock next or Unlock all on an active quest to simulate progress.").replace("RETROACHIEVEMENTS ACCOUNT","SAMPLE ACHIEVEMENTS").replace("Connection verified","Simulated progress").replace(">CONNECTED<",">DEMO<");
-
     if (window.SpinSagaDrawerState) window.SpinSagaDrawerState.save(el);
     el.innerHTML = h;
     if (window.SpinSagaDrawerState) window.SpinSagaDrawerState.restore(el);
@@ -5784,6 +6168,147 @@ body::before, body::after { content:none !important; display:none !important; }
     return '<span class="chapter-receipt">' + ChapterRanks.badge(c.reward.value || null, true) +
       ' +' + goldLabel(c.reward.gained) + '</span>';
   }
+  const lobbyFilters = $("casino-lobby").querySelector(".casino-filters");
+  const lobbyGames = $("casino-lobby").querySelectorAll("[data-game]");
+  function filterCasinoGames() {
+    const category = lobbyFilters.querySelector('[aria-pressed="true"]').dataset.category;
+    const query = $("casino-search").value.trim().toLowerCase();
+    let count = 0;
+    for (const game of lobbyGames) {
+      const matches = game.querySelector("h2").textContent.toLowerCase().includes(query);
+      game.hidden = !matches || (category !== "all" && game.dataset.category !== category);
+      if (!game.hidden) count++;
+    }
+    $("casino-empty").hidden = count !== 0;
+  }
+  function selectCasinoCategory(category) {
+    for (const button of lobbyFilters.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.category === category));
+    }
+    filterCasinoGames();
+  }
+  function resetCasinoFilters() {
+    $("casino-search").value = "";
+    selectCasinoCategory("all");
+  }
+  lobbyFilters.addEventListener("click", function (event) {
+    const button = event.target.closest("button");
+    if (button) selectCasinoCategory(button.dataset.category);
+  });
+  $("casino-search").addEventListener("input", filterCasinoGames);
+  $("casino-reset").addEventListener("click", function () {
+    resetCasinoFilters();
+    $("casino-search").focus();
+  });
+  const blackjackTable = mountCardTable({
+    available:questBalance, pending:()=>S.blackjack, commit:playBlackjack, refreshWallet:renderCasinoBalance
+  });
+  const pokerTable = mountCardTable({
+    poker:true, available:questBalance, pending:()=>S.poker, commit:playPoker, refreshWallet:renderCasinoBalance
+  });
+  const kenoTable = mountKeno({
+    available:questBalance, last:()=>S.keno, commit:playKeno, refreshWallet:renderCasinoBalance
+  });
+  function showCasinoEntrance() {
+    kenoTable.hide();
+    blackjackTable.hide();
+    pokerTable.hide();
+    const entrance = $("casino-entrance");
+    $("casino-lobby").hidden = true;
+    $("view-casino").scrollTop = 0;
+    resetCasinoFilters();
+    entrance.hidden = true;
+    entrance.classList.remove("opening");
+    // Repeat the opening sequence even when the active tab is clicked again.
+    void entrance.offsetWidth;
+    entrance.hidden = false;
+  }
+  $("casino-enter").addEventListener("click", function () {
+    const entrance = $("casino-entrance");
+    if (entrance.classList.contains("opening")) return;
+    entrance.classList.add("opening");
+    if (calm()) finishCasinoEntry();
+  });
+  const casinoTutorialSteps = [
+    "Welcome to the Casino! Your Gold balance is in the top right. It is the same Gold you earn on quests.",
+    "At the Blackjack table, enter an even amount of Gold and choose Deal. The minimum bet is 2 Gold.",
+    "In 3 Card Poker, place an ante, then Play or Fold. The table holds a matching Play bet until you decide.",
+    "In Keno, choose up to 10 numbers. Match them against the draw to earn Gold according to the payout table.",
+    "Check the table rules before you deal, and only bet Gold you can spare. Good luck, adventurer!"
+  ];
+  let casinoTutorialStep = 0;
+  let casinoTutorialActive = false;
+  function resetCasinoTutorial() {
+    if (!devOn()) return;
+    try { localStorage.removeItem("spinSagaCasinoTutorialV1"); }
+    catch (e) { toast("Unable to reset the Casino tutorial."); return; }
+    casinoTutorialStep = 0;
+    casinoTutorialActive = false;
+    $("casino-tutorial").hidden = true;
+    casinoEnteredThisLoad = false;
+    toast("Tutorial reset. Enter the Casino to replay it.");
+  }
+  function casinoTutorialComplete() {
+    try { return localStorage.getItem("spinSagaCasinoTutorialV1") === "done"; }
+    catch (e) { return false; }
+  }
+  function renderCasinoTutorialStep() {
+    const text = $("casino-tutorial-text");
+    const next = $("casino-tutorial-next");
+    text.textContent = casinoTutorialSteps[casinoTutorialStep];
+    $("casino-tutorial-progress").textContent = (casinoTutorialStep + 1) + " / " + casinoTutorialSteps.length;
+    next.innerHTML = casinoTutorialStep === casinoTutorialSteps.length - 1
+      ? 'Let’s play <span aria-hidden="true">›</span>'
+      : 'Next <span aria-hidden="true">›</span>';
+  }
+  function closeCasinoTutorial() {
+    $("casino-tutorial").hidden = true;
+    casinoTutorialActive = false;
+    try { localStorage.setItem("spinSagaCasinoTutorialV1", "done"); } catch (e) {}
+    $("casino-lobby").querySelector("button, input")?.focus();
+  }
+  function maybeShowCasinoTutorial() {
+    if (casinoTutorialComplete() || casinoTutorialActive) return;
+    casinoTutorialStep = 0;
+    casinoTutorialActive = true;
+    renderCasinoTutorialStep();
+    $("casino-tutorial").hidden = false;
+    $("casino-tutorial-next").focus();
+  }
+  $("casino-tutorial-next").addEventListener("click", function () {
+    if (casinoTutorialStep < casinoTutorialSteps.length - 1) {
+      casinoTutorialStep++;
+      renderCasinoTutorialStep();
+    } else {
+      closeCasinoTutorial();
+    }
+  });
+  $("casino-tutorial-skip").addEventListener("click", closeCasinoTutorial);
+
+  function finishCasinoEntry() {
+    const entrance = $("casino-entrance");
+    if (!entrance.classList.contains("opening")) return;
+    if (view === "casino" && document.activeElement === $("casino-enter")) {
+      $("main-content").focus({preventScroll:true});
+    }
+    entrance.hidden = true;
+    $("casino-lobby").hidden = false;
+    casinoEnteredThisLoad = true;
+    maybeShowCasinoTutorial();
+  }
+  function onCasinoTransition(event) {
+    if (event.animationName === "casino-cross-threshold") finishCasinoEntry();
+  }
+  $("casino-entrance").addEventListener("animationend", onCasinoTransition);
+  $("casino-entrance").addEventListener("animationcancel", onCasinoTransition);
+  function renderCasinoBalance() {
+    if (blackjackTable.animating() || pokerTable.animating() || kenoTable.animating()) return;
+    const amount = $("casino-balance"), label = goldLabel(questBalance());
+    if (amount.textContent !== label) amount.textContent = label;
+    blackjackTable.refresh();
+    pokerTable.refresh();
+    kenoTable.refresh();
+  }
   function goldWallet() {
     return '<div class="chapter-wallet" role="status"><span>Gold balance</span><b>' +
       '<i class="gold-coin" aria-hidden="true"></i>' + questBalance().toLocaleString("en-US") +
@@ -5795,9 +6320,10 @@ body::before, body::after { content:none !important; display:none !important; }
     return '<details class="backup ch-details gold-guide"><summary>How Gold works</summary>'+
       (current?'<p class="list-note"><b>This Quest.</b> Difficulty '+Number(active.difficulty)+'/5 sets the commitment at '+active.commitmentPercent+'% of the '+Number(active.hours)+'h estimate. From zero Gold, '+QuestLoop.clock(active.openingSeconds)+' of play earns the full '+goldLabel(active.price)+'.</p>':
         active?'<p class="list-note"><b>Current chapter.</b> Your saved rate and rewards still apply. These new rules start on your next Quest.</p>':'')+
-      '<p class="list-note"><b>Buyout.</b> Difficulty 1 starts at 22.5% of estimated 100% playtime. Each difficulty step adds 2.5 percentage points, up to 32.5% at level 5. The price is fixed at the draw. Pay immediately if you have enough Gold.</p>'+
-      '<p class="list-note"><b>Active play.</b> Earn 15 Gold per minute until play alone covers the fee, then 1 Gold per minute. Savings shorten the wait. Confirmed seconds carry across sessions.</p>'+
-      '<p class="list-note"><b>Mastery.</b> Confirm 100% to collect the displayed payout. You keep all Gold from logged playtime.</p>'+
+      '<p class="list-note"><b>Buyout.</b> Difficulty 1 starts at 22.5% of estimated 100% playtime. Each difficulty step adds 2.5 percentage points, up to 32.5% at level 5. Only an estimate correction can change the price after the draw. Pay immediately if you have enough Gold.</p>'+
+      '<p class="list-note"><b>Active play.</b> Earn 15 Gold/min until play alone covers the buyout, then 1 Gold/min. If you are still short after a Casino loss, earn 5 Gold/min until you recover the loss or can afford the buyout. Wins reduce outstanding losses. Recovery ends with the Quest. Fractional earnings carry across sessions.</p>'+
+      '<p class="list-note"><b>Mastery.</b> For new Quests the mastery reward is half the buyout, rounded to the nearest Gold. Confirm 100% to collect it. You keep all Gold from logged playtime.</p>'+
+      '<p class="list-note"><b>Redemption.</b> Finish a bought-out game later and claim it from History. Earn mastery plus 40% of the last buyout you paid, once. Previously paid playtime stays paid.</p>'+
       '<p class="list-note">The wheel skips recent draws and favors games you have drawn the fewest times when enough choices remain. Earlier chapters keep their original Gold rules.</p></details>';
   }
   function rewardsText(q) {
@@ -5806,12 +6332,14 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function rateNote(q) {
     if (q.economy!==2) return 'Original terms &middot; '+goldLabel(q.rate)+' per hour';
-    const remaining=q.openingSeconds-QuestLoop.seconds(q);
-    return remaining>0 ? goldLabel(q.rate/60)+'/min for '+QuestLoop.clock(remaining)+', then '+goldLabel(q.steadyRate/60)+'/min' :
-      'Ongoing play &middot; '+goldLabel(q.steadyRate/60)+'/min (&plus;'+goldLabel(q.steadyRate)+'/hour)';
+    return QuestLoop.intervals(q,questBalance()).filter(part=>part.limit>0).map(part=>
+      (part.recovery?"Recovery: ":"")+goldLabel(part.rate/60)+"/min"+
+      (isFinite(part.limit)?" for "+QuestLoop.clock(Math.ceil(part.limit*60/part.rate/1000)):"")
+    ).join(", then ");
   }
   function sessionPreview(q,extra) {
-    const delta=QuestLoop.playGold(q,QuestLoop.seconds(q)+extra)-QuestLoop.earned(q);
+    const preview=QuestLoop.project(q,questBalance(),Math.round(extra*1000));
+    const delta=Math.floor(preview.playUnits/QuestLoop.UNIT)-QuestLoop.earned(q);
     const after=questBalance()+delta;
     return '+'+goldLabel(delta)+' on confirmation'+(after>=q.price && questBalance()<q.price?' · Buyout covered':'');
   }
@@ -5850,6 +6378,7 @@ body::before, body::after { content:none !important; display:none !important; }
       syncChapterGold(S.challenge);
     }
     refreshGoldPreview();
+    if (view === "casino") renderCasinoBalance();
     var el = $("challenge-body");
     var st = chStats(), dash = "–";
     var more = (function () {
@@ -5958,8 +6487,8 @@ body::before, body::after { content:none !important; display:none !important; }
       const last=S.log[0], recent=last?.quest;
       prog='<section class="b-panel b-intro"><b>'+(recent?chapterLabel(last):chapterTitle(S.lastChapter+1))+'</b>'+
         (recent?'<h2>'+esc(games[last.i].title)+' &middot; '+outcomeLabel(last)+'</h2>'+
-          '<p>'+(last.s==="invalid"?"This version cannot be completed. No charge.":rewardsText(recent)+' &middot; '+(last.s==="done"?'Mastery +'+goldLabel(recent.payout):'Buyout &minus;'+goldLabel(recent.price)))+'</p>':'<h2>Start a blind quest</h2>')+
-        '<p>Choose your consoles, then spin to commit. Earn the required RetroAchievements when available, then confirm 100% or spend Gold to leave. Pausing is free.</p>'+
+          '<p>'+(last.s==="invalid"?"This version cannot be completed. No charge.":rewardsText(recent)+' &middot; '+(last.s==="done"?(recent.redemption?'Redemption +':'Mastery +')+goldLabel(recent.redemption?.reward ?? recent.payout):'Buyout &minus;'+goldLabel(recent.price)))+'</p>':'<h2>Start a blind quest</h2>')+
+        '<p>Choose your consoles and commit before the game is revealed. Reach 100% with all required RetroAchievements or pay Gold to leave. Pause anytime for free.</p>'+
         '<button class="btn-gold" data-go="spin">Go to the wheel</button></section>';
     }
     S.trash = S.trash.filter(function (c) { return c.d > Date.now() - TRASH_MS; });
@@ -6026,7 +6555,64 @@ body::before, body::after { content:none !important; display:none !important; }
       "No eligible games. Try selecting another console or unhiding a game.";
   }
   function questBalance() {
-    return ChapterGold.balance(S.gold) + Object.values(S.journal).reduce((a,b)=>a+b,0);
+    const base=ChapterGold.balance(S.gold)-(S.blackjack?.stake||0)-(S.poker?.stake||0);
+    // Sum integer tenths so repeated Keno payouts never drift across a buyout threshold.
+    return Object.values(S.journal).reduce((sum,n)=>sum+n*10,base*10)/10;
+  }
+  // Call once per settled round with its stable id and gross return (including stake).
+  // The balance and the current Quest's loss counter share one save transaction.
+  function settleCasinoRound(id,stake,returned) {
+    if (rolling) return false;
+    const {challenge,journal}=S;
+    const result=QuestLoop.roundResult(challenge?.quest,journal,questBalance(),id,stake,returned);
+    if (!result) return false;
+    S.journal=result.journal;
+    if (result.quest) S.challenge={...challenge,quest:result.quest};
+    if (!persistCore()) {S.journal=journal; S.challenge=challenge; return false;}
+    if (privateSave) privateSave.touch();
+    renderCasinoBalance(); renderChallenge();
+    return true;
+  }
+  // Save the ticket and its wallet entry together before the first ball lands.
+  function playKeno(stake,risk,picks) {
+    if (rolling) return null;
+    const round=Keno.draw(stake,risk,picks,questBalance());
+    if (!round) return null;
+    const previous=S.keno;
+    S.keno=round.record;
+    if (!settleCasinoRound(round.record.id,stake,round.returned)) {
+      S.keno=previous;
+      return null;
+    }
+    return round;
+  }
+  // Reserve the full stake until settlement. Replace the reservation and post
+  // the net result in one write, including an immediate natural or push.
+  function playBlackjack(action,bet) {
+    return playTable("blackjack",Blackjack,action,funds=>Blackjack.deal(bet,funds));
+  }
+  function playPoker(action,ante,side) {
+    return playTable("poker",Poker,action,funds=>Poker.deal(ante,side,funds));
+  }
+  function playTable(key,game,action,deal) {
+    if (rolling) return null;
+    const old=S[key], funds=questBalance()+(old?.stake||0);
+    const round=old ? game.advance(game.replay(old),action,funds) :
+      action==="deal" ? deal(funds) : null;
+    if (!round) return null;
+    if (round.over) {
+      S[key]=null;
+      if (!settleCasinoRound(round.record.id,round.stake,round.returned)) {
+        S[key]=old;
+        return null;
+      }
+    } else {
+      S[key]={...round.record,stake:round.stake};
+      if (!persistCore()) { S[key]=old; return null; }
+      if (privateSave) privateSave.touch();
+      renderCasinoBalance(); renderChallenge();
+    }
+    return round;
   }
   function questTimer(q) {
     const t=q.timer, {clock,elapsed}=QuestLoop;
@@ -6038,7 +6624,7 @@ body::before, body::after { content:none !important; display:none !important; }
       (t.review?'<div class="b-row"><button data-b="confirm" class="b-primary">Confirm session</button><button data-b="resume">Resume</button><button data-b="discard">Discard</button></div>':
         '<div class="b-row"><button data-b="'+(t.start?"pause":"resume")+'" class="b-primary">'+(t.start?"Pause":"Resume")+'</button><button data-b="end">End session</button></div>');
     return '<section class="b-clock" aria-label="Play session">'+timer+
-      '<small id="gold-preview">'+(t?sessionPreview(q,Math.floor(elapsed(t)/1000)):'')+'</small></section>';
+      '<small id="gold-preview">'+(t?sessionPreview(q,elapsed(t)/1000):'')+'</small></section>';
   }
   function renderBlind(c) {
     const q=c.quest, g=games[c.i], rank=ChapterRanks.badge(q.payout);
@@ -6091,9 +6677,10 @@ body::before, body::after { content:none !important; display:none !important; }
     const old=QuestLoop.legacyCredit(q);
     const stats='<dl class="q-stat"><div><dt>Time played</dt><dd>'+clock(seconds(q))+'</dd></div>'+
       '<div><dt>Gold earned</dt><dd>+'+goldLabel(earned(q)+old)+'</dd></div></dl>';
+    const offer=QuestLoop.redemption(S,S.challenge);
     const mastery='<section class="b-panel b-side q-mastery" aria-label="Mastery">'+
-      '<div class="q-line">'+qIcon("trophy")+'<h3>Mastery</h3></div>'+
-      '<strong class="q-payout"><i class="gold-coin" aria-hidden="true"></i>+'+goldLabel(q.payout)+'</strong>'+
+      '<div class="q-line">'+qIcon("trophy")+'<h3>'+(offer?"Redemption":"Mastery")+'</h3></div>'+
+      '<strong class="q-payout"><i class="gold-coin" aria-hidden="true"></i>+'+goldLabel(offer?.reward ?? q.payout)+'</strong>'+
       stats+questGateHTML(S.challenge,gate)+'<button class="b-primary" data-b="master"'+(gate.allowed?disabled:" disabled")+'>Confirm 100% &amp; collect</button>'+
       (q.timer?'<small>End your session to close the chapter.</small>':'')+'</section>';
     const buyout='<section class="b-panel b-side q-buyout" aria-label="Buyout">'+
@@ -6116,8 +6703,34 @@ body::before, body::after { content:none !important; display:none !important; }
     const progress=c.s==="done"?"100%":saved.legacyProgress!=null?saved.legacyProgress+"% recorded":"";
     return '<div class="b-record">'+ChapterRanks.badge(q.payout,true)+' '+esc(q.version)+' &middot; '+QuestLoop.clock(QuestLoop.seconds(q))+' played'+
       '<p>'+(progress?progress+' &middot; ':'')+rewardsText(q)+' &middot; '+
-      (c.s==="done"?'+'+goldLabel(q.payout)+' mastery':c.s==="released"?'-'+goldLabel(q.price)+' buyout':'No charge')+'</p>'+
+      (q.redemption?'+'+goldLabel(q.redemption.reward)+' redemption (buyout paid: '+goldLabel(q.redemption.paid)+')':
+       c.s==="done"?'+'+goldLabel(q.payout)+' mastery':c.s==="released"?'-'+goldLabel(q.price)+' buyout':'No charge')+'</p>'+
+      (c.s==="released"?redemptionControl(c):"")+
       (q.first||q.verdict?'<details><summary>Reflections</summary><div class="b-thoughts"><p><b>First impression</b>'+esc(q.first||"\u2014")+'</p><p><b>Final verdict</b>'+esc(q.verdict||"\u2014")+'</p></div></details>':'')+'</div>';
+  }
+  function redemptionControl(c) {
+    const offer=QuestLoop.redemption(S,c);
+    if (!offer) return "";
+    const gate=questGate(c);
+    const button=(act,label)=>'<button type="button" class="btn-soft btn-sm" data-act="'+act+
+      '" data-i="'+c.i+'" data-id-quest="'+esc(c.quest.id)+'">'+label+'</button>';
+    if (gate.allowed) return button("redeem","Confirm 100% for +"+goldLabel(offer.reward)+" Redemption");
+    if (gate.mode==="link") return '<button type="button" class="btn-soft btn-sm" data-go="achievements">Link account for Redemption</button>';
+    if (gate.mode==="unknown") return button("ra-link","Link game")+button("redeem-none","Confirm no set");
+    return button("redeem-sync",gate.mode==="set"?"Sync Redemption ("+gate.earned+"/"+gate.total+")":"Check Redemption");
+  }
+  function redeemChapter(c) {
+    const offer=QuestLoop.redemption(S,c);
+    if (!offer || c.s!=="released" || !questGate(c).allowed || rolling) return;
+    if (!confirm("Confirm 100% in "+games[c.i].title+" for "+goldLabel(offer.reward)+"? This includes 40% of the buyout. Previous playtime stays paid.")) return;
+    const log=S.log, journal=S.journal;
+    const quest={...c.quest,paid:offer.paid,boughtOutAt:c.b,redemption:offer};
+    S.log=log.map(row=>row===c?{...row,s:"done",b:Date.now(),quest}:row);
+    S.journal={...journal,[offer.key]:offer.reward};
+    if (!persistCore()) { S.log=log; S.journal=journal; return; }
+    if (privateSave) privateSave.touch();
+    refresh(); renderChallenge(); renderRA();
+    toast("Redemption +"+goldLabel(offer.reward));
   }
   // Commit the quest and wallet in the same storage write. The previous
   // objects remain intact until the replacement has been saved.
@@ -6142,15 +6755,20 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!invalid && (q.timer || !["done","released"].includes(status))) return;
     if (status==="done" && !questGate(c).allowed) return;
     if (status==="released" && questBalance()<q.price) return;
-    const charge=invalid?0:status==="done"?q.payout:-q.price;
+    const offer=status==="done"?QuestLoop.redemption(S,c):null;
+    const charge=invalid?0:status==="done"?(offer?.reward ?? q.payout):-q.price;
     const journal=S.journal, log=S.log;
     const entry={...c,s:status,b:Date.now(),p:invalid?0:Math.floor(QuestLoop.seconds(q)/60)};
     if (!invalid) {
       entry.quest=QuestLoop.snapshot(q);
       const gate=questGate(c);
       if (gate.mode==="set") entry.quest.raSetId=gate.id;
-      S.journal={...journal,[q.id]:QuestLoop.earned(q)+charge};
+      if (status==="released") entry.quest.paid=q.price;
+      if (offer) entry.quest.redemption=offer;
+      S.journal={...journal,[q.id]:QuestLoop.settledGold(entry)};
+      if (offer) S.journal[offer.key]=offer.reward;
     }
+    if (entry.quest) entry.quest={...entry.quest,lossUnits:0};
     S.log=[entry,...log]; S.challenge=null;
     if (!persistCore()) { S.journal=journal; S.log=log; S.challenge=c; return; }
     if (privateSave) privateSave.touch();
@@ -6167,7 +6785,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!duration) {toast("Log at least one second.");return;}
     const before=QuestLoop.earned(S.challenge.quest);
     if (updateQuest(q=>{
-      if (!QuestLoop.addSession(q,id,duration)) return false;
+      if (!QuestLoop.addSession(q,id,duration,questBalance())) return false;
       q.timer=null;
     },false)) {
       $("b-manual")?.reset();
@@ -6218,13 +6836,13 @@ body::before, body::after { content:none !important; display:none !important; }
     const action=event.target.closest("[data-b]")?.dataset.b, c=S.challenge, q=c?.quest;
     if (!action || !q || rolling) return;
     const t=q.timer, ms=QuestLoop.elapsed(t);
-    if (action==="master" && !t && questGate(c).allowed && confirm("Did you reach 100% in "+games[c.i].title+"? This closes the chapter and pays "+goldLabel(q.payout)+".")) settleBlind("done");
+    if (action==="master" && !t && questGate(c).allowed && confirm("Did you reach 100% in "+games[c.i].title+"? This closes the chapter and pays "+goldLabel(QuestLoop.redemption(S,c)?.reward ?? q.payout)+".")) settleBlind("done");
     if (action==="release" && confirm("Spend "+goldLabel(q.price)+" to release this chapter?")) settleBlind("released");
     if (action==="start" && !t && updateQuest(v=>{v.timer={id:crypto.randomUUID(),start:Date.now(),ms:0}})) questDrawers.delete("manual");
     if (action==="pause" && t?.start) updateQuest(v=>{v.timer={...t,ms,start:0}});
     if (action==="resume" && t && !t.start) updateQuest(v=>{v.timer={...t,start:Date.now(),review:false}});
     if (action==="end" && t && !t.review) updateQuest(v=>{v.timer={...t,ms,start:0,review:true}});
-    if (action==="confirm" && t?.review) logTime(Math.floor(ms/1000),t.id);
+    if (action==="confirm" && t?.review) logTime(ms/1000,t.id);
     if (action==="discard" && t?.review && confirm("Discard this uncredited session?")) updateQuest(v=>{v.timer=null});
   });
   setInterval(()=>{
@@ -6232,7 +6850,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (el && t?.start) {
       const seconds=Math.floor(QuestLoop.elapsed(t)/1000);
       el.textContent=QuestLoop.clock(seconds);
-      $("gold-preview").textContent=sessionPreview(S.challenge.quest,seconds);
+      $("gold-preview").textContent=sessionPreview(S.challenge.quest,QuestLoop.elapsed(t)/1000);
     }
   },500);
   window.addEventListener("pagehide",()=>{
@@ -6293,7 +6911,7 @@ body::before, body::after { content:none !important; display:none !important; }
       if (bridge === null) bridge = null;
     }
     return { prefs:preferences(d.prefs||{}), companion:d.companion?Familiar.clean(d.companion):null, selected: srt(d.selected), saved: srt(d.saved), played: srt(d.played), hidden: srt(d.hidden), spinPools: cleanSpinPools(d.spinPools), packData: cleanPackData(d.packData),
-      recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), journal:QuestLoop.clean(d.journal), gold: ChapterGold.clean(d.gold), lastChapter: chapterNumber(d.lastChapter), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
+      recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), blackjack:d.blackjack ? Blackjack.pending(d.blackjack,d.journal) : null, poker:d.poker ? Poker.pending(d.poker,d.journal) : null, keno:d.keno ? Keno.restore(d.keno,d.journal) : null, estimates:QuestLoop.cleanEstimates(d.estimates), journal:QuestLoop.clean(d.journal), gold: ChapterGold.clean(d.gold), lastChapter: chapterNumber(d.lastChapter), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
   }
   function syState() { return syNorm(backupObject()); }
   function syStr(d) { return JSON.stringify(syNorm(d)); }
@@ -6301,7 +6919,7 @@ body::before, body::after { content:none !important; display:none !important; }
     d = syNorm(d);
     var hasRax = Object.keys(d.rax.map).length || Object.keys(d.rax.noset).length || Object.keys(d.rax.skip).length;
     return !d.selected.length && !d.saved.length && !d.played.length && !d.hidden.length && !d.spinPools.length && !d.recent.length &&
-      !Object.keys(d.journal).length && !Object.keys(d.gold).length && !d.lastChapter && !d.log.length && !d.challenge && !d.trash.length && !d.packData.packs.length && !d.packData.badges.length && !hasRax && d.sgdbBridge === null;
+      !d.blackjack && !d.poker && !Object.keys(d.estimates).length && !Object.keys(d.journal).length && !Object.keys(d.gold).length && !d.lastChapter && !d.log.length && !d.challenge && !d.trash.length && !d.packData.packs.length && !d.packData.badges.length && !hasRax && d.sgdbBridge === null;
   }
   function sySummary(d) {
     d = syNorm(d);
@@ -6448,11 +7066,11 @@ body::before, body::after { content:none !important; display:none !important; }
     const journal=mergeMap(B.journal,L.journal,R.journal);
     for (const c of log.concat(trash)) {
       const q=c.quest;
-      if (q && (c.s==="done" || c.s==="released") && Array.isArray(q.sessions)) journal[q.id]=QuestLoop.earned(q)+(c.s==="done"?q.payout:-q.price);
+      if (q && (c.s==="done" || c.s==="released") && Array.isArray(q.sessions)) journal[q.id]=QuestLoop.settledGold(c);
     }
     if(ch?.quest && Array.isArray(ch.quest.sessions)) journal[ch.quest.id]=QuestLoop.earned(ch.quest);
     return syNorm({ prefs:{tab:pick(B.prefs.tab,L.prefs.tab,R.prefs.tab),collapsed:pick(B.prefs.collapsed,L.prefs.collapsed,R.prefs.collapsed),drawers:mergeMap(B.prefs.drawers,L.prefs.drawers,R.prefs.drawers)}, companion:(L.companion||R.companion)?Familiar.merge(L.companion,R.companion):null, selected: mergeSelection(B.selected, L.selected, R.selected), saved: mergeSet(B.saved, L.saved, R.saved), played: mergeSet(B.played, L.played, R.played),
-      hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, journal, gold: ChapterGold.merge(L.gold,R.gold), lastChapter: Math.max(B.lastChapter,L.lastChapter,R.lastChapter), challenge: ch, log: log, trash: trash.slice(0, 100),
+      hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, blackjack:pick(B.blackjack,L.blackjack,R.blackjack), poker:pick(B.poker,L.poker,R.poker), keno:pick(B.keno,L.keno,R.keno), estimates:mergeMap(B.estimates,L.estimates,R.estimates), journal, gold: ChapterGold.merge(L.gold,R.gold), lastChapter: Math.max(B.lastChapter,L.lastChapter,R.lastChapter), challenge: ch, log: log, trash: trash.slice(0, 100),
       rax: { map: mergeMap(B.rax.map, L.rax.map, R.rax.map), noset: mergeMap(B.rax.noset, L.rax.noset, R.rax.noset), skip: mergeMap(B.rax.skip, L.rax.skip, R.rax.skip) },
       spinPools: mergeSpinPools(B.spinPools, L.spinPools, R.spinPools), packData: mergePackData(L.packData, R.packData),
       chOn:pick(B.chOn,L.chOn,R.chOn),controller:pick(B.controller,L.controller,R.controller), sgdbBridge: pick(B.sgdbBridge, L.sgdbBridge, R.sgdbBridge) });
@@ -6502,7 +7120,7 @@ body::before, body::after { content:none !important; display:none !important; }
       selected: S.selected,
       saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
       hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools), packData: cleanPackData(S.packData),
-      journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean),
+      blackjack:S.blackjack, poker:S.poker, keno:S.keno, estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean),
       rax: raxNorm({ map: raManual, noset: raNoSet, skip: raSkip }),
       chOn:S.chOn, controller:controllerControlsEnabled!==false, sgdbBridge: sgdbBridgeSyncValue
     };
@@ -6618,6 +7236,18 @@ body::before, body::after { content:none !important; display:none !important; }
       return;
     }
     var act = el.getAttribute("data-act");
+    if (act==="redeem" || act==="redeem-sync" || act==="redeem-none") {
+      const c=S.log.find(row=>row.s==="released" && row.quest?.id===el.dataset.idQuest);
+      if (!c || !QuestLoop.redemption(S,c)) return;
+      if (act==="redeem") redeemChapter(c);
+      else if (act==="redeem-sync") { raLoad(games[c.i],true,c.quest); renderChallenge(); }
+      else if (questGate(c).mode==="unknown" && confirm("Confirm that "+games[c.i].title+" has no official RetroAchievements set?")) {
+        raNoSet[keyOf(c.i)]=1;
+        try { sagaStore.setItem(RA_NOSET_KEY,JSON.stringify(raNoSet)); } catch(e) {}
+        renderChallenge();
+      }
+      return;
+    }
     if (act === "search-spin") { startSearchSpin(); return; }
     if (act === "pool-create") { openPoolBuilder(null); return; }
     if (act === "pool-builder-cancel") { poolBuilderOpen = false; poolBuilderId = ""; poolDraftKeys = []; poolBuilderQuery = ""; renderRows(); return; }
@@ -6857,7 +7487,17 @@ body::before, body::after { content:none !important; display:none !important; }
       }
       return;
     }
-    if (act === "dev-pick") { devPick = Number(el.getAttribute("data-i")); var dg = games[devPick]; $("dev-picked").textContent = "Selected: " + dg.title + " (" + NAMES[dg.platform] + ")"; $("dev-results").innerHTML = ""; return; }
+    if (act === "dev-current" || act === "dev-pick") {
+      if (!devOn() || rolling) return;
+      const i = act === "dev-current" ? S.challenge?.i : Number(el.getAttribute("data-i"));
+      if (!games[i]?.value) { toast("No active Quest. Search for a game below."); return; }
+      devSelectGame(i);
+      $("dev-hours").focus();
+      $("dev-hours").select();
+      return;
+    }
+    if (act === "dev-estimate" || act === "dev-default") { devEstimate(act === "dev-default"); return; }
+    if (act === "dev-casino-reset") { resetCasinoTutorial(); return; }
     if (act === "dev-add") { devAdd(); return; }
     if (act === "ch-go-spin") { if (rolling) return; var goSpin = function () { S.chOn = true; activeSpinPool = null; applyMode(); persist(); setView("spin"); }; goSpin(); return; }
 
@@ -6954,7 +7594,14 @@ body::before, body::after { content:none !important; display:none !important; }
     }
   });
   document.addEventListener("input", function (e) {
-    if (e.target && e.target.id === "dev-q") { devSearch(e.target.value); return; }
+    if (e.target && e.target.id === "dev-q") {
+      if (devPick != null) {
+        const query = e.target.value;
+        devSelectGame(null);
+        e.target.value = query;
+      }
+      devSearch(e.target.value); return;
+    }
     if (logEdit && e.target && e.target.getAttribute && e.target.getAttribute("data-play")) {
       logEdit[e.target.getAttribute("data-play")] = e.target.value;
       return;
@@ -6996,7 +7643,11 @@ body::before, body::after { content:none !important; display:none !important; }
   installDemoControls();
   if (sagaDemo) {
     RA.u="Demo player";
-    if (!sagaStore.getItem(STORE_KEY)) {demoSeed(S,games,keyOf);persistCore();}
+    if (!sagaStore.getItem(STORE_KEY)) {
+      demoSeed(S,games,keyOf);
+      S.journal[crypto.randomUUID()]=500; // Demo-only Gold for trying the Casino.
+      persistCore();
+    }
   }
   restore();
   try {
@@ -7005,7 +7656,7 @@ body::before, body::after { content:none !important; display:none !important; }
     sagaStore.removeItem("spin-saga:dynamic-colors:challenge:v1");
   } catch (e) {}
   renderCard(); renderTabs(); animRows = true; renderRows(); animRows = false; refresh(); renderChallenge(); renderChallengeSwitch(); renderBackupRestorePoints(); renderRA();
-  setView(S.challenge?.quest ? "challenge" : view, true);
+  setView(view, true);
   function checkHash() {
     var m = /[#&]c=([A-Za-z0-9_-]+)/.exec(location.hash || ""); if (!m) return;
     var i = chFromText(location.hash); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
@@ -7054,7 +7705,7 @@ body::before, body::after { content:none !important; display:none !important; }
   fab.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }); setTimeout(doSpinKey, calm() ? 0 : 350); });
   window.addEventListener("scroll", function () { fabUpdate(); }, { passive: true });
   // ---- keyboard and game controller (handy on a handheld)
-  var VIEW_ORDER = ["spin", "challenge", "achievements", "games", "more"];
+  var VIEW_ORDER = VIEWS;
   function curView() { var v = document.querySelector("section.view:not([hidden])"); return v ? v.getAttribute("data-view") : "spin"; }
   function stepView(d) { var n = (VIEW_ORDER.indexOf(curView()) + d + VIEW_ORDER.length) % VIEW_ORDER.length; setView(VIEW_ORDER[n]); }
   function doSpinKey() { var b = $("spin"); if (b && !b.disabled && curView() === "spin") runSpinAction(); }
@@ -7062,7 +7713,7 @@ body::before, body::after { content:none !important; display:none !important; }
     var t = ev.target, tag = t && t.tagName;
     if (ev.ctrlKey || ev.metaKey || ev.altKey || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
     if ((ev.key === " " || ev.key === "Enter") && (t === document.body || !t || tag === "HTML")) { if (curView() === "spin") { ev.preventDefault(); doSpinKey(); } return; }
-    if (/^[1-5]$/.test(ev.key) && !(t && (tag === "BUTTON" || tag === "A"))) setView(VIEW_ORDER[Number(ev.key) - 1]);
+    if (/^[1-6]$/.test(ev.key) && !(t && (tag === "BUTTON" || tag === "A"))) setView(VIEW_ORDER[Number(ev.key) - 1]);
   });
   var CONTROLLER_CONTROLS_KEY = "spin-saga:controller-controls:enabled:v1";
   var controllerControlsEnabled = true, padOn = false, padPrev = {}, padFrame = 0;
@@ -7485,10 +8136,14 @@ body::before, body::after { content:none !important; display:none !important; }
   filter: brightness(0) invert(1) !important;
 }
 /* The WiiWare bag mark is near-square and should stay compact, not be stretched into a wordmark. */
+#wheel .vortex-node[data-platform="wiiware"] .vortex-logo-frame {
+  grid-template: minmax(0,1fr) / minmax(0,1fr) !important;
+}
 #wheel .vortex-node[data-platform="wiiware"] .vortex-logo {
-  width: 30px !important;
-  height: 30px !important;
-  max-width: 30px !important;
+  /* Size from the wedge's short side, leaving clearance for the landing pulse. */
+  width: auto !important;
+  height: 88% !important;
+  max-width: 90% !important;
   max-height: 30px !important;
   filter: none !important;
 }
@@ -7520,7 +8175,6 @@ body::before, body::after { content:none !important; display:none !important; }
 }
 @media (max-width: 640px) {
   #wheel .vortex-node[data-platform="ps1"] .vortex-logo { width: 30px !important; height: 30px !important; max-width: 30px !important; max-height: 30px !important; }
-  #wheel .vortex-node[data-platform="wiiware"] .vortex-logo { width: 26px !important; height: 26px !important; max-width: 26px !important; max-height: 26px !important; }
 }
 </style>
 
@@ -12810,6 +13464,34 @@ body { overscroll-behavior:none !important; }
 <link rel="stylesheet" href="citadel.css?v=sky-nav3">
 
 <link rel="stylesheet" href="cloud.css?v=plain2">
+<link rel="stylesheet" href="casino.css">
+<link rel="stylesheet" href="blackjack.css?v=6">
+<link rel="stylesheet" href="keno.css?v=2">
+<style id="casino-styles">
+#view-casino .casino-wallet {
+  grid-area:1/1;justify-self:end;margin-right:6px;max-width:26%;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;gap:.36em;position:relative;
+  padding:.42em .85em;
+  font:700 clamp(15px,1.8vw,19px)/1.25 var(--display);color:#ffe1a0;
+  text-shadow:0 2px 3px #090e25;overflow-wrap:anywhere;
+  border:1px solid transparent;border-radius:10px;
+  background:linear-gradient(#253e72,#101b3c) padding-box,
+    linear-gradient(115deg,#bf8747,#fff0bd 30%,#c68942 66%,#ffe6a6) border-box;
+  box-shadow:inset 0 0 0 3px #0a1430,inset 0 0 0 4px #e6ba705c,0 5px 18px #080e3270;
+}
+#view-casino .casino-wallet .gold-coin { width:1.25em;height:1.25em }
+#view-casino .casino-wallet::before,#view-casino .casino-wallet::after {
+  content:"";position:absolute;width:6px;height:6px;transform:rotate(45deg);
+  background:linear-gradient(135deg,#fff5ce,#d88d34);border:1px solid #ffdf9d;box-shadow:0 0 0 2px #152245;
+}
+#view-casino .casino-wallet::before { left:-4px }
+#view-casino .casino-wallet::after { right:-4px }
+body .top #nav.tabs .nav-btn[data-go=casino] .tab-icon { background:none }
+body .top #nav.tabs [data-go=casino] .tab-icon svg { display:block;width:100%;height:100% }
+@media(max-width:820px) {
+  body .top #nav.tabs { grid-template-columns:1fr 1fr 1fr 1.65fr 1fr .85fr!important }
+}
+</style>
 <link rel="stylesheet" href="scenery.css?v=home4">
 <script src="scenery.js"></script>
 <link rel="stylesheet" href="chapter-ranks.css?v=regalia2">
@@ -12828,6 +13510,35 @@ body { overscroll-behavior:none !important; }
   color:#e7ecff;font:600 13px/1.5 system-ui;margin:8px 0 16px;
 }
 #main-content #view-challenge .chapter-pages button {min-width:0!important;padding:7px 12px!important}
+</style>
+<style id="casino-tutorial-styles">
+#view-casino .casino-tutorial[hidden] { display:none!important }
+#view-casino .casino-tutorial { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; padding:22px; box-sizing:border-box; }
+#view-casino .casino-tutorial-backdrop { position:absolute; inset:0; background:rgba(5,5,20,.82); backdrop-filter:blur(5px); }
+#view-casino .casino-tutorial-panel { position:relative; width:min(760px,100%); min-height:260px; display:grid; grid-template-columns:minmax(150px,230px) 1fr; align-items:end; gap:12px; }
+#view-casino .casino-tutorial-portrait-wrap { display:flex; align-items:end; justify-content:center; align-self:stretch; }
+#view-casino .casino-tutorial-portrait { display:block; width:100%; max-width:230px; max-height:min(48vh,360px); object-fit:contain; filter:drop-shadow(0 8px 18px rgba(0,0,0,.55)); }
+#view-casino .casino-tutorial-dialogue { position:relative; align-self:end; min-height:185px; box-sizing:border-box; padding:28px 24px 17px; border:2px solid #e8bd70; border-radius:13px; color:#f7edda; background:linear-gradient(145deg,#25264e,#10152f 72%); box-shadow:inset 0 0 0 3px #6b4a7b, inset 0 0 0 5px rgba(239,196,119,.17),0 15px 45px #0009; }
+#view-casino .casino-tutorial-dialogue::after { content:""; position:absolute; inset:7px; border:1px solid rgba(255,222,159,.25); border-radius:7px; pointer-events:none; }
+#view-casino .casino-tutorial-nameplate { position:absolute; top:-17px; left:18px; z-index:1; padding:6px 16px; border:1px solid #f5d18e; border-radius:7px; color:#fff0c7; background:linear-gradient(#76519a,#34224f); font:700 14px/1.2 var(--display,Georgia,serif); letter-spacing:.04em; box-shadow:0 3px 9px #0008; }
+#view-casino #casino-tutorial-text { position:relative; z-index:1; min-height:78px; margin:0 0 14px; font:500 15px/1.65 system-ui,sans-serif; }
+#view-casino .casino-tutorial-footer { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:12px; color:#c9b9d8; font:600 11px/1.3 system-ui,sans-serif; }
+#view-casino .casino-tutorial-actions { display:flex; align-items:center; gap:9px; }
+#view-casino .casino-tutorial-actions button { min-height:38px; padding:8px 15px; border-radius:8px; cursor:pointer; font:700 13px/1 system-ui,sans-serif; }
+#view-casino .casino-tutorial-skip { color:#d8cce3; border:1px solid #82718f; background:#25223d; }
+#view-casino .casino-tutorial-next { color:#2b1b25; border:1px solid #ffe1a0; background:linear-gradient(#ffe8ad,#d99b4e); box-shadow:0 2px 0 #80502e; }
+#view-casino .casino-tutorial-actions button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+@media(max-width:560px) {
+  #view-casino .casino-tutorial { padding:14px; }
+  #view-casino .casino-tutorial-panel { grid-template-columns:100px 1fr; gap:5px; min-height:220px; }
+  #view-casino .casino-tutorial-portrait { max-height:230px; }
+  #view-casino .casino-tutorial-dialogue { min-height:210px; padding:25px 14px 13px; }
+  #view-casino #casino-tutorial-text { font-size:13px; line-height:1.5; min-height:110px; }
+  #view-casino .casino-tutorial-actions button { padding:8px 10px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #view-casino .casino-tutorial-backdrop { backdrop-filter:none; }
+}
 </style>
 </body>
 </html>

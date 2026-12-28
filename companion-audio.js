@@ -1,4 +1,4 @@
-/* Edited ElevenLabs library clips. Keep playback local, including offline. */
+/* Original wheel and reveal cues plus edited ElevenLabs companion clips. */
 function familiarSound(toggle,level){
   let ctx,master,enabled=true,volume=58,generation=0;
   const buffers=new Map(),active=new Set();
@@ -22,7 +22,8 @@ function familiarSound(toggle,level){
   }
   function load(id){
     if(!buffers.has(id)){
-      buffers.set(id,fetch('sounds/'+id+'.mp3').then(r=>{
+      const version=id==='portal'||id==='quest'?'?v=2':'';
+      buffers.set(id,fetch('sounds/'+id+'.mp3'+version).then(r=>{
         if(!r.ok)throw Error('Audio unavailable');
         return r.arrayBuffer();
       }).then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>{buffers.delete(id);return null}));
@@ -46,7 +47,7 @@ function familiarSound(toggle,level){
       source.connect(gain);gain.connect(master);
       source.onended=()=>{active.delete(source);gain.disconnect()};
       active.add(source);source.start();
-      if(id==='portal'){load('star');load('quest')}
+      if(id==='portal')load('quest');
     }catch{ /* A muted or unavailable audio device must never block a spin. */ }
   }
   function save(){

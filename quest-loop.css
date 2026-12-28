@@ -217,7 +217,6 @@
   #view-challenge .fam-copy span{font-size:12px}
 }
 
-
 #challenge-body .q-verification {
   display:flex; align-items:center; gap:4px 12px; flex-wrap:wrap;
   margin:-3px 0 13px; color:#c5d7f8; font:500 14px/1.45 var(--body-font,system-ui);
