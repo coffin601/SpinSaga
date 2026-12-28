@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="interface.css?v=4">
 <title>Spin Saga</title><link rel="stylesheet" href="companion.css?v=stella1"><link rel="stylesheet" href="housing.css?v=guild1">
 <script id="cubism-core" async crossorigin="anonymous" integrity="sha384-KshektsgDLeJaInLQF891mST1tYYMpWEuzK4rQ6eYpwBwPohR3CjQEO855CYGgh6" src="https://cubism.live2d.com/sdk-web/core/06/live2dcubismcore.min.js"></script>
-<script src="familiar-live/rig.js?v=stella1"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo1"></script><script src="companion.js?v=stella2"></script>
+<script src="familiar-live/rig.js?v=stella1"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo2"></script><script src="companion.js?v=stella3"></script>
 <script src="chapter-ranks.js?v=regalia3"></script>
 <script src="chapter-gold.js"></script>
 <script src="release-data.js?v=2"></script>
@@ -7949,10 +7949,14 @@ body::before, body::after { content:none !important; display:none !important; }
   filter: brightness(0) invert(1) !important;
 }
 /* The WiiWare bag mark is near-square and should stay compact, not be stretched into a wordmark. */
+#wheel .vortex-node[data-platform="wiiware"] .vortex-logo-frame {
+  grid-template: minmax(0,1fr) / minmax(0,1fr) !important;
+}
 #wheel .vortex-node[data-platform="wiiware"] .vortex-logo {
-  width: 30px !important;
-  height: 30px !important;
-  max-width: 30px !important;
+  /* Size from the wedge's short side, leaving clearance for the landing pulse. */
+  width: auto !important;
+  height: 88% !important;
+  max-width: 90% !important;
   max-height: 30px !important;
   filter: none !important;
 }
@@ -7984,7 +7988,6 @@ body::before, body::after { content:none !important; display:none !important; }
 }
 @media (max-width: 640px) {
   #wheel .vortex-node[data-platform="ps1"] .vortex-logo { width: 30px !important; height: 30px !important; max-width: 30px !important; max-height: 30px !important; }
-  #wheel .vortex-node[data-platform="wiiware"] .vortex-logo { width: 26px !important; height: 26px !important; max-width: 26px !important; max-height: 26px !important; }
 }
 </style>
 

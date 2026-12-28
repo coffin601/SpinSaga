@@ -213,7 +213,7 @@ function mountFamiliar({save,art,game}){
   });
   return {
     spin(){fx.play('portal');say(pick(['Let’s see where fate takes us…','I felt the portal stir. Here we go!','Paws crossed…']),'look')},
-    pick(title){fx.play('star');say(title+'! '+pick(['Give it one level.','Let’s see what’s hiding in there.','I had a feeling about this one.']),'surprise',16000)},
+    pick(title){say(title+'! '+pick(['Give it one level.','Let’s see what’s hiding in there.','I had a feeling about this one.']),'surprise',16000)},
     abandon(){say('We’ll call that a scouting trip.','look')},
     quest(type,key){
       if(F.record(p,type,key))commit();
