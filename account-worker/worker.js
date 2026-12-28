@@ -1,8 +1,5 @@
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-// Cloudflare Workers caps a single Web Crypto PBKDF2 operation at 100,000 rounds.
-// Chain six domain-separated derivations to retain the intended 600,000-round work factor.
-const PASSWORD_ITERATIONS_PER_ROUND = 100000;
-const PASSWORD_HASH_ROUNDS = 6;
+const PASSWORD_ITERATIONS = 600000;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const MAX_STATE_BYTES = 1500 * 1024;
 const encoder = new TextEncoder();
@@ -16,7 +13,7 @@ function json(data, status = 200, headers = {}) {
 function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Owner-Recovery-Key",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
@@ -55,16 +52,9 @@ function equalBytes(a, b) {
 }
 async function passwordHash(password, saltB64) {
   const salt = saltB64 ? b64ToBytes(saltB64) : randomBytes(16);
-  let input = encoder.encode(password);
-  for (let round = 0; round < PASSWORD_HASH_ROUNDS; round++) {
-    const roundSalt = new Uint8Array(salt.length + 1);
-    roundSalt.set(salt);
-    roundSalt[salt.length] = round;
-    const material = await crypto.subtle.importKey("raw", input, "PBKDF2", false, ["deriveBits"]);
-    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: roundSalt, iterations: PASSWORD_ITERATIONS_PER_ROUND, hash: "SHA-256" }, material, 256);
-    input = new Uint8Array(bits);
-  }
-  return { salt: bytesToB64(salt), hash: bytesToB64(input) };
+  const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: PASSWORD_ITERATIONS, hash: "SHA-256" }, material, 256);
+  return { salt: bytesToB64(salt), hash: bytesToB64(new Uint8Array(bits)) };
 }
 async function verifyPassword(password, salt, expected) {
   const actual = await passwordHash(password, salt);
@@ -74,6 +64,9 @@ function normalizeUsername(value) {
   return String(value || "").trim().replace(/^@/, "").toLowerCase();
 }
 function validUsername(value) { return /^[a-z0-9_]{3,20}$/.test(value); }
+function cleanText(value, max) {
+  return String(value == null ? "" : value).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
 function validPassword(value) { return typeof value === "string" && value.length >= 10 && value.length <= 128; }
 function makeRecoveryCode() {
   const hex = Array.from(randomBytes(20), b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
@@ -83,8 +76,24 @@ function normalizeRecoveryCode(value) { return String(value || "").replace(/[^a-
 function profileObject(row) {
   return {
     username: row.username,
+    displayName: row.display_name || row.username,
+    bio: row.bio || "",
+    visibility: row.visibility || "private",
+    badges: safeBadges(row.profile_badges),
     createdAt: Number(row.created_at) || 0
   };
+}
+function safeBadges(value) {
+  let input = [];
+  try { input = typeof value === "string" ? JSON.parse(value) : value; } catch (e) { input = []; }
+  if (!Array.isArray(input)) return [];
+  return input.slice(0, 3).map(b => ({
+    id: cleanText(b && b.id, 100),
+    k: cleanText(b && b.k, 180),
+    title: cleanText(b && b.title, 100),
+    platform: cleanText(b && b.platform, 24),
+    rarity: ["common", "uncommon", "rare", "epic", "legendary"].includes(b && b.rarity) ? b.rarity : "common"
+  })).filter(b => b.id && b.title);
 }
 async function readJson(request, max = MAX_BODY_BYTES) {
   const length = Number(request.headers.get("Content-Length") || 0);
@@ -101,7 +110,7 @@ async function authUser(request, env) {
   const tokenHash = bytesToB64(await sha256(token));
   const now = Date.now();
   const row = await env.DB.prepare(
-    "SELECT u.id,u.username,u.created_at,s.token_hash " +
+    "SELECT u.id,u.username,u.display_name,u.bio,u.visibility,u.profile_badges,u.created_at,s.token_hash " +
     "FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
   ).bind(tokenHash, now).first();
   if (!row) return null;
@@ -160,7 +169,7 @@ async function route(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, "") || "/";
   const method = request.method;
-  if (method === "GET" && path === "/health") return json({ ok: true, service: "spin-saga-accounts", version: 2 });
+  if (method === "GET" && path === "/health") return json({ ok: true, service: "spin-saga-accounts", version: 1 });
 
   if (method === "POST" && path === "/api/register") {
     const body = await readJson(request);
@@ -182,7 +191,7 @@ async function route(request, env) {
       throw e;
     }
     const token = await newSession(env, id);
-    const row = await env.DB.prepare("SELECT id,username,created_at FROM users WHERE id=?").bind(id).first();
+    const row = await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(id).first();
     return json({ ok: true, token, profile: profileObject(row), recoveryCode, expiresAt: now + SESSION_TTL_MS }, 201);
   }
 
@@ -193,7 +202,7 @@ async function route(request, env) {
     if (!validUsername(username) || typeof password !== "string" || password.length > 128) return json({ ok: false, error: "Username or password is incorrect." }, 401);
     const limit = await enforceLoginLimit(request, env, username);
     if (limit.blocked) return json({ ok: false, error: "Too many attempts. Try again in 15 minutes." }, 429);
-    const row = await env.DB.prepare("SELECT id,username,password_salt,password_hash,created_at FROM users WHERE username=?").bind(username).first();
+    const row = await env.DB.prepare("SELECT * FROM users WHERE username=?").bind(username).first();
     // Run the same password derivation for unknown usernames to reduce account-enumeration timing leaks.
     const dummySalt = bytesToB64(new Uint8Array(16));
     const dummyHash = bytesToB64(new Uint8Array(32));
@@ -252,7 +261,18 @@ async function route(request, env) {
   }
 
   if (method === "GET" && path.startsWith("/api/profile/")) {
-    return json({ ok: false, error: "Public player profiles are disabled. Your private cloud save is still available." }, 404);
+    let profileName = "";
+    try { profileName = decodeURIComponent(path.slice("/api/profile/".length)); } catch (e) { return json({ ok: false, error: "Profile not found." }, 404); }
+    const username = normalizeUsername(profileName);
+    if (!validUsername(username)) return json({ ok: false, error: "Profile not found." }, 404);
+    const row = await env.DB.prepare("SELECT * FROM users WHERE username=? AND visibility='public'").bind(username).first();
+    if (!row) return json({ ok: false, error: "Profile not found or is private." }, 404);
+    return json({ ok: true, profile: {
+      username: row.username,
+      displayName: row.display_name || row.username,
+      bio: row.bio || "",
+      badges: safeBadges(row.profile_badges)
+    } });
   }
 
   if (method === "POST" && path === "/api/logout") {
@@ -267,6 +287,18 @@ async function route(request, env) {
   const { auth } = checked;
 
   if (method === "GET" && path === "/api/me") return json({ ok: true, profile: profileObject(auth.row) });
+
+  if (method === "PATCH" && path === "/api/profile") {
+    const body = await readJson(request, 16 * 1024);
+    const displayName = cleanText(body.displayName, 28) || auth.row.username;
+    const bio = cleanText(body.bio, 160);
+    const visibility = body.visibility === "public" ? "public" : "private";
+    const badges = safeBadges(body.badges);
+    await env.DB.prepare("UPDATE users SET display_name=?,bio=?,visibility=?,profile_badges=?,updated_at=? WHERE id=?")
+      .bind(displayName, bio, visibility, JSON.stringify(badges), Date.now(), auth.row.id).run();
+    const row = await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(auth.row.id).first();
+    return json({ ok: true, profile: profileObject(row) });
+  }
 
   if (method === "POST" && path === "/api/password") {
     const body = await readJson(request, 16 * 1024);

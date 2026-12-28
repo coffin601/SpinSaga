@@ -1,18 +1,18 @@
 SPIN SAGA ACCOUNT SERVICE — CLOUDFLARE WORKER + D1
 ==================================================
 
-This service provides private username/password accounts and cross-device cloud saves for the static Spin Saga site. It is separate from the SteamGridDB artwork Worker. Password and recovery-code values are never stored in plaintext.
+This service provides real username/password accounts for the static Spin Saga site. It is separate from the SteamGridDB artwork Worker. It stores account credentials and profile records in Cloudflare D1; password and recovery-code values are never stored in plaintext.
 
 WHAT IT PROVIDES
 ----------------
 - Unique usernames (3–20 letters, numbers, or underscores; case-insensitive).
 - Password or passphrase sign-up and sign-in. No email address or GitHub account is required.
-- Random per-user salts and PBKDF2-HMAC-SHA-256 password hashes (600,000 iterations total, split into six 100,000-iteration calls for Cloudflare Workers compatibility).
+- Random per-user salts and PBKDF2-HMAC-SHA-256 password hashes (600,000 iterations).
 - A one-time recovery code shown only when an account is created, a recovery code is rotated, a recovery code is used, or the owner resets the account.
 - Password reset using username + recovery code. A successful reset invalidates the old code and issues a replacement.
 - Owner-only recovery using a separate Cloudflare Worker secret. It resets the password to a temporary password supplied by the owner, rotates the recovery code, and revokes all current sessions. It does not retrieve or display the user's previous password.
-- Private cloud saves that restore game progress, challenge history, custom pools, and badge collections when the same account signs in on another device.
-- Automatic sync after sign-in, with revision checks and safe merging when devices have changed their saves independently.
+- Private-by-default player profiles with display name, short bio, profile visibility, and up to three equipped game badges.
+- Public profile lookup by username only when the owner has changed visibility to Public.
 - Private cloud save storage with revision checks and conflict responses for the app's merge logic.
 - 30-day revocable sessions. The browser stores only the session token; D1 stores only its SHA-256 hash. Password verification uses PBKDF2-HMAC-SHA-256 with 600,000 iterations and random per-account salt.
 
@@ -22,18 +22,8 @@ REQUIREMENTS
 - Node.js and Wrangler installed on the computer used to deploy the Worker.
 - The exact HTTPS origin where Spin Saga is hosted (for a GitHub Pages project site, this is commonly https://USERNAME.github.io; use the exact origin shown in the browser address bar, without a path).
 
-CURRENT LIVE DEPLOYMENT
------------------------
-- Worker URL: https://spin-saga-accounts.clayaidyn601.workers.dev
-- D1 database: spin-saga-accounts (ID 71dd559c-f4e3-4bd4-a43a-2212113d2203)
-- Allowed origin: https://coffin601.github.io
-- The schema is applied, the Worker is deployed, and its /health route has returned a successful response with the allowed origin.
-- OWNER_RECOVERY_KEY is stored as an encrypted Cloudflare Worker Secret. Its value is intentionally not included in this repository.
-
-The included wrangler.toml matches this deployment. Do not run the fresh-database steps below against production; doing so can create a second database.
-
-FRESH DEPLOYMENT
-----------------
+DEPLOYMENT
+----------
 1. Open a terminal in this account-worker folder and create the D1 database:
    npx wrangler d1 create spin-saga-accounts
    Copy the returned database_id. Then open wrangler.toml and replace:
@@ -56,9 +46,9 @@ FRESH DEPLOYMENT
    npx wrangler deploy
    Wrangler prints the Worker URL, usually https://spin-saga-accounts.YOUR-SUBDOMAIN.workers.dev.
 
-6. The official Spin Saga GitHub Pages site has its account Worker URL preconfigured. Users can open Cloud Sync and create an account or sign in directly. If you are self-hosting the site or deploying a different Worker, open More → Advanced account service settings, paste your Worker URL, choose Save account service, then Test connection.
+6. In Spin Saga, open More → Spin Saga account service. Paste the Worker URL, choose Save account service, then Test connection. The status should confirm that the Spin Saga account Worker responded successfully.
 
-7. Open the Cloud Sync tab and create your account. Save the recovery code shown immediately after registration. It is not emailed, stored in the browser, or shown again automatically.
+7. Open the Profile tab and create your account. Save the recovery code shown immediately after registration. It is not emailed, stored in the browser, or shown again automatically.
 
 OWNER ACCOUNT RECOVERY
 ----------------------
@@ -87,7 +77,9 @@ GET  /health                    Service health check
 POST /api/register              Create a username/password account
 POST /api/login                 Start a session
 POST /api/logout                Revoke current session
-GET  /api/me                    Read own account identity
+GET  /api/me                    Read own profile
+PATCH /api/profile              Update own profile
+GET  /api/profile/{username}    Read a public profile
 POST /api/password              Change password
 POST /api/recovery/rotate       Rotate one-time recovery code
 POST /api/recovery/use          Reset password using recovery code

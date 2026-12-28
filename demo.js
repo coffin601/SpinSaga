@@ -42,7 +42,7 @@ function installDemoControls() {
   document.title="Spin Saga · Demo";
   const bar=document.createElement("div");
   bar.className="demo-strip";
-  bar.innerHTML='<strong>Demo mode</strong><span>Local test data</span><a>Exit demo</a>';
+  bar.innerHTML='<strong>Demo mode</strong><span>Local test data</span><button type="button" data-go="achievements">Achievements</button><a>Exit demo</a>';
   bar.querySelector("a").href=dest.href;
   document.querySelector(".top").after(bar);
   document.querySelector("#reset-demo").onclick=()=>{
