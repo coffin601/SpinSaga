@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="interface.css?v=5">
+<link rel="stylesheet" href="interface.css?v=6">
 <title>Spin Saga</title><link rel="stylesheet" href="companion.css?v=stella1"><link rel="stylesheet" href="housing.css?v=guild1">
 <script id="cubism-core" async crossorigin="anonymous" integrity="sha384-KshektsgDLeJaInLQF891mST1tYYMpWEuzK4rQ6eYpwBwPohR3CjQEO855CYGgh6" src="https://cubism.live2d.com/sdk-web/core/06/live2dcubismcore.min.js"></script>
 <script src="familiar-live/rig.js?v=stella1"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo2"></script><script src="companion.js?v=stella3"></script>
@@ -13,7 +13,9 @@
 <script src="quest-loop.js?v=12"></script>
 <script src="blackjack.js?v=2"></script>
 <script src="poker.js?v=1"></script>
-<script src="blackjack-dealer.js?v=2"></script>
+<script src="keno.js?v=2"></script>
+<script src="keno-table.js?v=2"></script>
+<script src="blackjack-dealer.js?v=4"></script>
 <script src="blackjack-table.js?v=5"></script>
 <script src="demo.js?v=sync2"></script>
 <script src="cloud-config.js"></script>
@@ -3612,6 +3614,10 @@ body::before, body::after { content:none !important; display:none !important; }
           <button type="button" id="pk-back" aria-label="Back to Casino lobby"><span aria-hidden="true">&#8249;</span> Lobby</button>
           <h2>3 Card Poker</h2>
         </div>
+        <div id="kn-heading" hidden>
+          <button type="button" id="kn-back" aria-label="Back to Casino lobby"><span aria-hidden="true">&#8249;</span> Lobby</button>
+          <h2>Keno</h2>
+        </div>
         <output class="casino-wallet" aria-label="Gold balance">
           <i class="gold-coin" aria-hidden="true"></i>
           <span id="casino-balance"></span>
@@ -3653,7 +3659,7 @@ body::before, body::after { content:none !important; display:none !important; }
             <h2>3 Card Poker</h2><button type="button" id="pk-open" aria-label="Play 3 Card Poker">Play now</button>
           </li>
           <li data-game="keno" data-category="numbers">
-            <h2>Keno</h2><span>Unavailable</span>
+            <h2>Keno</h2><button type="button" id="kn-open" aria-label="Play Keno">Play now</button>
           </li>
         </ul>
         <div id="casino-empty" hidden>
@@ -3769,6 +3775,70 @@ body::before, body::after { content:none !important; display:none !important; }
               <tr><th>High card</th><td>&mdash;</td><td>&mdash;</td></tr>
             </tbody>
           </table>
+        </details>
+      </div>
+      <div id="keno-table" hidden aria-label="Keno table">
+        <div class="kn-game">
+          <aside class="kn-panel" aria-label="Keno controls">
+            <div class="kn-host">
+              <div class="bj-portrait">
+                <div class="kn-sprite"><img src="casino-dealers.jpg" alt="Your violet-eyed Siamese dealer in a plum cape"></div>
+                <button type="button" class="bj-pet" aria-label="Pet the Keno dealer" hidden></button>
+              </div>
+            </div>
+            <div class="kn-controls">
+              <div class="kn-tabs" role="group" aria-label="Play mode">
+                <button type="button" aria-pressed="true" id="kn-manual">Manual</button>
+                <button type="button" aria-pressed="false" id="kn-auto">Auto</button>
+              </div>
+              <div class="kn-field">
+                <label for="kn-amount">Bet amount</label>
+                <div class="kn-wager">
+                  <i class="gold-coin" aria-hidden="true"></i>
+                  <input id="kn-amount" type="number" inputmode="numeric" min="10" step="10" placeholder="Gold" aria-label="Bet amount in Gold" aria-describedby="kn-help" autocomplete="off">
+                  <button type="button" id="kn-half" aria-label="Halve bet">&frac12;</button>
+                  <button type="button" id="kn-double" aria-label="Double bet">2&times;</button>
+                </div>
+              </div>
+              <div class="kn-choices">
+                <label class="kn-field">Difficulty
+                  <select id="kn-risk"><option value="classic">Classic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+                </label>
+                <label class="kn-field" id="kn-count-label" hidden>Draws
+                  <select id="kn-count"><option>2</option><option>3</option><option>5</option><option>10</option></select>
+                </label>
+              </div>
+              <button type="button" id="kn-play" disabled>Play</button>
+              <p id="kn-help" role="status">Bet in steps of 10 Gold.</p>
+            </div>
+          </aside>
+          <section class="kn-board" aria-label="Keno board">
+            <div class="kn-tools">
+              <strong id="kn-selected">Pick 1 to 10 numbers</strong>
+              <button type="button" id="kn-random"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.4 0 2.5-1 3.6-2.4m4.8-7.2C15.5 7 16.6 6 18 6h3m-3-3 3 3-3 3"/></svg>Random pick</button>
+              <button type="button" id="kn-clear" disabled>Clear</button>
+            </div>
+            <div id="kn-grid" role="group" aria-label="Select up to 10 numbers"></div>
+            <div class="kn-draw">
+              <div id="kn-balls" aria-label="Drawn numbers"></div>
+              <strong id="kn-hits">0 hits</strong>
+            </div>
+            <div class="kn-ticket">
+              <div id="kn-status" role="status" aria-live="polite">Choose numbers to see payouts</div>
+              <div id="kn-pays" role="group" aria-label="Payouts by number of matches"></div>
+              <div id="kn-odds"></div>
+            </div>
+          </section>
+        </div>
+        <details id="kn-rules">
+          <summary>How to play &amp; payouts</summary>
+          <ul>
+            <li>Pick 1 to 10 numbers. Random pick replaces your picks with the same number of new picks, or chooses 10 if the board is empty.</li>
+            <li>Each round draws 10 different numbers from 1 to 40. A gold check marks a match. Each number has a 1 in 4 chance of appearing.</li>
+            <li>Difficulty changes payouts, never the draw. Select a payout to see its exact return and chance. Returns include your bet. A 1&times; return breaks even.</li>
+            <li>Bet in multiples of 10 Gold. Half rounds down to the nearest 10. Only available quest Gold can be spent.</li>
+            <li>Auto repeats your picks, difficulty and bet for the selected number of draws. Stop cancels future draws. Leaving the table also stops Auto. Each draw settles before its animation begins.</li>
+          </ul>
         </details>
       </div>
       <div id="casino-tutorial" class="casino-tutorial" role="dialog" aria-modal="true"
@@ -4082,7 +4152,7 @@ body::before, body::after { content:none !important; display:none !important; }
 
   // ---------------------------------------------------------------- state
   var S = { selected: PLATFORMS.map(function(p){return p[0];}), saved: new Set(), played: new Set(), hidden: new Set(),
-    recent: [], tab: "search", query: "", blackjack:null, poker:null, estimates: {}, journal: {}, gold: ChapterGold.clean(), lastChapter: 0, challenge: null, log: [], trash: [], chOn: true, spinPools: [], packData: { packs: [], badges: [], equipped: [] } };
+    recent: [], tab: "search", query: "", blackjack:null, poker:null, keno:null, estimates: {}, journal: {}, gold: ChapterGold.clean(), lastChapter: 0, challenge: null, log: [], trash: [], chOn: true, spinPools: [], packData: { packs: [], badges: [], equipped: [] } };
   // A blind spin saves the whole chapter before the wheel reveals its pick.
   var picked = null, wheelSpins = 0, lastSpinIndex = null;
   var poolSearchQuery = "", poolVisibleLimit = 8;
@@ -4155,7 +4225,7 @@ body::before, body::after { content:none !important; display:none !important; }
         selected: S.selected, tab: S.tab, chOn: S.chOn,
         saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
         hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools),
-        blackjack:S.blackjack, poker:S.poker, estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean), packData: cleanPackData(S.packData)
+        blackjack:S.blackjack, poker:S.poker, keno:S.keno, estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean), packData: cleanPackData(S.packData)
       });
       sagaStore.setItem(STORE_KEY,payload); storedCore=payload;
       localSaveFailureShown = false; return true;
@@ -4203,6 +4273,7 @@ body::before, body::after { content:none !important; display:none !important; }
   function restoreChapters(d) {
     S.blackjack=d.blackjack ? Blackjack.pending(d.blackjack,d.journal) : null;
     S.poker=d.poker ? Poker.pending(d.poker,d.journal) : null;
+    S.keno=d.keno ? Keno.restore(d.keno,d.journal) : null;
     applyEstimates(QuestLoop.cleanEstimates(d.estimates));
     S.journal=QuestLoop.clean(d.journal); S.gold = ChapterGold.clean(d.gold);
     renumberChapters();
@@ -6113,7 +6184,11 @@ body::before, body::after { content:none !important; display:none !important; }
   const pokerTable = mountCardTable({
     poker:true, available:questBalance, pending:()=>S.poker, commit:playPoker, refreshWallet:renderCasinoBalance
   });
+  const kenoTable = mountKeno({
+    available:questBalance, last:()=>S.keno, commit:playKeno, refreshWallet:renderCasinoBalance
+  });
   function showCasinoEntrance() {
+    kenoTable.hide();
     blackjackTable.hide();
     pokerTable.hide();
     const entrance = $("casino-entrance");
@@ -6136,7 +6211,7 @@ body::before, body::after { content:none !important; display:none !important; }
     "Welcome to the Casino! Your Gold balance is in the top right. It is the same Gold you earn on quests.",
     "At the Blackjack table, enter an even amount of Gold and choose Deal. The minimum bet is 2 Gold.",
     "In 3 Card Poker, place an ante, then Play or Fold. The table holds a matching Play bet until you decide.",
-    "Both tables use your quest Gold. A loss can mean more playtime before you can afford a buyout.",
+    "In Keno, choose up to 10 numbers. Match them against the draw to earn Gold according to the payout table.",
     "Check the table rules before you deal, and only bet Gold you can spare. Good luck, adventurer!"
   ];
   let casinoTutorialStep = 0;
@@ -6205,11 +6280,12 @@ body::before, body::after { content:none !important; display:none !important; }
   $("casino-entrance").addEventListener("animationend", onCasinoTransition);
   $("casino-entrance").addEventListener("animationcancel", onCasinoTransition);
   function renderCasinoBalance() {
-    if (blackjackTable.animating() || pokerTable.animating()) return;
+    if (blackjackTable.animating() || pokerTable.animating() || kenoTable.animating()) return;
     const amount = $("casino-balance"), label = goldLabel(questBalance());
     if (amount.textContent !== label) amount.textContent = label;
     blackjackTable.refresh();
     pokerTable.refresh();
+    kenoTable.refresh();
   }
   function goldWallet() {
     return '<div class="chapter-wallet" role="status"><span>Gold balance</span><b>' +
@@ -6472,6 +6548,19 @@ body::before, body::after { content:none !important; display:none !important; }
     if (privateSave) privateSave.touch();
     renderCasinoBalance(); renderChallenge();
     return true;
+  }
+  // Save the ticket and its wallet entry together before the first ball lands.
+  function playKeno(stake,risk,picks) {
+    if (rolling) return null;
+    const round=Keno.draw(stake,risk,picks,questBalance());
+    if (!round) return null;
+    const previous=S.keno;
+    S.keno=round.record;
+    if (!settleCasinoRound(round.record.id,stake,round.returned)) {
+      S.keno=previous;
+      return null;
+    }
+    return round;
   }
   // Reserve the full stake until settlement. Replace the reservation and post
   // the net result in one write, including an immediate natural or push.
@@ -6798,7 +6887,7 @@ body::before, body::after { content:none !important; display:none !important; }
       if (bridge === null) bridge = null;
     }
     return { prefs:preferences(d.prefs||{}), companion:d.companion?Familiar.clean(d.companion):null, selected: srt(d.selected), saved: srt(d.saved), played: srt(d.played), hidden: srt(d.hidden), spinPools: cleanSpinPools(d.spinPools), packData: cleanPackData(d.packData),
-      recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), blackjack:d.blackjack ? Blackjack.pending(d.blackjack,d.journal) : null, poker:d.poker ? Poker.pending(d.poker,d.journal) : null, estimates:QuestLoop.cleanEstimates(d.estimates), journal:QuestLoop.clean(d.journal), gold: ChapterGold.clean(d.gold), lastChapter: chapterNumber(d.lastChapter), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
+      recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), blackjack:d.blackjack ? Blackjack.pending(d.blackjack,d.journal) : null, poker:d.poker ? Poker.pending(d.poker,d.journal) : null, keno:d.keno ? Keno.restore(d.keno,d.journal) : null, estimates:QuestLoop.cleanEstimates(d.estimates), journal:QuestLoop.clean(d.journal), gold: ChapterGold.clean(d.gold), lastChapter: chapterNumber(d.lastChapter), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
   }
   function syState() { return syNorm(backupObject()); }
   function syStr(d) { return JSON.stringify(syNorm(d)); }
@@ -6957,7 +7046,7 @@ body::before, body::after { content:none !important; display:none !important; }
     }
     if(ch?.quest && Array.isArray(ch.quest.sessions)) journal[ch.quest.id]=QuestLoop.earned(ch.quest);
     return syNorm({ prefs:{tab:pick(B.prefs.tab,L.prefs.tab,R.prefs.tab),collapsed:pick(B.prefs.collapsed,L.prefs.collapsed,R.prefs.collapsed),drawers:mergeMap(B.prefs.drawers,L.prefs.drawers,R.prefs.drawers)}, companion:(L.companion||R.companion)?Familiar.merge(L.companion,R.companion):null, selected: mergeSelection(B.selected, L.selected, R.selected), saved: mergeSet(B.saved, L.saved, R.saved), played: mergeSet(B.played, L.played, R.played),
-      hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, blackjack:pick(B.blackjack,L.blackjack,R.blackjack), poker:pick(B.poker,L.poker,R.poker), estimates:mergeMap(B.estimates,L.estimates,R.estimates), journal, gold: ChapterGold.merge(L.gold,R.gold), lastChapter: Math.max(B.lastChapter,L.lastChapter,R.lastChapter), challenge: ch, log: log, trash: trash.slice(0, 100),
+      hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, blackjack:pick(B.blackjack,L.blackjack,R.blackjack), poker:pick(B.poker,L.poker,R.poker), keno:pick(B.keno,L.keno,R.keno), estimates:mergeMap(B.estimates,L.estimates,R.estimates), journal, gold: ChapterGold.merge(L.gold,R.gold), lastChapter: Math.max(B.lastChapter,L.lastChapter,R.lastChapter), challenge: ch, log: log, trash: trash.slice(0, 100),
       rax: { map: mergeMap(B.rax.map, L.rax.map, R.rax.map), noset: mergeMap(B.rax.noset, L.rax.noset, R.rax.noset), skip: mergeMap(B.rax.skip, L.rax.skip, R.rax.skip) },
       spinPools: mergeSpinPools(B.spinPools, L.spinPools, R.spinPools), packData: mergePackData(L.packData, R.packData),
       chOn:pick(B.chOn,L.chOn,R.chOn),controller:pick(B.controller,L.controller,R.controller), sgdbBridge: pick(B.sgdbBridge, L.sgdbBridge, R.sgdbBridge) });
@@ -7007,7 +7096,7 @@ body::before, body::after { content:none !important; display:none !important; }
       selected: S.selected,
       saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
       hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools), packData: cleanPackData(S.packData),
-      blackjack:S.blackjack, poker:S.poker, estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean),
+      blackjack:S.blackjack, poker:S.poker, keno:S.keno, estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean),
       rax: raxNorm({ map: raManual, noset: raNoSet, skip: raSkip }),
       chOn:S.chOn, controller:controllerControlsEnabled!==false, sgdbBridge: sgdbBridgeSyncValue
     };
@@ -13352,7 +13441,8 @@ body { overscroll-behavior:none !important; }
 
 <link rel="stylesheet" href="cloud.css?v=plain2">
 <link rel="stylesheet" href="casino.css">
-<link rel="stylesheet" href="blackjack.css?v=5">
+<link rel="stylesheet" href="blackjack.css?v=6">
+<link rel="stylesheet" href="keno.css?v=2">
 <style id="casino-styles">
 #view-casino .casino-wallet {
   grid-area:1/1;justify-self:end;margin-right:6px;max-width:26%;box-sizing:border-box;

@@ -299,10 +299,10 @@
   #casino-lobby .casino-search {border-color:var(--edge) !important}
   #casino-lobby .casino-search:focus-within,#view-games .search-box:focus-within {outline:2px solid var(--accent);outline-offset:2px}
   :is(#casino-search,#q):focus-visible {outline:none !important;box-shadow:none !important}
-  #casino-lobby .casino-games li:has(:is(#bj-open,#pk-open)) {box-shadow:0 0 0 1px var(--accent),0 9px 24px var(--ground) !important}
-  #casino-lobby .casino-games li:has(:is(#bj-open,#pk-open):is(:hover,:focus-visible)) {box-shadow:0 0 0 3px var(--accent),0 10px 26px var(--ground) !important}
-  #casino-lobby :is(#bj-open,#pk-open) {min-height:38px !important;padding:0 20px !important}
-  #casino-lobby .casino-games li:not(:has(:is(#bj-open,#pk-open)))::before {filter:saturate(.76) brightness(.84)}
+  #casino-lobby .casino-games li:has(button) {box-shadow:0 0 0 1px var(--accent),0 9px 24px var(--ground) !important}
+  #casino-lobby .casino-games li:has(button:is(:hover,:focus-visible)) {box-shadow:0 0 0 3px var(--accent),0 10px 26px var(--ground) !important}
+  #casino-lobby .casino-games button {min-height:38px !important;padding:0 20px !important}
+  #casino-lobby .casino-games li:not(:has(button))::before {filter:saturate(.76) brightness(.84)}
   @media(min-width:561px) {
     #casino-lobby .casino-games li {aspect-ratio:4/5 !important;padding-bottom:7% !important}
     #casino-lobby .casino-games li::before {background-position-y:12% !important}
