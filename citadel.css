@@ -1,5 +1,5 @@
 /* Citadel scenery and illustrated chapter marks */
-:root{--scenery:.87;--detail:color-mix(in srgb,var(--accent) 25%,var(--silver));--glow:color-mix(in srgb,var(--accent) 32%,transparent)}
+:root{--saga-landscape: url(quest-rpg.webp);--scenery:.87;--detail:color-mix(in srgb,var(--accent) 25%,var(--silver));--glow:color-mix(in srgb,var(--accent) 32%,transparent)}
 
 body .app{z-index:1!important;background:transparent!important}
 #spin-saga-starfield{pointer-events:none;z-index:0!important}
@@ -134,7 +134,7 @@ body .top{background:linear-gradient(90deg,var(--ground),color-mix(in srgb,var(-
 #main-content #view-spin #card .reveal-controls .return-wheel{margin:0!important;min-height:46px!important;padding-inline:20px!important}
 #main-content #view-spin #card .reveal-controls .reroll{display:inline-flex;gap:10px;align-items:center;justify-content:center;min-height:46px!important}
 #main-content #view-spin #card .reroll svg{width:17px;height:17px}
-#main-content #view-spin #card .game-artwork-stage.is-box-fallback{background:linear-gradient(90deg,#070614aa,#0d0a1cc9),url(aether.webp) center/cover!important}
+#main-content #view-spin #card .game-artwork-stage.is-box-fallback{background:linear-gradient(90deg,#070614aa,#0d0a1cc9),var(--saga-landscape) center/cover!important}
 #main-content #view-spin #card .game-artwork-stage .game-artwork-topline{z-index:3}
 #main-content #view-spin #card .game-artwork-poster .cover{box-shadow:0 10px 25px #000a,0 0 0 2px var(--ground),0 0 0 3px var(--edge)!important;border-radius:var(--curve)!important}
 #main-content #view-spin #card .game-artwork-poster .cover-mono{font-size:clamp(22px,3.8vw,52px)!important}
@@ -155,7 +155,7 @@ body .top{background:linear-gradient(90deg,var(--ground),color-mix(in srgb,var(-
 }
 #main-content #view-spin #spin-grid #card:not([hidden]){top:0!important}
 #main-content #view-spin #card .is-box-fallback .game-artwork-backdrop-wrap{background:transparent!important;opacity:.25!important}
-#main-content #view-spin #card .game-artwork-stage.is-box-fallback{background:linear-gradient(90deg,#0d081add 0%,#0d081aa6 48%,#0d081a22 100%),url(aether.webp) center/cover!important}
+#main-content #view-spin #card .game-artwork-stage.is-box-fallback{background:linear-gradient(90deg,#0d081add 0%,#0d081aa6 48%,#0d081a22 100%),var(--saga-landscape) center/cover!important}
 #main-content #view-spin #card .game-result-subline:empty{display:none!important}
 #main-content #view-spin #card .game-artwork-stage.is-box-fallback .game-artwork-copy{align-self:center!important}
 #main-content #view-spin #card .game-artwork-stage.is-box-fallback .game-artwork-poster{align-self:center!important}
@@ -168,7 +168,7 @@ body .top{
 }
 body .top:before{
  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
- background:linear-gradient(90deg,var(--ground),transparent 36%,transparent 64%,var(--ground)),url(aether.webp) center 30%/155% auto;
+ background:linear-gradient(90deg,var(--ground),transparent 36%,transparent 64%,var(--ground)),var(--saga-landscape) center 30%/155% auto;
  opacity:calc(.68 * var(--scenery))
 }
 body .top:after{
@@ -368,7 +368,7 @@ body .top .bar button.brand-logo:hover img{filter:drop-shadow(0 0 7px #9952ff64)
  --slice-a:#5055a0;--slice-b:#17234c;--slice-c:#293768;
 }
 .citadel{position:fixed;inset:81px 0 0;pointer-events:none;z-index:0;
- background:linear-gradient(180deg,#0a164228,#101d5212 32%,#0b144297 75%,#080e24 100%),url(aether.webp) left top/100% 100% no-repeat,#090f24}
+ background:linear-gradient(180deg,#0a164228,#101d5212 32%,#0b144297 75%,#080e24 100%),var(--saga-landscape) left top/100% 100% no-repeat,#090f24}
 body #spin-saga-starfield{display:none!important}
 body .top{background:linear-gradient(180deg,#192852,#0c142f 85%)!important;--rail-metal:linear-gradient(90deg,#314b81,#ffe2aa,#788fc1 36%,#bedcff,#536ead 68%,#ffe2aa,#314b81)}
 body .top:before{background:linear-gradient(100deg,#4982dd33,transparent 40%,#0d1835)}
@@ -402,7 +402,7 @@ body .top #nav.tabs .nav-btn:is(:hover,[aria-current]) .tab-icon{filter:brightne
  body .top #nav.tabs .nav-btn .tab-icon,body .top #nav.tabs .nav-btn[data-go=spin] .tab-icon{width:24px;height:24px}
 }
 @media(max-width:540px){
- .citadel{background-size:100% 100%,auto 500px;background-position:0 0,0 0;background-image:linear-gradient(#071342b5,transparent 16%,#0b143553 38%,#090f24 495px),url(aether.webp)}
+ .citadel{background-size:100% 100%,auto 500px;background-position:0 0,0 0;background-image:linear-gradient(#071342b5,transparent 16%,#0b143553 38%,#090f24 495px),var(--saga-landscape)}
  #main-content .view .relic.crest{width:38px}
  #main-content #view-spin #page-title{font-size:5.8vw!important}
 }
