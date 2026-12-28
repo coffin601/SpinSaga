@@ -53,6 +53,10 @@ function mountCardTable({poker=false,available,pending,commit,refreshWallet}) {
     return label+"  "+(r.net===0?"\u00b7 Even":(r.net>0?"+":"\u2212")+gold(Math.abs(r.net)));
   }
 
+  function renderBlackjackDealer(dealer) {
+    const total=dealer[0]===null?"":dealer[1]===null?ranks[dealer[0]%13]:score(dealer);
+    field("dealer").innerHTML='<div class="bj-label">Dealer '+(total?'<b>'+total+'</b>':'')+'</div>'+stack(dealer);
+  }
   function renderCards(r) {
     if (poker) {
       const visible=r?.over && !r.folded;
@@ -67,8 +71,7 @@ function mountCardTable({poker=false,available,pending,commit,refreshWallet}) {
     }
     const live=r&&!r.over;
     const dealer=!r?[null,null]:live?[r.dealer[0],null]:r.dealer;
-    const dealerTotal=!r?"":live?ranks[r.dealer[0]%13]:score(dealer);
-    field("dealer").innerHTML='<div class="bj-label">Dealer '+(r?'<b>'+dealerTotal+'</b>':'')+'</div>'+stack(dealer);
+    renderBlackjackDealer(dealer);
     const player=field("player");
     player.classList.toggle("bj-pair",r?.hands.length>1);
     player.innerHTML=!r?'<div class="bj-hand"><div class="bj-empty" aria-hidden="true"><i></i><i></i></div><div class="bj-label">You</div></div>':
@@ -148,59 +151,92 @@ function mountCardTable({poker=false,available,pending,commit,refreshWallet}) {
   // into their new slots, including the second original card of a split pair.
   const cards=el=>Array.from(el.querySelectorAll(".bj-card"));
   const positions=el=>cards(el).map(card=>card.getBoundingClientRect());
+  // Keep the two seats in the same alternating order as the draw.
+  const pace={beat:430,flight:600,pause:420,turn:620,between:160,label:150};
   async function animateRound(r,action) {
-    const initial=action==="deal";
+    if (reduced.matches || !table.animate) { renderCards(r); return; }
+    const turn=generation, initial=action==="deal";
     const before=initial?[]:Array.from(field("player").children,positions);
     const dealerBefore=initial?[]:positions(field("dealer"));
     if (action==="split") before.splice(current.active+1,0,before[current.active].splice(1));
-    renderCards(r);
-    if (reduced.matches || !table.animate) return;
-    const cat=table.querySelector(".bj-portrait").getBoundingClientRect();
+    // Never reserve slots for future hits. They would give away the next draw.
+    const draws=!poker && r.over && r.dealer.length>2;
+    renderCards(draws?{...r,dealer:r.dealer.slice(0,2)}:r);
     const animations=[];
-    const animate=(el,frames,duration,delay=0)=>{
-      const a=el.animate(frames,{duration,delay,fill:"backwards",easing:"cubic-bezier(.22,.74,.22,1)"});
+    const animate=(el,frames,duration,delay=0,easing="cubic-bezier(.22,.74,.22,1)")=>{
+      const a=el.animate(frames,{duration,delay,fill:"backwards",easing});
       animations.push(a.finished.catch(()=>{}));
     };
-    function slide(el,old,delay) {
+    function label(row,delay) {
+      animate(row.querySelector(".bj-label"),[{opacity:0},{opacity:1}],pace.label,delay);
+    }
+    function flip(el,delay,duration=pace.turn) {
+      animate(el,[
+        {transform:"perspective(650px) rotateY(180deg)"},
+        {transform:"perspective(650px) rotateY(90deg) scale(1.07)",offset:.5},
+        {transform:"perspective(650px) rotateY(0deg)"}
+      ],duration,delay,"ease-in-out");
+    }
+    function slide(el,old,delay,faceUp) {
       const next=el.getBoundingClientRect();
       if (old) {
         const x=old.left-next.left, y=old.top-next.top;
-        if (Math.abs(x)+Math.abs(y)>1) animate(el,[{translate:x+"px "+y+"px"},{translate:"0 0"}],285);
-      } else {
-        const x=cat.left+cat.width*.82-next.left-next.width/2;
-        const y=cat.bottom-next.top-next.height*.5;
-        animate(el,[
-          {opacity:0,translate:x+"px "+y+"px",rotate:"15deg",scale:.74},
-          {opacity:1,offset:.26},
-          {opacity:1,translate:"0 0",rotate:"0deg",scale:1}
-        ],405,delay);
+        if (Math.abs(x)+Math.abs(y)>1) animate(el,[{translate:x+"px "+y+"px"},{translate:"0 0"}],340);
+        return;
       }
+      const cat=table.querySelector(".bj-portrait").getBoundingClientRect();
+      const x=cat.left+cat.width*.82-next.left-next.width/2;
+      const y=cat.bottom-next.top-next.height*.5;
+      // Opacity below 1 flattens the two 3D faces and flashes the rank.
+      animate(el,[
+        {visibility:"hidden",translate:x+"px "+y+"px",rotate:"15deg",scale:.74},
+        {visibility:"visible",translate:"0 0",rotate:"0deg",scale:1}
+      ],pace.flight,delay,"cubic-bezier(.25,.55,.25,1)");
+      // Let the Plum back travel first, then turn the face up as the card lands.
+      if (faceUp) flip(el,delay+pace.flight*.35,pace.flight*.65);
     }
     let playerEnd=0;
-    Array.from(field("player").children).forEach((hand,h)=>{
+    for (const [h,hand] of Array.from(field("player").children).entries()) {
+      let handEnd=0;
       cards(hand).forEach((el,i)=>{
-        const old=before[h]?.[i], delay=initial?i*240:playerEnd;
-        slide(el,old,delay);
-        if (!old) playerEnd=delay+310;
+        const old=before[h]?.[i], delay=initial?2*i*pace.beat:playerEnd;
+        slide(el,old,delay,true);
+        if (!old) {
+          handEnd=delay+pace.flight;
+          playerEnd=handEnd;
+        }
       });
-      if (playerEnd) animate(hand.querySelector(".bj-label"),[{opacity:0},{opacity:1}],150,playerEnd);
-    });
-    const dealer=cards(field("dealer"));
-    const reveal=initial?740:playerEnd;
+      if (handEnd) label(hand,handEnd);
+    }
+    const row=field("dealer"), dealer=cards(row);
+    const dealEnd=initial?(2*dealer.length-1)*pace.beat+pace.flight:playerEnd;
+    const reveal=dealEnd+pace.pause;
+    let dealerEnd=dealEnd;
     dealer.forEach((el,i)=>{
-      if (poker || i<2) slide(el,dealerBefore[i],120+i*240);
-      else slide(el,null,reveal+330+(i-2)*275);
+      slide(el,dealerBefore[i],(2*i+1)*pace.beat,!poker && i===0);
       if (r.over && (poker?!r.folded:i===1)) {
-        animate(el,[{transform:"perspective(650px) rotateY(180deg)"},
-          {transform:"perspective(650px) rotateY(90deg) scale(1.07)",offset:.49},
-          {transform:"perspective(650px) rotateY(0deg)"}],465,reveal+(poker?i*155:0));
+        const start=reveal+(poker?i*(pace.turn+pace.between):0);
+        flip(el,start);
+        dealerEnd=start+pace.turn;
       }
     });
-    if (initial || r.over) {
-      const delay=poker?(initial?630:550):r.over?reveal+310+(dealer.length-2)*275:390;
-      animate(field("dealer").querySelector(".bj-label"),[{opacity:0},{opacity:1}],170,delay);
-    }
+    if (initial || (r.over && !r.folded)) label(row,dealerEnd);
+    const results=table.querySelectorAll(".bj-result");
+    for (const result of results) result.hidden=true;
     await Promise.all(animations);
+    if (draws) {
+      for (let i=2;i<r.dealer.length;i++) {
+        if (turn!==generation || source!==pending()) return;
+        animations.length=0;
+        const old=positions(row);
+        renderBlackjackDealer(r.dealer.slice(0,i+1));
+        dealerCat.play("cards");
+        cards(row).forEach((el,j)=>slide(el,old[j],pace.between,true));
+        label(row,pace.between+pace.flight);
+        await Promise.all(animations);
+      }
+    }
+    for (const result of results) result.hidden=false;
   }
   function refresh() {
     const raw=pending();
