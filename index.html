@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="interface.css?v=3">
 <title>Spin Saga</title><link rel="stylesheet" href="companion.css?v=stella1"><link rel="stylesheet" href="housing.css?v=guild1">
 <script id="cubism-core" async crossorigin="anonymous" integrity="sha384-KshektsgDLeJaInLQF891mST1tYYMpWEuzK4rQ6eYpwBwPohR3CjQEO855CYGgh6" src="https://cubism.live2d.com/sdk-web/core/06/live2dcubismcore.min.js"></script>
 <script src="familiar-live/rig.js?v=stella1"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo1"></script><script src="companion.js?v=stella2"></script>
@@ -3644,10 +3645,10 @@ body::before, body::after { content:none !important; display:none !important; }
             <h2>Blackjack</h2><button type="button" id="bj-open" aria-label="Play Blackjack">Play now</button>
           </li>
           <li data-game="poker" data-category="cards">
-            <h2>3 Card Poker</h2><span>Coming soon</span>
+            <h2>3 Card Poker</h2><span>Unavailable</span>
           </li>
           <li data-game="keno" data-category="numbers">
-            <h2>Keno</h2><span>Coming soon</span>
+            <h2>Keno</h2><span>Unavailable</span>
           </li>
         </ul>
         <div id="casino-empty" hidden>
@@ -3787,7 +3788,7 @@ body::before, body::after { content:none !important; display:none !important; }
         <div id="lib-tools">
           <div class="lib-filters">
             <select id="lib-sort" aria-label="Sort games">
-              <option value="">Default</option>
+              <option value="">Default order</option>
               <option value="high">Rank: SSS to F</option>
               <option value="low">Rank: F to SSS</option>
               <option value="short">Shortest first</option>
@@ -3867,7 +3868,7 @@ body::before, body::after { content:none !important; display:none !important; }
         </div>
         <label class="controller-controls-option" for="controller-controls-enabled">
           <input type="checkbox" id="controller-controls-enabled" data-act="controller-controls-toggle" checked>
-          <span><strong>Enable controller controls</strong><small>Turn this off to ignore every controller input in Spin Saga, including spinning, switching tabs, and D-pad scrolling. Keyboard and touchscreen controls remain available.</small></span>
+          <span><strong>Enable controller controls</strong><small>Use your gamepad to spin, switch tabs and scroll. Keyboard and touch controls always stay available.</small></span>
         </label>
         <p class="list-note controller-controls-status" id="controller-controls-status" role="status" aria-live="polite">Controller controls are enabled on this device.</p>
       </div>
@@ -5337,7 +5338,7 @@ body::before, body::after { content:none !important; display:none !important; }
     $("spin-pools-root").hidden=!poolsView;
     if (poolsView) { renderSpinPools(); return; }
     var list=S.tab==="search" ? searchResults() : listFor(S.tab).filter(libraryFilter);
-    libSort.options[0].textContent=S.tab==="search" ? (norm(S.query)?"Best match":"Default") : "Newest first";
+    libSort.options[0].textContent=S.tab==="search" ? (norm(S.query)?"Best match":"Default order") : "Newest first";
     sortGames(list);
     var pages=Math.ceil(list.length/pageSize);
     libraryPage=Math.max(0,Math.min(pages-1,libraryPage));
@@ -5810,7 +5811,7 @@ body::before, body::after { content:none !important; display:none !important; }
       '<div class="ra-account-row"><span class="ra-account-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 4h8v4a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v2a4 4 0 0 0 4 4M16 6h3v2a4 4 0 0 1-4 4M12 12v4m-4 4h8m-7-4h6l1 4H8l1-4Z"/></svg></span><span class="ra-account-copy"><span class="ra-eyebrow">RETROACHIEVEMENTS ACCOUNT</span><strong>' + esc(RA.u) + '</strong><small><span class="ra-connected-dot"></span> Connection verified</small></span><span class="ra-connected-pill">CONNECTED</span></div>' +
       '<div class="ra-overview">' +
         '<div class="ra-progress-ring" style="--ra-progress:' + pct + '%"><div class="ra-ring-inner"><strong>' + pct + '<small>%</small></strong><span>complete</span></div></div>' +
-        '<div class="ra-overview-copy"><span class="ra-eyebrow">OVERALL ACHIEVEMENT PROGRESS</span><h2>Your quest record</h2><p>' + got + ' of ' + tot + ' achievements unlocked</p><div class="ra-bar ra-overview-bar" role="progressbar" aria-label="Overall achievement progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div><small>' + esc(detail) + '</small></div>' +
+        '<div class="ra-overview-copy"><h2>Your quest record</h2><p>' + got + ' of ' + tot + ' achievements unlocked</p><div class="ra-bar ra-overview-bar" role="progressbar" aria-label="Overall achievement progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div><small>' + esc(detail) + '</small></div>' +
       '</div>' +
       '<div class="ra-stat-grid"><div class="ra-stat"><span>Quest games</span><strong>' + rows.length + '</strong><small>tracked runs</small></div><div class="ra-stat"><span>Hardcore unlocks</span><strong>' + hc + '</strong><small>earned in Hardcore</small></div><div class="ra-stat"><span>Hardcore complete</span><strong>' + hardComplete + '</strong><small>game sets at 100%</small></div></div>' +
     '</section>';
@@ -6065,11 +6066,11 @@ body::before, body::after { content:none !important; display:none !important; }
     if (calm()) finishCasinoEntry();
   });
   const casinoTutorialSteps = [
-    "Psst… welcome to the Casino! I’m your little guide. This is where you can put some of your hard-earned Gold on the line for a chance to change your Quest’s fate.",
-    "Each game lets you risk Gold. Think of it as a fun side adventure: you’re hoping luck will give you a shortcut, but there’s no guaranteed win.",
-    "Come out ahead and you can get out of your current Quest earlier. But luck can turn its back on you… lose your wager and you may lose Gold, leaving you stuck in that Quest for longer.",
-    "So take a peek at the wager before you play, and only risk Gold you’re happy to put on the line. Your Gold balance is always shown at the top of the Casino.",
-    "That’s the tour! Have fun, adventurer—and may fortune curl up in your lap!"
+    "Welcome to the Casino! Your Gold balance is in the top right. It is the same Gold you earn on quests.",
+    "At the Blackjack table, enter an even amount of Gold and choose Deal. The minimum bet is 2 Gold.",
+    "Get closer to 21 than the dealer without going over. A tie returns your bet.",
+    "Splitting or doubling down puts more Gold in play. A loss can mean more playtime before you can afford a quest buyout.",
+    "Check the table rules before you deal, and only bet Gold you can spare. Good luck, adventurer!"
   ];
   let casinoTutorialStep = 0;
   let casinoTutorialActive = false;
@@ -6321,7 +6322,7 @@ body::before, body::after { content:none !important; display:none !important; }
       prog='<section class="b-panel b-intro"><b>'+(recent?chapterLabel(last):chapterTitle(S.lastChapter+1))+'</b>'+
         (recent?'<h2>'+esc(games[last.i].title)+' &middot; '+outcomeLabel(last)+'</h2>'+
           '<p>'+(last.s==="invalid"?"This version cannot be completed. No charge.":rewardsText(recent)+' &middot; '+(last.s==="done"?(recent.redemption?'Redemption +':'Mastery +')+goldLabel(recent.redemption?.reward ?? recent.payout):'Buyout &minus;'+goldLabel(recent.price)))+'</p>':'<h2>Start a blind quest</h2>')+
-        '<p>Choose your consoles, then spin to commit. Earn the required RetroAchievements when available, then confirm 100% or spend Gold to leave. Pausing is free.</p>'+
+        '<p>Choose your consoles and commit before the game is revealed. Reach 100% with all required RetroAchievements or pay Gold to leave. Pause anytime for free.</p>'+
         '<button class="btn-gold" data-go="spin">Go to the wheel</button></section>';
     }
     S.trash = S.trash.filter(function (c) { return c.d > Date.now() - TRASH_MS; });
