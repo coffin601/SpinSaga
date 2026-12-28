@@ -1,5 +1,44 @@
 const assert=require("node:assert/strict"), vm=require("node:vm"), fs=require("node:fs");
 const B=require("../blackjack.js"), Q=require("../quest-loop.js");
+// Feed boundary values into the real shuffle. Discard the incomplete block
+// above the final multiple of each range, then pick the last index (no swap).
+// The resulting ordered shoe makes any skipped or re-drawn card visible.
+{
+  const samples=[];
+  for (let n=312;n>1;n--) {
+    const end=2**32-(2**32%n);
+    if (end<2**32) samples.push(end,2**32-1);
+    samples.push(end-1);
+  }
+  let reads=0;
+  const mock={
+    randomUUID:()=>crypto.randomUUID(),
+    getRandomValues(buffer) {
+      assert(reads<samples.length,"Unexpected random draw");
+      buffer[0]=samples[reads++];
+      return buffer;
+    }
+  };
+  const src=fs.readFileSync(require.resolve("../blackjack.js"),"utf8");
+  const engine=vm.runInNewContext(src+"\nBlackjack;",{crypto:mock});
+  const ordered=Array.from({length:312},(_,i)=>i%52);
+  for (const [bet,funds] of [[2,2],[100,5000]]) {
+    reads=0;
+    const r=engine.deal(bet,funds);
+    assert.equal(reads,samples.length);
+    assert.deepEqual(Array.from(r.record.shoe),ordered);
+    assert.deepEqual(Array.from(r.hands[0].cards),[0,2]);
+    assert.deepEqual(Array.from(r.dealer),[1,3]);
+    const hit=engine.advance(r,"hit",funds);
+    assert.deepEqual(Array.from(hit.hands[0].cards),[0,2,4]);
+    const saved=engine.pending(JSON.parse(JSON.stringify(hit.record)),{});
+    const done=engine.advance(engine.replay(saved),"stand",funds);
+    assert.deepEqual(Array.from(done.dealer),[1,3,5,6]);
+    assert.equal(done.net,0);
+    assert.equal(reads,samples.length);
+  }
+}
+
 function record(sequence) {
   const rest=Array.from({length:312},(_,i)=>i%52);
   const first=sequence.map(rank=>{
