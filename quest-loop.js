@@ -249,22 +249,64 @@ const QuestLoop = (() => {
     if (c.s==="released" || q.redemption?.source===q.id) return earned(q)-(q.paid ?? q.price);
     return earned(q)+(q.redemption?0:q.payout);
   }
+  // Each milestone is a separate, permanent credit shared across chapters.
+  // The confirmation date stays fixed if the player changes time zones.
+  const dailySteps=[{minutes:15,gold:10},{minutes:30,gold:20},{minutes:60,gold:60}];
+  const dailyTotal=dailySteps.reduce((sum,step)=>sum+step.gold,0);
+  function localDay(at=Date.now()) {
+    const d=new Date(at), pad=n=>String(n).padStart(2,"0");
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  }
+  function daily(state,extraMs=0,at=Date.now()) {
+    const day=localDay(at), goal=dailySteps.at(-1).minutes*60000;
+    const steps=dailySteps.map(({minutes,gold})=>{
+      const key="daily:"+day+":"+minutes;
+      return {minutes,gold,key,paid:Object.hasOwn(state.journal,key)};
+    });
+    const earned=steps.reduce((sum,s)=>sum+(s.paid?s.gold:0),0);
+    let confirmed=0;
+    if (earned<dailyTotal) {
+      const seen=new Set();
+      for (const chapter of [state.challenge,...state.log,...state.trash]) {
+        if (!chapter?.quest || chapter.practice || seen.has(chapter.quest.id)) continue;
+        seen.add(chapter.quest.id);
+        for (const session of chapter.quest.sessions || []) {
+          if (session.day!==day || !(session.seconds>0) || !Number.isFinite(session.seconds)) continue;
+          confirmed+=Math.round(session.seconds*1000);
+        }
+        if (confirmed>=goal) break;
+      }
+    }
+    // Already paid checkpoints survive a history cleanup or a merged save.
+    for (const s of steps) if (s.paid) confirmed=Math.max(confirmed,s.minutes*60000);
+    const pending=Number.isSafeInteger(extraMs) && extraMs>0 && state.challenge?.quest &&
+      !state.challenge.practice ? extraMs : 0;
+    const progress=Math.min(goal,confirmed+pending);
+    const due=steps.filter(s=>pending && !s.paid && progress>=s.minutes*60000);
+    return {day,goal,steps,earned,progress,due,bonus:due.reduce((sum,s)=>sum+s.gold,0)};
+  }
+  function dailyCredit(id,n) {
+    const match=/^daily:(\d{4}-\d{2}-\d{2}):(\d+)$/.exec(id);
+    return match && localDay(Date.parse(match[1]+"T12:00:00"))===match[1] &&
+      dailySteps.some(s=>String(s.minutes)===match[2] && s.gold===n);
+  }
   function clean(raw) {
     const ledger = Object.create(null);
     for(const [id,n] of Object.entries(raw||{})) {
       if(/^[a-f0-9-]{36}$/.test(id) && Number.isSafeInteger(n)) ledger[id]=n;
       else if (/^round:[a-zA-Z0-9_-]{1,80}$/.test(id) &&
         (Number.isSafeInteger(n) || (kenoId(id.slice(6)) && validTenths(n)))) ledger[id]=n;
+      else if (id.startsWith("daily:") && dailyCredit(id,n)) ledger[id]=n;
       else if (id.startsWith("redeem:") && eligible(id.slice(7),"") && Number.isSafeInteger(n) && n>0) ledger[id]=n;
       else if (/^mark:[012]:[^|]+\|.+$/.test(id) && Number.isSafeInteger(n) && n>0) ledger[id]=n;
     }
     return ledger;
   }
-  function addSession(q,id,duration,balance=earned(q)) {
+  function addSession(q,id,duration,balance=earned(q),at=Date.now()) {
     const ms=Math.round(duration*1000);
     if (q.sessions.some(s=>s.id===id) || !Number.isSafeInteger(ms) || ms<1) return false;
     Object.assign(q,project(q,balance,ms));
-    q.sessions.push({id,seconds:ms/1000,at:Date.now()});
+    q.sessions.push({id,seconds:ms/1000,at,day:localDay(at)});
     return true;
   }
   function terms(q,balance) {
@@ -280,6 +322,6 @@ const QuestLoop = (() => {
     }
     return {gap,needed:Math.ceil(ms/1000)};
   }
-  return {UNIT,validHours,cleanEstimates,reprice,units,intervals,project,roundResult,redemption,settledGold,mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
+  return {UNIT,dailySteps,dailyTotal,localDay,daily,validHours,cleanEstimates,reprice,units,intervals,project,roundResult,redemption,settledGold,mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
 })();
 if (typeof module!=="undefined") module.exports=QuestLoop;

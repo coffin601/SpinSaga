@@ -227,3 +227,62 @@
   color:#ffda8d; background:none; box-shadow:none; border:0; font:600 14px/1.4 var(--body-font,system-ui)
 }
 #challenge-body .q-verification button:hover {text-decoration:underline}
+
+/* One daily track across confirmed Quest sessions. */
+#challenge-body .q-daily {
+  grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  gap:clamp(16px,3vw,42px);align-items:center;
+  border-top:1px solid var(--q-line);padding-top:18px;
+  color:var(--q-label);font:500 13px/1.4 var(--body-font,system-ui);
+  font-variant-numeric:tabular-nums
+}
+.q-daily-title {display:flex;align-items:center;gap:11px}
+#challenge-body .q-sun {
+  display:grid;place-items:center;width:39px;height:39px;border:1px solid var(--q-line);
+  background:#ffdb9110;border-radius:50%;color:var(--q-accent)
+}
+#challenge-body .q-sun .q-icon {width:23px;height:23px}
+#main-content #view-challenge #challenge-body .q-daily h3 {
+  margin:0 0 3px!important;font:600 17px/1.25 var(--display,Georgia)!important;color:var(--q-ink)!important
+}
+#challenge-body .q-steps {
+  display:grid;grid-template-columns:1fr 1fr 2fr;gap:9px;padding:0;margin:0;list-style:none
+}
+#challenge-body .q-steps li {
+  display:flex;align-items:center;gap:7px 4px;flex-wrap:wrap;justify-content:space-between;
+  padding:0;margin:0;min-width:0
+}
+.q-steps progress {
+  appearance:none;display:block;width:100%;height:7px;flex:0 0 100%;
+  overflow:hidden;background:#07112b;border:0;border-radius:8px;color:var(--q-accent)
+}
+.q-steps progress::-webkit-progress-bar {background:#07112b}
+.q-steps progress::-webkit-progress-value {background:var(--q-accent);border-radius:8px}
+.q-steps progress::-moz-progress-bar {background:var(--q-accent);border-radius:8px}
+#challenge-body .q-steps strong {display:inline-flex;align-items:center;gap:4px;color:var(--q-accent)}
+#challenge-body .q-steps .gold-coin {width:15px;height:15px}
+#challenge-body .q-steps li.paid span:first-of-type {color:var(--q-ink)}
+#challenge-body .q-steps li.paid strong::before {content:"\2713";color:var(--q-accent)}
+#challenge-body .q-steps li.pending progress {opacity:.7}
+.q-daily-total {display:grid;gap:2px;text-align:right;min-width:133px}
+#challenge-body .q-daily-total strong {color:var(--q-accent);font-size:16px}
+#challenge-body .q-daily.complete .q-sun {background:var(--q-accent);color:var(--ground,#101a3b)}
+@media (max-width:900px){
+  #challenge-body .q-daily {grid-template-columns:minmax(0,1fr) auto;gap:16px 8px}
+  #challenge-body .q-steps {grid-column:1/-1;grid-row:2}
+  .q-daily-total {min-width:0}
+}
+@media (max-width:540px){
+  #challenge-body .q-steps {gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #challenge-body .q-steps li {display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px}
+  #challenge-body .q-steps progress {margin-bottom:2px}
+  #challenge-body .q-daily {font-size:12px}
+  .q-daily-title {gap:6px}
+  #challenge-body .q-sun {width:30px;height:30px}
+  #challenge-body .q-sun .q-icon {width:18px;height:18px}
+  #main-content #view-challenge #challenge-body .q-daily h3 {font-size:15px!important}
+  #challenge-body .q-daily-total strong {font-size:14px}
+}
+@media(max-width:365px){
+  #challenge-body .q-sun {display:none}
+}
