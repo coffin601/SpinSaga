@@ -1,0 +1,11 @@
+const assert=require("node:assert/strict"), fs=require("node:fs");
+const read=file=>fs.readFileSync(require.resolve("../"+file),"utf8");
+const page=read("index.html"),css=read("blackjack.css"),worker=read("sw.js");
+const url=page.match(/href="(blackjack\.css\?v=\d+)"/)[1];
+assert(worker.includes('"'+url+'"'));
+assert(worker.includes('"Spin-Saga-Plum.svg"'));
+assert.match(css,/\.bj-back\s*\{[^}]*url\("Spin-Saga-Plum\.svg"\)/);
+assert.doesNotMatch(css,/\.bj-back::after/);
+assert.match(css,/\.bj-front\+\.bj-back\s*\{transform:rotateY\(180deg\)/);
+assert.match(read("Spin-Saga-Plum.svg"),/viewBox="0 0 1000 1400"/);
+console.log("Plum card artwork, flip styles and offline files verified.");
