@@ -21,6 +21,10 @@
   background:linear-gradient(#090e3638,transparent 23%,transparent 70%,#13082060 89%,#0c071acf),
     radial-gradient(ellipse 75% 80% at center,transparent 48%,#11093254);
 }
+/* Zoom the painting and its velvet wings together so the edges stay covered. */
+.casino-scene {
+  position:absolute;width:100%;height:100%;display:grid;place-items:center;
+}
 .casino-facade {
   --palace:url("casino-exterior.webp");
   position:absolute;width:150cqh;aspect-ratio:3/2;
@@ -56,7 +60,7 @@
   --entry-time:1.85s;
   animation:casino-cross-threshold var(--entry-time) ease-in-out both;
 }
-.opening .casino-facade {
+.opening .casino-scene {
   transform-origin:50% 67.1875%;
   animation:casino-approach var(--entry-time) cubic-bezier(.42,0,.57,.92) both;
 }
@@ -69,15 +73,9 @@
   100% {opacity:0}
 }
 #casino-entrance.opening::before {opacity:0;transition:opacity 1s}
-#casino-entrance.opening .casino-curtain {
-  translate:-100% 0;transition:translate .85s ease-in;
-}
-
-#casino-entrance.opening .casino-curtain.right {translate:100% 0}
-
 /* Velvet wings frame the painting on wide screens and part on every visit. */
 .casino-curtain {
-  position:absolute;inset:0 auto 0 0;width:calc(50% + 1px);z-index:2;pointer-events:none;
+  position:absolute;left:0;height:100cqh;width:calc(50% + 1px);z-index:2;pointer-events:none;
   background:linear-gradient(90deg,#12041ebd,transparent 76%,#21021799),
     linear-gradient(180deg,#33072866,transparent 25%,#18031694),
     repeating-linear-gradient(93deg,#41051b,#9f1437 3.2%,#700b27 6%,#32061a 11%,#5a0a24 13%);
@@ -116,6 +114,8 @@
 #casino-entrance.opening #casino-enter {opacity:0;pointer-events:none;animation:none;transition:opacity .22s}
 @keyframes casino-button {from {opacity:0;transform:translateY(14px)}}
 @container (aspect-ratio < 4/5) {
+  /* Keep the zoom origin on the doors while the curtains span the full screen. */
+  .casino-scene {height:calc(188cqw * 2 / 3)}
   .casino-facade {
     width:188cqw;
     mask-image:linear-gradient(transparent,black 7%,black 93%,transparent);
