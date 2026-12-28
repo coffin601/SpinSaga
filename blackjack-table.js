@@ -37,7 +37,7 @@ function mountBlackjack({available,pending,commit,refreshWallet}) {
   }
   function message(r) {
     if (!r) return "Place your bet";
-    if (!r.over) return r.hands.length===1?"Your move":"Playing hand "+(r.active+1)+" of 2";
+    if (!r.over) return r.hands.length===1?"Your move":"Playing hand "+(r.active+1)+" of "+r.hands.length;
     const result=r.hands[0].result;
     const label=r.hands.length>1?"Round complete":result==="Loss" && r.dealer.length===2 && Blackjack.score(r.dealer).total===21?"Dealer blackjack":
       ({Loss:"Dealer wins",Win:"You win",Bust:"Bust",Blackjack:"Blackjack!",Push:"Push"})[result];
@@ -50,10 +50,10 @@ function mountBlackjack({available,pending,commit,refreshWallet}) {
     const dealerTotal=!r?"":live?ranks[r.dealer[0]%13]:score(dealer);
     $("bj-dealer").innerHTML='<div class="bj-label">Dealer '+(r?'<b>'+dealerTotal+'</b>':'')+'</div>'+stack(dealer);
     const player=$("bj-player");
-    player.classList.toggle("bj-pair",r?.hands.length===2);
+    player.classList.toggle("bj-pair",r?.hands.length>1);
     player.innerHTML=!r?'<div class="bj-hand"><div class="bj-empty" aria-hidden="true"><i></i><i></i></div><div class="bj-label">You</div></div>':
       r.hands.map((h,i)=>{
-        const split=r.hands.length===2;
+        const split=r.hands.length>1;
         const label=split?"Hand "+(i+1)+" &middot; "+gold(h.bet):"You";
         return '<div class="bj-hand '+(live && i===r.active?"active":"")+'">'+stack(h.cards)+
           '<div class="bj-label"><span>'+label+'</span><b>'+score(h.cards)+'</b>'+
@@ -97,7 +97,7 @@ function mountBlackjack({available,pending,commit,refreshWallet}) {
     const initial=action==="deal";
     const before=initial?[]:Array.from($("bj-player").children,positions);
     const dealerBefore=initial?[]:positions($("bj-dealer"));
-    if (action==="split") before.push(before[0].splice(1));
+    if (action==="split") before.splice(current.active+1,0,before[current.active].splice(1));
     renderCards(r);
     if (reduced.matches || !table.animate) return;
     const cat=table.querySelector("img").getBoundingClientRect();

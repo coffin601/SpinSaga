@@ -50,6 +50,47 @@ const aces=act(start([1,10,1,8,10,10]),"split");
 assert(aces.over);
 assert.equal(aces.net,20);
 assert.deepEqual(aces.hands.map(h=>h.cards.length),[2,2]);
+// Ten-value cards can be mixed in either order. Match by value, not suit or rank.
+for (const a of [10,11,12,13]) for (const b of [10,11,12,13]) {
+  const tens=start([a,9,b,8,4,5]);
+  assert(B.can(tens,"split",20));
+  assert.equal(act(tens,"split",19),null);
+  assert.deepEqual(act(tens,"split").hands.map(h=>h.cards),[[a-1,3],[b-1]]);
+}
+assert(!B.can(start([9,10,13,8]),"split",100));
+const tensAgain=act(act(start([10,9,13,8,11,12]),"split"),"split");
+assert.deepEqual(tensAgain.hands.map(h=>h.cards),[[9,11],[10],[12]]);
+assert(B.can(tensAgain,"split",40));
+assert.equal(act(tensAgain,"split",39),null);
+
+// Re-split aces on both the first and second turn, then resume the round.
+const aceRun=[1,10,1,8,1,4,5,1,3,6,7,10];
+const aa=act(start(aceRun),"split");
+assert.equal(aa.active,0);
+for (const m of ["hit","stand","double","split"]) assert(B.can(aa,m,30));
+assert.equal(act(aa,"double",29),null);
+const hitAce=act(act(aa,"split"),"hit");
+assert.equal(B.score(hitAce.hands[0].cards).total,20);
+assert(!B.can(hitAce,"double",100));
+const later=act(hitAce,"stand");
+assert.equal(later.active,1);
+assert.equal(act(later,"split",39),null);
+const four=act(later,"split",40);
+assert.equal(four.active,1);
+assert.deepEqual(four.hands.map(h=>h.cards.length),[3,2,1,1]);
+const resumedAces=B.replay(B.pending(JSON.parse(JSON.stringify(four.record)),{}));
+assert.deepEqual(resumedAces.hands,four.hands);
+assert.equal(resumedAces.stake,40);
+assert.equal(act(resumedAces,"double",49),null);
+const doubledAce=act(resumedAces,"double",50);
+assert.equal(doubledAce.active,2);
+assert.equal(doubledAce.hands[1].bet,20);
+assert(B.can(doubledAce,"hit",50));
+const settledAces=act(doubledAce,"stand",50);
+assert(settledAces.over);
+assert.deepEqual(settledAces.hands.map(h=>h.result),["Win","Win","Push","Win"]);
+assert.equal(settledAces.net,40);
+
 const saved=JSON.parse(JSON.stringify(second.record));
 assert.deepEqual(B.replay(B.pending({...saved,stake:0},{})).hands,second.hands);
 assert.equal(B.pending(saved,{}).stake,30);
@@ -100,6 +141,16 @@ assert.equal(box.questBalance(),75);
 move("stand");
 assert.equal(box.questBalance(),115);
 assert.equal(Object.keys(S.journal).length,4);
+next=record(aceRun);
+for (const action of ["deal","split","split","hit","stand","split"]) assert(move(action));
+assert.equal(box.questBalance(),75);
+S.blackjack=B.pending(JSON.parse(JSON.stringify(S.blackjack)),S.journal);
+assert(move("double"));
+assert.equal(box.questBalance(),65);
+assert.equal(move("stand").returned,90);
+assert.equal(box.questBalance(),155);
+assert.equal(Object.keys(S.journal).length,5);
+assert.equal(S.blackjack,null);
 for(let i=0;i<1000;i++) {
   let r=B.deal(10,40);
   while(!r.over) {

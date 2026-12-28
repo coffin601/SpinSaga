@@ -1,6 +1,7 @@
 // A pending round is replayed from its original shoe and decisions. Neither a
 // reload nor a second tab can draw a fresh hole card for an existing wager.
 const Blackjack = (() => {
+  const shoeSize = 6*52;
   const rank = c => c % 13;
   const points = c => Math.min(10,rank(c)+1);
   function score(cards) {
@@ -10,7 +11,7 @@ const Blackjack = (() => {
   }
   const total = cards => score(cards).total;
   function shuffle() {
-    const shoe = Array.from({length:312},(_,i)=>i%52);
+    const shoe = Array.from({length:shoeSize},(_,i)=>i%52);
     const random = new Uint32Array(1);
     for (let i=shoe.length-1; i>0; i--) {
       const n=i+1, limit=Math.floor(4294967296/n)*n;
@@ -28,9 +29,15 @@ const Blackjack = (() => {
     if (!round || round.over) return false;
     if (action==="stand" || action==="hit") return true;
     const hand=round.hands[round.active];
-    if (hand.cards.length!==2 || funds<round.stake+hand.bet) return false;
-    return action==="double" || (action==="split" && round.hands.length===1 &&
-      rank(hand.cards[0])===rank(hand.cards[1]));
+    const stake=round.stake+hand.bet;
+    if (hand.cards.length!==2 || funds<stake || !Number.isSafeInteger(stake*60000)) return false;
+    if (action==="double") return true;
+    if (action!=="split" || points(hand.cards[0])!==points(hand.cards[1])) return false;
+    // Even a long run of re-splits must leave enough cards to finish the
+    // remaining hands and dealer. Each card adds at least one hard point.
+    const played=round.hands.slice(0,round.active).reduce((n,h)=>n+h.cards.length,0);
+    const remainingHands=round.hands.length-round.active+1;
+    return played+21*remainingHands+17<=shoeSize;
   }
   function replay(record) {
     const {shoe,bet,moves}=record;
@@ -48,13 +55,10 @@ const Blackjack = (() => {
       if (r.active>=hands.length || !can(r,action,Infinity)) return null;
       const h=hands[r.active];
       if (action==="split") {
-        hands.push({cards:[h.cards.pop()],bet});
+        // Play the new hand immediately after its sibling, before any
+        // waiting hands. The same draw and turn rules apply to split aces.
+        hands.splice(r.active+1,0,{cards:[h.cards.pop()],bet});
         r.stake+=bet;
-        h.cards.push(draw());
-        if (rank(h.cards[0])===0) {
-          hands[1].cards.push(draw());
-          r.active=2;
-        }
       } else {
         if (action==="double") {
           r.stake+=h.bet;
@@ -63,7 +67,7 @@ const Blackjack = (() => {
         if (action!=="stand") h.cards.push(draw());
         if (action!=="hit") r.active++;
       }
-      // The second hand receives its next card only when its turn starts.
+      // Each waiting hand receives its next card only when its turn starts.
       while (r.active<hands.length) {
         const next=hands[r.active].cards;
         if (next.length===1) next.push(draw());
@@ -100,8 +104,8 @@ const Blackjack = (() => {
   function pending(raw,journal) {
     if (!raw || typeof raw.id!=="string" || !/^[a-f0-9-]{36}$/.test(raw.id) ||
         Object.hasOwn(journal||{},"round:"+raw.id) || !validBet(raw.bet,Infinity) ||
-        !Array.isArray(raw.moves) || raw.moves.length>48 ||
-        !Array.isArray(raw.shoe) || raw.shoe.length!==312) return null;
+        !Array.isArray(raw.moves) || raw.moves.length>shoeSize ||
+        !Array.isArray(raw.shoe) || raw.shoe.length!==shoeSize) return null;
     const counts=Array(52).fill(0);
     for (const c of raw.shoe) {
       if (!Number.isInteger(c) || c<0 || c>=52 || ++counts[c]>6) return null;

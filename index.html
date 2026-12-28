@@ -10,9 +10,9 @@
 <script src="chapter-gold.js"></script>
 <script src="release-data.js?v=2"></script>
 <script src="quest-loop.js?v=12"></script>
-<script src="blackjack.js"></script>
+<script src="blackjack.js?v=2"></script>
 <script src="blackjack-dealer.js?v=1"></script>
-<script src="blackjack-table.js?v=3"></script>
+<script src="blackjack-table.js?v=4"></script>
 <script src="demo.js?v=sync2"></script>
 <script src="cloud-config.js"></script>
 <script src="supabase.js"></script>
@@ -3702,7 +3702,8 @@ body::before, body::after { content:none !important; display:none !important; }
             <li>Bet an even amount of Gold, starting at 2. Six decks are shuffled before each round. Aces count as 1 or 11.</li>
             <li>Get closer to 21 than the dealer without going over. Hit draws a card. Stand ends your turn. The dealer checks for blackjack and stands on all 17s.</li>
             <li>A starting ace and a ten-value card pays 3 to 2. Other wins pay even money. A tie returns your stake. A bust loses even if the dealer busts.</li>
-            <li>Double your stake on any first two cards for one final card. Split a matching rank once with an equal bet. Split aces get one card each. Any split 21 pays even money.</li>
+            <li>Double down on the first two cards of any hand for one final card.</li>
+            <li>Split or re-split two cards of equal value with a matching bet. Any combination of 10, J, Q and K counts. You can hit, stand, double down or re-split after splitting aces. A split 21 pays even money.</li>
             <li>No insurance or surrender. Leaving the table keeps your wager in play until you finish the round.</li>
           </ul>
         </details>
@@ -13273,7 +13274,7 @@ body { overscroll-behavior:none !important; }
 
 <link rel="stylesheet" href="cloud.css?v=plain2">
 <link rel="stylesheet" href="casino.css">
-<link rel="stylesheet" href="blackjack.css?v=3">
+<link rel="stylesheet" href="blackjack.css?v=4">
 <style id="casino-styles">
 #view-casino .casino-wallet {
   grid-area:1/1;justify-self:end;margin-right:6px;max-width:26%;box-sizing:border-box;

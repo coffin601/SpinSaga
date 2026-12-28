@@ -103,7 +103,12 @@
 .bj-hand.active .bj-label b {background:#f5d594;color:#182536}
 #bj-player {display:flex;align-items:start;justify-content:center;gap:4%}
 .bj-hand {min-width:0}
-#bj-player.bj-pair .bj-hand {flex:0 1 45%}
+#bj-player.bj-pair {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(45%,210px),1fr));
+  gap:18px 2%;
+}
+.bj-pair .bj-cards {--card:clamp(48px,min(8vw,7.9vh),62px)}
+.bj-pair .bj-label {padding:0 4px;overflow-wrap:anywhere}
 .bj-pair .bj-hand.active {position:relative}
 .bj-pair .bj-hand.active::before {content:"";position:absolute;inset:-6px 0;border-radius:14px;background:#f2e59912;border:1px solid #eec474ad}
 .bj-banner {display:flex;align-items:center;justify-content:center;gap:15px;min-height:clamp(42px,6.3vh,65px)}
