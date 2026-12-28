@@ -10,11 +10,11 @@
 <script src="chapter-ranks.js?v=regalia3"></script>
 <script src="chapter-gold.js"></script>
 <script src="release-data.js?v=2"></script>
-<script src="quest-loop.js?v=12"></script>
+<script src="quest-loop.js?v=13"></script>
 <script src="blackjack.js?v=2"></script>
 <script src="poker.js?v=1"></script>
-<script src="keno.js?v=2"></script>
-<script src="keno-table.js?v=2"></script>
+<script src="keno.js?v=4"></script>
+<script src="keno-table.js?v=4"></script>
 <script src="blackjack-dealer.js?v=4"></script>
 <script src="blackjack-table.js?v=5"></script>
 <script src="demo.js?v=sync2"></script>
@@ -3835,7 +3835,7 @@ body::before, body::after { content:none !important; display:none !important; }
           <ul>
             <li>Pick 1 to 10 numbers. Random pick replaces your picks with the same number of new picks, or chooses 10 if the board is empty.</li>
             <li>Each round draws 10 different numbers from 1 to 40. A gold check marks a match. Each number has a 1 in 4 chance of appearing.</li>
-            <li>Difficulty changes payouts, never the draw. Select a payout to see its exact return and chance. Returns include your bet. A 1&times; return breaks even.</li>
+            <li>Difficulty changes payouts, never the draw. Select a payout to see its exact return and chance. Returns include your bet. A 1&times; return breaks even. Fractional Gold stays in your wallet.</li>
             <li>Bet in multiples of 10 Gold. Half rounds down to the nearest 10. Only available quest Gold can be spent.</li>
             <li>Auto repeats your picks, difficulty and bet for the selected number of draws. Stop cancels future draws. Leaving the table also stops Auto. Each draw settles before its animation begins.</li>
           </ul>
@@ -6533,7 +6533,9 @@ body::before, body::after { content:none !important; display:none !important; }
       "No eligible games. Try selecting another console or unhiding a game.";
   }
   function questBalance() {
-    return ChapterGold.balance(S.gold) + Object.values(S.journal).reduce((a,b)=>a+b,0) - (S.blackjack?.stake || 0) - (S.poker?.stake || 0);
+    const base=ChapterGold.balance(S.gold)-(S.blackjack?.stake||0)-(S.poker?.stake||0);
+    // Sum integer tenths so repeated Keno payouts never drift across a buyout threshold.
+    return Object.values(S.journal).reduce((sum,n)=>sum+n*10,base*10)/10;
   }
   // Call once per settled round with its stable id and gross return (including stake).
   // The balance and the current Quest's loss counter share one save transaction.

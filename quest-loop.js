@@ -141,7 +141,7 @@ const QuestLoop = (() => {
   // Build the remaining intervals in credit units. Deduct only actual recovery
   // earnings from losses. Crossing the buyout with savings never cuts 900 short.
   function intervals(q,balance) {
-    const e=units(q), gap=Math.max(0,(q.price-balance)*UNIT-e%UNIT);
+    const e=units(q), gap=Math.max(0,(q.price-Math.floor(balance))*UNIT-e%UNIT);
     const first=Math.max(0,(currentRates(q)?q.price*UNIT:
       q.economy===2?q.openingSeconds*q.rate*1000/60:Infinity)-e);
     const recovery=currentRates(q)?Math.min(q.lossUnits||0,Math.max(0,gap-first)):0;
@@ -159,14 +159,18 @@ const QuestLoop = (() => {
     }
     return {playUnits,lossUnits};
   }
+  // Only new Keno tickets can settle to tenths. Keep other journals in whole Gold.
+  const kenoId=id=>/^keno-[a-f0-9-]{36}$/.test(id);
+  const validTenths=n=>typeof n==="number" && Number.isSafeInteger(n*10);
   function roundResult(q,journal,balance,id,stake,returned) {
     const key="round:"+id;
     if (typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id) || Object.hasOwn(journal,key) ||
-        !Number.isSafeInteger(stake) || !Number.isSafeInteger(returned) ||
+        !Number.isSafeInteger(stake) || !validTenths(balance) ||
+        !(kenoId(id) ? validTenths(returned) : Number.isSafeInteger(returned)) ||
         stake<1 || stake>balance || returned<0) return null;
-    const net=returned-stake;
-    if (!Number.isSafeInteger(balance+net) || !Number.isSafeInteger(net*UNIT)) return null;
-    const lossUnits=q?Math.max(0,(q.lossUnits||0)-net*UNIT):0;
+    const delta=returned*10-stake*10, net=delta/10, unitsDelta=delta*(UNIT/10);
+    if (!Number.isSafeInteger(balance*10+delta) || !Number.isSafeInteger(unitsDelta)) return null;
+    const lossUnits=q?Math.max(0,(q.lossUnits||0)-unitsDelta):0;
     if (!Number.isFinite(lossUnits) || lossUnits>Number.MAX_SAFE_INTEGER) return null;
     return {journal:{...journal,[key]:net},quest:q?{...q,lossUnits}:null};
   }
@@ -249,7 +253,8 @@ const QuestLoop = (() => {
     const ledger = Object.create(null);
     for(const [id,n] of Object.entries(raw||{})) {
       if(/^[a-f0-9-]{36}$/.test(id) && Number.isSafeInteger(n)) ledger[id]=n;
-      else if (/^round:[a-zA-Z0-9_-]{1,80}$/.test(id) && Number.isSafeInteger(n)) ledger[id]=n;
+      else if (/^round:[a-zA-Z0-9_-]{1,80}$/.test(id) &&
+        (Number.isSafeInteger(n) || (kenoId(id.slice(6)) && validTenths(n)))) ledger[id]=n;
       else if (id.startsWith("redeem:") && eligible(id.slice(7),"") && Number.isSafeInteger(n) && n>0) ledger[id]=n;
       else if (/^mark:[012]:[^|]+\|.+$/.test(id) && Number.isSafeInteger(n) && n>0) ledger[id]=n;
     }
@@ -263,9 +268,10 @@ const QuestLoop = (() => {
     return true;
   }
   function terms(q,balance) {
-    const gap=Math.max(0,q.price-balance);
+    const gap=Math.max(0,q.price*10-balance*10)/10;
     if (!gap) return {gap:0,needed:0};
-    let left=gap*UNIT-units(q)%UNIT, ms=0;
+    // Quest playtime still awards whole Gold, even with a fractional wallet.
+    let left=Math.ceil(gap)*UNIT-units(q)%UNIT, ms=0;
     for (const part of intervals(q,balance)) {
       const delta=Math.min(left,part.limit);
       ms+=delta*60/part.rate;

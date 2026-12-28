@@ -5,7 +5,7 @@ function mountKeno({available,last,commit,refreshWallet}) {
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const cat=DealerCat.mount(table,reduced);
   const gold=n=>n.toLocaleString("en-US")+" Gold";
-  const times=rate=>(rate/10).toLocaleString("en-US")+"\u00d7";
+  const times=rate=>(rate/100).toLocaleString("en-US")+"\u00d7";
   const label=n=>n+" hit"+(n===1?"":"s");
   const picks=new Set();
   let auto=false, series=null, drawing=false, timer=0, shown=null, source=null;
@@ -35,11 +35,11 @@ function mountKeno({available,last,commit,refreshWallet}) {
       info.textContent="10 numbers drawn from 40";
       return;
     }
-    const amountOut=amount.valueAsNumber/10*row.rate;
+    const outTenths=amount.valueAsNumber/10*row.rate;
     const chance=(100*row.probability).toLocaleString("en-US",{maximumSignificantDigits:4});
-    info.textContent=label(row.hits)+" \u00b7 "+chance+"% chance \u00b7 "+
-      (amount.valueAsNumber>0 && Number.isSafeInteger(amountOut) && amount.valueAsNumber%10===0?
-        gold(amountOut)+" returned":times(row.rate)+" return");
+    info.textContent=(shown?.record.legacy?"Next draw \u00b7 ":"")+label(row.hits)+" \u00b7 "+chance+"% chance \u00b7 "+
+      (amount.valueAsNumber>0 && Number.isSafeInteger(outTenths) && amount.valueAsNumber%10===0?
+        gold(outTenths/10)+" returned":times(row.rate)+" return");
   }
   function payTable() {
     payline=Keno.payouts(risk.value,picks.size);
@@ -54,7 +54,7 @@ function mountKeno({available,last,commit,refreshWallet}) {
       button.disabled=drawing;
       button.setAttribute("aria-label",label(row.hits)+", "+times(row.rate)+" return");
       button.innerHTML="<span>"+label(row.hits)+"</span><b>"+times(row.rate)+"</b>";
-      button.classList.toggle("kn-paid",!!shown && shown.hits===row.hits);
+      button.classList.toggle("kn-paid",!!shown && !shown.record.legacy && shown.hits===row.hits);
       button.onpointerenter=button.onfocus=()=>showOdds(row.hits);
       button.onpointerleave=button.onblur=()=>showOdds(selectedRate);
       button.onclick=()=>{ selectedRate=row.hits; showOdds(selectedRate); };
@@ -88,7 +88,7 @@ function mountKeno({available,last,commit,refreshWallet}) {
     if (drawing) status.textContent="Drawing "+shownCount+" of 10";
     else if (shown) {
       const net=shown.net;
-      status.textContent=(net===0?"Even":(net>0?"+":"\u2212")+gold(Math.abs(net)))+
+      status.textContent=(shown.record.legacy?"Previous rates \u00b7 ":"")+(net===0?"Even":(net>0?"+":"\u2212")+gold(Math.abs(net)))+
         " \u00b7 "+times(shown.rate)+" \u00b7 "+gold(shown.returned)+" returned";
     } else status.textContent=picks.size?"Payouts by hits":"Choose numbers to see payouts";
     table.dataset.phase=drawing?"drawing":!shown?"ready":shown.net>0?"win":shown.net<0?"loss":"push";

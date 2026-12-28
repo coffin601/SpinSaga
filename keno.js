@@ -1,7 +1,55 @@
-// Multipliers in tenths, indexed by difficulty, number of picks and matches.
-// Each ticket costs a multiple of 10 Gold. All credits are exact integers.
+// Stake Originals' published Keno math (https://stake.com/casino/games/keno).
+// Rate in hundredths by mode, number picked, then matches starting at zero.
 const Keno=(()=>{
   const tables={
+    classic:[null,
+      [0,396],
+      [0,190,450],
+      [0,100,310,1040],
+      [0,80,180,500,2250],
+      [0,25,140,410,1650,3600],
+      [0,0,100,368,700,1650,4000],
+      [0,0,47,300,450,1400,3100,6000],
+      [0,0,0,220,400,1300,2200,5500,7000],
+      [0,0,0,155,300,800,1500,4400,6000,8500],
+      [0,0,0,140,225,450,800,1700,5000,8000,10000]],
+    low:[null,
+      [70,185],
+      [0,200,380],
+      [0,110,138,2600],
+      [0,0,220,790,9000],
+      [0,0,150,420,1300,30000],
+      [0,0,110,200,620,10000,70000],
+      [0,0,110,160,350,1500,22500,70000],
+      [0,0,110,150,200,550,3900,10000,80000],
+      [0,0,110,130,170,250,750,5000,25000,100000],
+      [0,0,110,120,130,180,350,1300,5000,25000,100000]],
+    medium:[null,
+      [40,275],
+      [0,180,510],
+      [0,0,280,5000],
+      [0,0,170,1000,10000],
+      [0,0,140,400,1400,39000],
+      [0,0,0,300,900,18000,71000],
+      [0,0,0,200,700,3000,40000,80000],
+      [0,0,0,200,400,1100,6700,40000,90000],
+      [0,0,0,200,250,500,1500,10000,50000,100000],
+      [0,0,0,160,200,400,700,2600,10000,50000,100000]],
+    high:[null,
+      [0,396],
+      [0,0,1710],
+      [0,0,0,8150],
+      [0,0,0,1000,25900],
+      [0,0,0,450,4800,45000],
+      [0,0,0,0,1100,35000,71000],
+      [0,0,0,0,700,9000,40000,80000],
+      [0,0,0,0,500,2000,27000,60000,90000],
+      [0,0,0,0,400,1100,5600,50000,80000,100000],
+      [0,0,0,0,350,800,1300,6300,50000,80000,100000]]
+  };
+
+  // Pre-update tickets used tenths. Only read these to display settled history.
+  const legacyTenths={
     classic:[null,
       [3,30],
       [0,17,56],
@@ -66,10 +114,10 @@ const Keno=(()=>{
       new Set(numbers).size===numbers.length && Array.from(numbers).every(n=>Number.isInteger(n)&&n>=1&&n<=40);
   }
   function allowed(stake,risk,picks,balance){
-    if(!Number.isSafeInteger(balance) || !Number.isSafeInteger(stake) || stake<10 || stake%10 || stake>balance ||
+    if(typeof balance!=="number" || !Number.isSafeInteger(balance*10) || !Number.isSafeInteger(stake) || stake<10 || stake%10 || stake>balance ||
       typeof risk!=="string" || !Object.hasOwn(tables,risk) || !valid(picks)) return false;
-    const max=stake/10*tables[risk][picks.length].at(-1);
-    return Number.isSafeInteger(max*60000) && Number.isSafeInteger(balance-stake+max);
+    const maxTenths=stake/10*tables[risk][picks.length].at(-1);
+    return Number.isSafeInteger(maxTenths*6000) && Number.isSafeInteger((balance*10-stake*10)+maxTenths);
   }
   // A new pool on each call. Discard the uneven tail of the random range.
   function sample(count=10){
@@ -86,20 +134,22 @@ const Keno=(()=>{
   function score(record){
     const {picks,draw,risk,stake}=record;
     const hits=draw.filter(n=>picks.includes(n)).length;
-    const rate=tables[risk][picks.length][hits];
-    const returned=stake/10*rate;
-    return {record,hits,rate,returned,net:returned-stake};
+    const rate=record.legacy?legacyTenths[risk][picks.length][hits]*10:tables[risk][picks.length][hits];
+    // The 10-Gold stake step makes every credit exact in tenths of Gold.
+    const tenths=stake/10*rate;
+    return {record,hits,rate,returned:tenths/10,net:(tenths-stake*10)/10};
   }
   function draw(stake,risk,picks,balance){
     if(!allowed(stake,risk,picks,balance)) return null;
-    return score({id:crypto.randomUUID(),stake,risk,picks:[...picks],draw:sample()});
+    return score({id:"keno-"+crypto.randomUUID(),stake,risk,picks:[...picks],draw:sample()});
   }
   // Saved results are display-only. Reject records without a matching ledger entry.
   function restore(raw,journal){
-    if(!raw || typeof raw.id!=="string" || !/^[a-f0-9-]{36}$/.test(raw.id) ||
+    if(!raw || typeof raw.id!=="string" || !/^(?:keno-)?[a-f0-9-]{36}$/.test(raw.id) ||
       !allowed(raw.stake,raw.risk,raw.picks,raw.stake) || !valid(raw.draw) || raw.draw.length!==10) return null;
     const {id,stake,risk,picks,draw}=raw;
     const ticket={id,stake,risk,picks,draw};
+    if(!id.startsWith("keno-")) ticket.legacy=true;
     return journal?.["round:"+id]===score(ticket).net ? ticket : null;
   }
   return {sample,payouts,allowed,draw,restore,score};
