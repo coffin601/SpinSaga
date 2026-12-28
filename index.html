@@ -11,7 +11,8 @@
 <script src="release-data.js?v=2"></script>
 <script src="quest-loop.js?v=12"></script>
 <script src="blackjack.js"></script>
-<script src="blackjack-table.js?v=2"></script>
+<script src="blackjack-dealer.js?v=1"></script>
+<script src="blackjack-table.js?v=3"></script>
 <script src="demo.js?v=sync2"></script>
 <script src="cloud-config.js"></script>
 <script src="supabase.js"></script>
@@ -3660,6 +3661,7 @@ body::before, body::after { content:none !important; display:none !important; }
             <div class="bj-rule"><span>Blackjack pays</span><b>3 to 2</b></div>
             <div class="bj-portrait">
               <img src="blackjackcat.png" alt="Your tuxedo cat dealer in a burgundy vest">
+              <button type="button" class="bj-pet" aria-label="Pet the Blackjack dealer" hidden></button>
             </div>
             <div class="bj-rule"><span>Dealer stands</span><b>on all 17s</b></div>
           </div>
@@ -13271,7 +13273,7 @@ body { overscroll-behavior:none !important; }
 
 <link rel="stylesheet" href="cloud.css?v=plain2">
 <link rel="stylesheet" href="casino.css">
-<link rel="stylesheet" href="blackjack.css?v=2">
+<link rel="stylesheet" href="blackjack.css?v=3">
 <style id="casino-styles">
 #view-casino .casino-wallet {
   grid-area:1/1;justify-self:end;margin-right:6px;max-width:26%;box-sizing:border-box;

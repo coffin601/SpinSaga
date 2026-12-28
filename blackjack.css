@@ -54,10 +54,18 @@
   box-shadow:inset 0 0 20px #df955220,0 0 24px #e2a4561a;
 }
 .bj-portrait::after {inset:3% -2% -12%;border-color:#d3aa6445;z-index:-1}
-.bj-portrait img {
+.bj-portrait img,.bj-portrait canvas {
   position:absolute;height:99%;width:auto;max-width:none;left:50%;top:1%;
   transform:translateX(-50%);object-fit:contain;z-index:2;
   mask-image:radial-gradient(ellipse 46% 60% at 50% 47%,black 76%,transparent 98%);
+}
+.bj-portrait canvas,.bj-portrait.is-live img {opacity:0}
+.bj-portrait.is-live canvas {opacity:1}
+.bj-portrait img,.bj-portrait canvas {pointer-events:none}
+#blackjack-table .bj-portrait button.bj-pet {
+  position:absolute;inset:3% 14% 4%;z-index:3;cursor:pointer;
+  transform:none;border:0;box-shadow:none;border-radius:50%;background:transparent;
+  height:auto;min-height:0;padding:0;
 }
 .bj-rule {
   text-shadow:0 1px 8px #10061b;

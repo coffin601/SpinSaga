@@ -4,6 +4,7 @@ function mountBlackjack({available,pending,commit,refreshWallet}) {
   const moves=table.querySelectorAll("[data-move]"), deal=$("bj-deal");
   const gold=n=>n.toLocaleString("en-US")+" Gold";
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  const dealerCat=typeof DealerCat==="undefined" ? {play(){}} : DealerCat.mount(table,reduced);
   let current=null, source=null, busy=false, generation=0, dealDelay=false;
   const ranks=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
   const suits=["spades","hearts","diamonds","clubs"];
@@ -173,6 +174,7 @@ function mountBlackjack({available,pending,commit,refreshWallet}) {
     table.hidden=false;
     $("view-casino").scrollTop=0;
     source=pending();
+    dealerCat.play("hello");
     if (source) amount.value=source.bet;
     const r=source?Blackjack.replay(source):null;
     renderCards(r);
@@ -198,6 +200,7 @@ function mountBlackjack({available,pending,commit,refreshWallet}) {
       controls();
       table.dataset.phase="moving";
       $("bj-status").textContent=action==="deal"?"Dealing":action==="split"?"Splitting":r.over?"Revealing hand":"Drawing";
+      dealerCat.play("cards");
       await animateRound(r,action);
     } finally {
       if (generation===turn) {
@@ -209,6 +212,7 @@ function mountBlackjack({available,pending,commit,refreshWallet}) {
             setTimeout(()=>{ dealDelay=false; if (!table.hidden) controls(); },320);
           }
           finish(r);
+          if (r.over) dealerCat.play(table.dataset.phase);
           refreshWallet();
           if (!reduced.matches && table.animate) {
             $("bj-status").animate([{opacity:0,transform:"translateY(5px)"},{opacity:1,transform:"none"}],240);
