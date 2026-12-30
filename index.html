@@ -10,7 +10,7 @@
 <script src="chapter-ranks.js?v=regalia3"></script>
 <script src="chapter-gold.js"></script>
 <script src="release-data.js?v=2"></script>
-<script src="quest-loop.js?v=15"></script>
+<script src="quest-loop.js?v=16"></script>
 <script src="blackjack.js?v=2"></script>
 <script src="poker.js?v=1"></script>
 <script src="keno.js?v=4"></script>
@@ -3624,6 +3624,31 @@ body::before, body::after { content:none !important; display:none !important; }
         </output>
       </header>
       <div id="casino-lobby" hidden>
+        <section class="casino-stats" aria-labelledby="casino-stats-title">
+          <div class="stats-heading">
+            <h2 id="casino-stats-title">
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M4 16v-5m6 5V4m6 12V8"/>
+              </svg>Lifetime stats
+            </h2>
+            <button type="button" id="casino-breakdown" aria-expanded="false" aria-controls="casino-results">
+              By game<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 8 5 5 5-5"/></svg>
+            </button>
+          </div>
+          <dl class="stats-totals">
+            <div><dt>Total wagered</dt><dd id="casino-wagered"></dd></div>
+            <div><dt>Net profit</dt><dd id="casino-net"></dd></div>
+            <div><dt>Rounds played</dt><dd id="casino-rounds"></dd></div>
+            <div><dt>Biggest win</dt><dd id="casino-best"></dd></div>
+          </dl>
+          <div id="casino-results" hidden>
+            <table aria-label="Lifetime casino results by game">
+              <thead><tr><th scope="col">Game</th><th scope="col">Wagered</th><th scope="col">Net profit</th><th scope="col">Wins / Losses / Ties</th></tr></thead>
+              <tbody id="casino-rows"></tbody>
+            </table>
+            <p>Only settled rounds count. Net profit is Gold returned minus Gold wagered. Biggest win is the most profit from one round. Split hands count as one round.</p>
+          </div>
+        </section>
         <div class="casino-toolbar">
           <div class="casino-filters" role="group" aria-label="Game category">
             <button type="button" data-category="all" aria-pressed="true">
@@ -4154,7 +4179,7 @@ body::before, body::after { content:none !important; display:none !important; }
 
   // ---------------------------------------------------------------- state
   var S = { selected: PLATFORMS.map(function(p){return p[0];}), saved: new Set(), played: new Set(), hidden: new Set(),
-    recent: [], tab: "search", query: "", blackjack:null, poker:null, keno:null, estimates: {}, journal: {}, gold: ChapterGold.clean(), lastChapter: 0, challenge: null, log: [], trash: [], chOn: true, spinPools: [], packData: { packs: [], badges: [], equipped: [] } };
+    recent: [], tab: "search", query: "", blackjack:null, poker:null, keno:null, wagers:{}, estimates: {}, journal: {}, gold: ChapterGold.clean(), lastChapter: 0, challenge: null, log: [], trash: [], chOn: true, spinPools: [], packData: { packs: [], badges: [], equipped: [] } };
   // A blind spin saves the whole chapter before the wheel reveals its pick.
   var picked = null, wheelSpins = 0, lastSpinIndex = null;
   var poolSearchQuery = "", poolVisibleLimit = 8;
@@ -4227,7 +4252,7 @@ body::before, body::after { content:none !important; display:none !important; }
         selected: S.selected, tab: S.tab, chOn: S.chOn,
         saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
         hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools),
-        blackjack:S.blackjack, poker:S.poker, keno:S.keno, estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean), packData: cleanPackData(S.packData)
+        blackjack:S.blackjack, poker:S.poker, keno:S.keno, wagers:S.wagers, estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean), packData: cleanPackData(S.packData)
       });
       sagaStore.setItem(STORE_KEY,payload); storedCore=payload;
       localSaveFailureShown = false; return true;
@@ -4278,6 +4303,7 @@ body::before, body::after { content:none !important; display:none !important; }
     S.keno=d.keno ? Keno.restore(d.keno,d.journal) : null;
     applyEstimates(QuestLoop.cleanEstimates(d.estimates));
     S.journal=QuestLoop.clean(d.journal); S.gold = ChapterGold.clean(d.gold);
+    S.wagers=QuestLoop.cleanWagers(d.wagers,S.journal);
     renumberChapters();
     logPage = 0;
     logEdit = null;
@@ -6303,10 +6329,43 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   $("casino-entrance").addEventListener("animationend", onCasinoTransition);
   $("casino-entrance").addEventListener("animationcancel", onCasinoTransition);
+  $("casino-breakdown").addEventListener("click", function () {
+    const results=$("casino-results");
+    results.hidden=!results.hidden;
+    this.setAttribute("aria-expanded",String(!results.hidden));
+  });
+  let lastWagers;
+  function renderCasinoStats() {
+    if (lastWagers===S.wagers) return;
+    const stats=QuestLoop.casinoStats(S);
+    const fmt=n=>n.toLocaleString("en-US");
+    function profit(el,net) {
+      el.textContent=(net>0?"+":"")+goldLabel(net);
+      el.dataset.sign=net>0?"gain":net<0?"loss":"even";
+    }
+    $("casino-wagered").textContent=goldLabel(stats.total.wagered);
+    profit($("casino-net"),stats.total.net);
+    $("casino-rounds").textContent=fmt(stats.total.rounds);
+    $("casino-best").textContent=goldLabel(stats.total.best);
+    const rows=$("casino-rows");
+    rows.replaceChildren();
+    for (const game of lobbyGames) {
+      const row=rows.insertRow(), result=stats[game.dataset.game];
+      const name=document.createElement("th");
+      name.scope="row";
+      name.textContent=game.querySelector("h2").textContent;
+      row.append(name);
+      row.insertCell().textContent=goldLabel(result.wagered);
+      profit(row.insertCell(),result.net);
+      row.insertCell().textContent=[result.wins,result.losses,result.ties].map(fmt).join(" / ");
+    }
+    lastWagers=S.wagers;
+  }
   function renderCasinoBalance() {
     if (blackjackTable.animating() || pokerTable.animating() || kenoTable.animating()) return;
     const amount = $("casino-balance"), label = goldLabel(questBalance());
     if (amount.textContent !== label) amount.textContent = label;
+    renderCasinoStats();
     blackjackTable.refresh();
     pokerTable.refresh();
     kenoTable.refresh();
@@ -6614,14 +6673,15 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   // Call once per settled round with its stable id and gross return (including stake).
   // The balance and the current Quest's loss counter share one save transaction.
-  function settleCasinoRound(id,stake,returned) {
+  function settleCasinoRound(id,stake,returned,game,wagered=stake) {
     if (rolling) return false;
-    const {challenge,journal}=S;
+    const {challenge,journal,wagers}=S;
     const result=QuestLoop.roundResult(challenge?.quest,journal,questBalance(),id,stake,returned);
     if (!result) return false;
     S.journal=result.journal;
+    if (game) S.wagers={...wagers,["round:"+id]:[game,wagered]};
     if (result.quest) S.challenge={...challenge,quest:result.quest};
-    if (!persistCore()) {S.journal=journal; S.challenge=challenge; return false;}
+    if (!persistCore()) {S.journal=journal; S.wagers=wagers; S.challenge=challenge; return false;}
     if (privateSave) privateSave.touch();
     renderCasinoBalance(); renderChallenge();
     return true;
@@ -6633,7 +6693,7 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!round) return null;
     const previous=S.keno;
     S.keno=round.record;
-    if (!settleCasinoRound(round.record.id,stake,round.returned)) {
+    if (!settleCasinoRound(round.record.id,stake,round.returned,"keno")) {
       S.keno=previous;
       return null;
     }
@@ -6655,7 +6715,9 @@ body::before, body::after { content:none !important; display:none !important; }
     if (!round) return null;
     if (round.over) {
       S[key]=null;
-      if (!settleCasinoRound(round.record.id,round.stake,round.returned)) {
+      // Folding releases the reserved Play bet. Only the ante and side bet were wagered.
+      const wagered=key==="poker" && round.folded ? round.stake-round.record.ante : round.stake;
+      if (!settleCasinoRound(round.record.id,round.stake,round.returned,key,wagered)) {
         S[key]=old;
         return null;
       }
@@ -6965,8 +7027,9 @@ body::before, body::after { content:none !important; display:none !important; }
       bridge = typeof rawBridge === "string" ? sgdbNormalizeBridgeURL(rawBridge) : null;
       if (bridge === null) bridge = null;
     }
+    const journal=QuestLoop.clean(d.journal);
     return { prefs:preferences(d.prefs||{}), companion:d.companion?Familiar.clean(d.companion):null, selected: srt(d.selected), saved: srt(d.saved), played: srt(d.played), hidden: srt(d.hidden), spinPools: cleanSpinPools(d.spinPools), packData: cleanPackData(d.packData),
-      recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), blackjack:d.blackjack ? Blackjack.pending(d.blackjack,d.journal) : null, poker:d.poker ? Poker.pending(d.poker,d.journal) : null, keno:d.keno ? Keno.restore(d.keno,d.journal) : null, estimates:QuestLoop.cleanEstimates(d.estimates), journal:QuestLoop.clean(d.journal), gold: ChapterGold.clean(d.gold), lastChapter: chapterNumber(d.lastChapter), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
+      recent: (Array.isArray(d.recent) ? d.recent : []).slice(0, 30), blackjack:d.blackjack ? Blackjack.pending(d.blackjack,d.journal) : null, poker:d.poker ? Poker.pending(d.poker,d.journal) : null, keno:d.keno ? Keno.restore(d.keno,d.journal) : null, estimates:QuestLoop.cleanEstimates(d.estimates), journal, wagers:QuestLoop.cleanWagers(d.wagers,journal), gold: ChapterGold.clean(d.gold), lastChapter: chapterNumber(d.lastChapter), challenge: d.challenge && d.challenge.k ? d.challenge : null, log: ent(d.log), trash: ent(d.trash), rax: raxNorm(d.rax), chOn:!!d.chOn, controller:d.controller!==false, sgdbBridge: bridge };
   }
   function syState() { return syNorm(backupObject()); }
   function syStr(d) { return JSON.stringify(syNorm(d)); }
@@ -7119,13 +7182,15 @@ body::before, body::after { content:none !important; display:none !important; }
     var recent = mergeRecent(B.recent, L.recent, R.recent);
     // A settled chapter takes precedence over a stale active copy of its wallet entry.
     const journal=mergeMap(B.journal,L.journal,R.journal);
+    // Union immutable round records by ID. syNorm drops any without a surviving wallet entry.
+    const wagers={...B.wagers,...R.wagers,...L.wagers};
     for (const c of log.concat(trash)) {
       const q=c.quest;
       if (q && (c.s==="done" || c.s==="released") && Array.isArray(q.sessions)) journal[q.id]=QuestLoop.settledGold(c);
     }
     if(ch?.quest && Array.isArray(ch.quest.sessions)) journal[ch.quest.id]=QuestLoop.earned(ch.quest);
     return syNorm({ prefs:{tab:pick(B.prefs.tab,L.prefs.tab,R.prefs.tab),collapsed:pick(B.prefs.collapsed,L.prefs.collapsed,R.prefs.collapsed),drawers:mergeMap(B.prefs.drawers,L.prefs.drawers,R.prefs.drawers)}, companion:(L.companion||R.companion)?Familiar.merge(L.companion,R.companion):null, selected: mergeSelection(B.selected, L.selected, R.selected), saved: mergeSet(B.saved, L.saved, R.saved), played: mergeSet(B.played, L.played, R.played),
-      hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, blackjack:pick(B.blackjack,L.blackjack,R.blackjack), poker:pick(B.poker,L.poker,R.poker), keno:pick(B.keno,L.keno,R.keno), estimates:mergeMap(B.estimates,L.estimates,R.estimates), journal, gold: ChapterGold.merge(L.gold,R.gold), lastChapter: Math.max(B.lastChapter,L.lastChapter,R.lastChapter), challenge: ch, log: log, trash: trash.slice(0, 100),
+      hidden: mergeSet(B.hidden, L.hidden, R.hidden), recent: recent, blackjack:pick(B.blackjack,L.blackjack,R.blackjack), poker:pick(B.poker,L.poker,R.poker), keno:pick(B.keno,L.keno,R.keno), estimates:mergeMap(B.estimates,L.estimates,R.estimates), journal, wagers, gold: ChapterGold.merge(L.gold,R.gold), lastChapter: Math.max(B.lastChapter,L.lastChapter,R.lastChapter), challenge: ch, log: log, trash: trash.slice(0, 100),
       rax: { map: mergeMap(B.rax.map, L.rax.map, R.rax.map), noset: mergeMap(B.rax.noset, L.rax.noset, R.rax.noset), skip: mergeMap(B.rax.skip, L.rax.skip, R.rax.skip) },
       spinPools: mergeSpinPools(B.spinPools, L.spinPools, R.spinPools), packData: mergePackData(L.packData, R.packData),
       chOn:pick(B.chOn,L.chOn,R.chOn),controller:pick(B.controller,L.controller,R.controller), sgdbBridge: pick(B.sgdbBridge, L.sgdbBridge, R.sgdbBridge) });
@@ -7175,7 +7240,7 @@ body::before, body::after { content:none !important; display:none !important; }
       selected: S.selected,
       saved: Array.from(S.saved).map(keyOf), played: Array.from(S.played).map(keyOf),
       hidden: Array.from(S.hidden).map(keyOf), recent: S.recent.map(keyOf), spinPools: cleanSpinPools(S.spinPools), packData: cleanPackData(S.packData),
-      blackjack:S.blackjack, poker:S.poker, keno:S.keno, estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean),
+      blackjack:S.blackjack, poker:S.poker, keno:S.keno, wagers:S.wagers, estimates:S.estimates, journal:S.journal, gold: S.gold, lastChapter: S.lastChapter, challenge: challengeOut(S.challenge), log: S.log.map(challengeOut).filter(Boolean), trash: S.trash.map(trashOut).filter(Boolean),
       rax: raxNorm({ map: raManual, noset: raNoSet, skip: raSkip }),
       chOn:S.chOn, controller:controllerControlsEnabled!==false, sgdbBridge: sgdbBridgeSyncValue
     };
@@ -13519,7 +13584,7 @@ body { overscroll-behavior:none !important; }
 <link rel="stylesheet" href="citadel.css?v=sky-nav4">
 
 <link rel="stylesheet" href="cloud.css?v=plain2">
-<link rel="stylesheet" href="casino.css?v=2">
+<link rel="stylesheet" href="casino.css?v=3">
 <link rel="stylesheet" href="blackjack.css?v=7">
 <link rel="stylesheet" href="keno.css?v=2">
 <style id="casino-styles">

@@ -79,6 +79,8 @@ assert.equal(box.playKeno(10,"high",[1]),null);
 assert.equal(S.keno,saved);
 assert.equal(box.questBalance(),89.6);
 let stored=JSON.stringify({journal:S.journal,keno:saved});
+assert.deepEqual(Q.casinoStats(S).keno,
+  {rounds:2,wagered:20,net:19.6,best:29.6,wins:1,losses:1,ties:0});
 const start=page.indexOf("  function persistCore()");
 const state={estimates:{}},reload={S:state,Keno:K,QuestLoop:Q,ChapterGold:box.ChapterGold,
   storedCore:stored,STORE_KEY:"demo",NAMES:{},byKey:{},games:[],keyOf:String,
@@ -90,6 +92,8 @@ state.keno=null;
 reload.restore();
 assert.deepEqual(JSON.parse(JSON.stringify(state.keno)),saved);
 assert.deepEqual(JSON.parse(JSON.stringify(state.journal)),S.journal);
+// Even the last verifiable ticket in a pre-tracking save must stay excluded.
+assert.equal(Q.casinoStats(state).total.rounds,0);
 for (const src of ["casino-dealers.jpg","keno.js","keno-table.js","keno.css","blackjack-dealer.js","blackjack.css","interface.css"]) {
   const url=page.match(new RegExp('(?:src|href)="('+src+'[^"]*)"'))[1];
   assert(worker.includes('"'+url+'"'),"Missing offline asset "+src);

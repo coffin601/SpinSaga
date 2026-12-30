@@ -158,6 +158,54 @@
 #view-casino .casino-head .casino-wallet {max-width:55%}
 #casino-lobby {font:600 15px/1.4 var(--lobby-font);color:#f1f6ff}
 #casino-lobby [hidden] {display:none!important}
+#casino-lobby .casino-stats {
+  margin-top:clamp(16px,2.6vh,26px);padding:8px clamp(14px,2vw,24px) 18px;
+  border:1px solid #37506d;border-radius:15px;
+  background:linear-gradient(110deg,#1a304d,#111f36);font-variant-numeric:tabular-nums;
+  box-shadow:inset 0 1px #ffffff08,0 6px 18px #070f1c33;
+}
+#casino-lobby .stats-heading,#casino-lobby .stats-heading h2 {
+  display:flex;align-items:center;gap:8px;justify-content:space-between;
+}
+#casino-lobby .stats-heading h2 {
+  margin:0;font:700 17px/1.3 var(--lobby-font);letter-spacing:-.02em;color:#f6f8ff;
+}
+#casino-lobby .stats-heading h2 svg {width:20px;height:20px;color:#ffd589}
+#casino-lobby #casino-breakdown {gap:5px;color:#c4dafa;padding:0 10px;margin-right:-8px}
+#casino-lobby #casino-breakdown:hover {background:#304966;color:white}
+#casino-breakdown[aria-expanded=true] svg {transform:rotate(180deg)}
+#casino-lobby .stats-totals {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0 0;
+}
+#casino-lobby .stats-totals div+div {border-left:1px solid #3b506a;padding-left:clamp(14px,2vw,28px)}
+#casino-lobby .stats-totals dt {color:#bbcee5;font:500 14px/1.35 var(--lobby-font)}
+#casino-lobby .stats-totals dd {
+  margin:3px 0 0;color:#f3f7ff;overflow-wrap:anywhere;
+  font:700 clamp(17px,2vw,23px)/1.25 var(--lobby-font);font-variant-numeric:tabular-nums;
+}
+#casino-lobby #casino-wagered {color:#ffe1a0}
+#casino-lobby .casino-stats [data-sign=gain] {color:#78edc8}
+#casino-lobby .casino-stats [data-sign=loss] {color:#ffa7ae}
+#casino-results table {width:100%;margin-top:18px;border-collapse:collapse;font-size:14px}
+#casino-results :is(td,th) {padding:9px 0 9px 8px;text-align:right;border-top:1px solid #364a63}
+#casino-results th:first-child {text-align:left;padding-left:0}
+#casino-results thead th,#casino-results p {color:#bbcee5;font:500 13px/1.45 var(--lobby-font)}
+#casino-results p {margin:8px 0 0}
+@media(max-width:720px) {
+  #casino-lobby .stats-totals {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+  #casino-lobby .stats-totals div:nth-child(odd) {border:0;padding:0}
+  #casino-lobby .stats-totals dt {font-size:13px}
+  #casino-results table {font-size:13px;table-layout:fixed}
+  #casino-results :is(th,td) {overflow-wrap:anywhere;padding-left:4px}
+}
+@media(max-width:520px) {
+  #casino-results table,#casino-results tbody,#casino-results thead {display:block}
+  #casino-results tr {display:grid;grid-template-columns:1.1fr 1fr 1fr}
+  #casino-results thead th:last-child {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #casino-results tbody td:last-child {grid-column:1/-1;border:none;padding:0 0 8px;color:#c4dafa}
+  #casino-results tbody td:last-child:before {content:"Wins / Losses / Ties";float:left;font-weight:500}
+  #casino-lobby .stats-heading h2 {font-size:15px}
+}
 #casino-lobby .casino-toolbar {
   display:flex;justify-content:space-between;align-items:center;gap:16px;
   margin:clamp(22px,3.7vh,36px) 0 25px;

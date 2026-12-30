@@ -186,6 +186,40 @@ const QuestLoop = (() => {
     if (!Number.isFinite(lossUnits) || lossUnits>Number.MAX_SAFE_INTEGER) return null;
     return {journal:{...journal,[key]:net},quest:q?{...q,lossUnits}:null};
   }
+  // Only rounds settled with a wager record count toward lifetime stats.
+  // The journal remains the single source of truth for each round's net.
+  const casinoGames = ["blackjack","poker","keno"];
+  function cleanWagers(raw,journal) {
+    const wagers={};
+    for (const [key,entry] of Object.entries(raw||{})) {
+      if (!key.startsWith("round:") || !Object.hasOwn(journal,key) ||
+          !Array.isArray(entry) || entry.length!==2) continue;
+      const [game,amount]=entry;
+      if (!casinoGames.includes(game) || (game==="keno")!==kenoId(key.slice(6)) ||
+          !Number.isSafeInteger(amount) || amount<1 || journal[key]<-amount) continue;
+      wagers[key]=[game,amount];
+    }
+    return wagers;
+  }
+  function casinoStats({wagers,journal}) {
+    const empty=()=>({rounds:0,wagered:0,net:0,best:0,wins:0,losses:0,ties:0});
+    const stats={total:empty()};
+    for (const game of casinoGames) stats[game]=empty();
+    for (const [key,[game,amount]] of Object.entries(wagers||{})) {
+      const net=journal[key];
+      for (const row of [stats.total,stats[game]]) {
+        row.rounds++;
+        row.wagered+=amount;
+        row.net+=Math.round(net*10); // Sum fractional Keno results in tenths.
+        row.best=Math.max(row.best,net);
+        if (net>0) row.wins++;
+        else if (net<0) row.losses++;
+        else row.ties++;
+      }
+    }
+    for (const row of Object.values(stats)) row.net/=10;
+    return stats;
+  }
   // Old saves can contain previously paid credits. Their journal entries
   // remain part of the wallet, but no new credits are generated.
   const legacyCredit=q=>q.legacyCredit ?? (q.collected||[]).reduce((a,b)=>a+b,0);
@@ -360,6 +394,6 @@ const QuestLoop = (() => {
     }
     return {gap,needed:Math.ceil(ms/1000)};
   }
-  return {UNIT,dailySteps,dailyBase,dailyTotal,streakStep,streakCap,localDay,daily,validHours,cleanEstimates,reprice,units,intervals,project,roundResult,redemption,settledGold,mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
+  return {UNIT,dailySteps,dailyBase,dailyTotal,streakStep,streakCap,localDay,daily,validHours,cleanEstimates,reprice,units,intervals,project,roundResult,cleanWagers,casinoStats,redemption,settledGold,mastery,setIndex,eligible,ratings,valuation,quote,create,freshPool,clock,seconds,playGold,earned,legacyCredit,snapshot,elapsed,valid,clean,addSession,terms};
 })();
 if (typeof module!=="undefined") module.exports=QuestLoop;

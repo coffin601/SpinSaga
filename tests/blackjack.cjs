@@ -189,6 +189,9 @@ assert.equal(box.questBalance(),65);
 assert.equal(move("stand").returned,90);
 assert.equal(box.questBalance(),155);
 assert.equal(Object.keys(S.journal).length,5);
+// Lost hand, natural, split + double and four split hands + double.
+assert.deepEqual(Q.casinoStats(S).blackjack,
+  {rounds:4,wagered:100,net:55,best:40,wins:3,losses:1,ties:0});
 assert.equal(S.blackjack,null);
 for(let i=0;i<1000;i++) {
   let r=B.deal(10,40);
