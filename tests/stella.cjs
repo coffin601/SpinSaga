@@ -44,7 +44,31 @@ vm.runInNewContext(read("familiar-live/rig.js"),env);
   assert.equal(script.src,"familiar-live/live2dcubismcore.min.js");
   assert.equal(cat.dataset.live,"atlas");
   assert.equal(canvas.width,416);
-  rig.pause(false);
+  // On reload the first callback can contain two positions, first below the
+  // viewport, then visible. Test both sides of the asynchronous rig handoff.
+  const companion=read("companion.js");
+  const part=(a,b)=>companion.slice(companion.indexOf(a),companion.indexOf(b,companion.indexOf(a)));
+  let notify;
+  const home={
+    cat,document:{hidden:false},visible:true,pose:"idle",player:{pause(){}},
+    IntersectionObserver:class {
+      constructor(fn){notify=(...states)=>fn(states.map(isIntersecting=>({isIntersecting})))}
+      observe(target){assert.equal(target,cat)}
+    }
+  };
+  vm.runInNewContext(part("  function pause()", "  function move()")+
+    part("  new IntersectionObserver(", "  if(typeof familiarRig"),home);
+  notify(false,true);
+  home.use(rig);
+  assert(next,"a visible Stella must start on reload without user input");
+  notify(true,false);
+  assert(!next,"an offscreen Stella should pause");
+  home.document.hidden=true;
+  notify(false,true);
+  assert(!next,"background tabs must stay paused");
+  home.document.hidden=false;
+  notify(false,true);
+  assert(next,"returning Home should resume playback");
   rig.play("pet");
   const initial=skin.length;
   for(let i=1;i<=120;i++){

@@ -165,7 +165,12 @@ function mountFamiliar({save,art,game}){
   const observer=new MutationObserver(move);
   homes.forEach(h=>observer.observe(h,{attributes:true,attributeFilter:['hidden']}));
   draw();move();play('idle');pause();
-  new IntersectionObserver(([e])=>{visible=e.isIntersecting;pause()}).observe(cat);
+  // Home can finish layout before the first observer callback. The same
+  // batch can include both the initial offscreen position and the visible perch.
+  new IntersectionObserver(entries=>{
+    visible=entries[entries.length-1].isIntersecting;
+    pause();
+  }).observe(cat);
   function use(playerNext){player.pause(true);player=playerNext;player.play(pose);pause()}
   if(typeof familiarRig==='function')familiarRig(cat,()=>use(painted)).then(use).catch(error=>{
     console.warn("Stella animation unavailable",error.message);
