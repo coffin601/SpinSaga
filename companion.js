@@ -167,7 +167,10 @@ function mountFamiliar({save,art,game}){
   draw();move();play('idle');pause();
   new IntersectionObserver(([e])=>{visible=e.isIntersecting;pause()}).observe(cat);
   function use(playerNext){player.pause(true);player=playerNext;player.play(pose);pause()}
-  if(typeof familiarRig==='function')familiarRig(cat,()=>use(painted)).then(use).catch(()=>use(painted));
+  if(typeof familiarRig==='function')familiarRig(cat,()=>use(painted)).then(use).catch(error=>{
+    console.warn("Stella animation unavailable",error.message);
+    use(painted);
+  });
   function wake(){
     activity=Date.now();
     if(pose==='sleep')say('You’re back! Did we pick a game yet?','wake');

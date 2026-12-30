@@ -1,29 +1,68 @@
-/* This renderer targets Familiar's seven normal-blended meshes and single atlas. */
-async function familiarRig(cat, fallback, {manual=false}={}) {
-  const root='familiar-live/', canvas=document.createElement('canvas');
-  const load=async(name,json=false)=>{
-    const res=await fetch(root+name);
-    if(!res.ok)throw Error(name);
-    return json?res.json():res.arrayBuffer();
-  };
-  const img=new Image();img.src=root+'texture_00.png?v=stella1';
-  const sleepArt=new Image();sleepArt.src="kitten-motion.webp?v=stella1";
-  const [bytes,motion,limbs]=await Promise.all([load('Familiar.moc3'),load('Curious.motion3.json',true),companionLimbs(root),img.decode(),sleepArt.decode()]);
-  const script=document.getElementById('cubism-core');
-  if(script&&!window.Live2DCubismCore){
+// Development has a local copy of Core. A hosted or offline session may not
+// have Core at all, so don't make smooth animation depend on the network.
+async function familiarModel(root) {
+  if(!window.Live2DCubismCore){
+    const script=document.createElement('script');
+    script.crossOrigin='anonymous';
+    script.integrity='sha384-KshektsgDLeJaInLQF891mST1tYYMpWEuzK4rQ6eYpwBwPohR3CjQEO855CYGgh6';
+    script.src=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+      ?root+'live2dcubismcore.min.js'
+      :'https://cubism.live2d.com/sdk-web/core/06/live2dcubismcore.min.js';
     await new Promise(resolve=>{
-      script.addEventListener('load',resolve,{once:true});
-      script.addEventListener('error',resolve,{once:true});
-      setTimeout(resolve,12000);
+      const timeout=setTimeout(resolve,1200);
+      script.onload=script.onerror=()=>{clearTimeout(timeout);resolve()};
+      document.head.append(script);
     });
   }
   const core=window.Live2DCubismCore;
-  if(!core)throw Error('Cubism Core unavailable');
-  const moc=core.Moc.fromArrayBuffer(bytes), model=core.Model.fromMoc(moc);
+  if(!core)return null;
+  const res=await fetch(root+'Familiar.moc3');
+  if(!res.ok)return null;
+  const model=core.Model.fromMoc(core.Moc.fromArrayBuffer(await res.arrayBuffer()));
   model.update();
-  const d=model.drawables, info=model.canvasinfo;
-  const order=d.ids.map((_,i)=>i).sort((a,b)=>model.renderOrders[a]-model.renderOrders[b]);
-  canvas.width=info.CanvasWidth;canvas.height=info.CanvasHeight;
+  return model;
+}
+
+// Each painted layer has its own origin in the 2048px atlas. When Core is
+// missing use these bounds for the same skin, lids, paw and tail animations.
+function familiarLayers(){
+  const bounds=[
+    [11,11], [435,11], [11,543], [435,547,233,33,136,138],
+    [579,547,90,-15,141,184], [859,11], [11,1075]
+  ];
+  const indices=new Uint16Array([0,1,2,2,1,3]);
+  const layers=bounds.map(([u,v,x=-1,y=-1,w=418,h=526])=>{
+    const uv=[],points=[];
+    for(const [i,j] of [[w,0],[0,0],[w,h],[0,h]]){
+      uv.push((u+i)/2048,1-(v+j)/2048);
+      points.push((x+i-208)/416,(262-y-j)/416);
+    }
+    return {uv:new Float32Array(uv),points:new Float32Array(points)};
+  });
+  return {
+    ids:layers.map((_,i)=>i),vertexUvs:layers.map(l=>l.uv),
+    vertexPositions:layers.map(l=>l.points),indices:layers.map(()=>indices),
+    opacities:layers.map(()=>1)
+  };
+}
+
+/* This renderer targets Familiar's seven normal-blended meshes and single atlas. */
+async function familiarRig(cat, fallback, {manual=false,useCore=true}={}) {
+  const root='familiar-live/', canvas=document.createElement('canvas');
+  const load=async(name)=>{
+    const res=await fetch(root+name);
+    if(!res.ok)throw Error(name);
+    return res.json();
+  };
+  const img=new Image();img.src=root+'texture_00.png?v=stella1';
+  const sleepArt=new Image();sleepArt.src="kitten-motion.webp?v=stella1";
+  const [model,motion,limbs]=await Promise.all([
+    useCore?familiarModel(root).catch(()=>null):null,load('Curious.motion3.json'),
+    companionLimbs(root),img.decode(),sleepArt.decode()
+  ]);
+  const d=model?model.drawables:familiarLayers();
+  const order=model?d.ids.map((_,i)=>i).sort((a,b)=>model.renderOrders[a]-model.renderOrders[b]):[6,5,4,3,2,1,0];
+  canvas.width=416;canvas.height=524;
   const gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false});
   if(!gl)throw Error('WebGL unavailable');
   function program(vertex){
@@ -142,7 +181,7 @@ async function familiarRig(cat, fallback, {manual=false}={}) {
   }
   let pose='idle',age=0,time=0,paused=true,raf=0,last=0,aim=0,focus=0,closed=0,nap=0,lean=0,failed=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const slots=model.parameters.ids;
+  const slots=model?.parameters.ids;
   const set=(id,v)=>model.parameters.values[slots.indexOf(id)]=v;
   const parts=order.map(i=>({i,points:new Float32Array(d.vertexPositions[i].length),head:[0,2,3,4].includes(i)}));
   // The clasp belongs behind the hood as the kitten curls up.
@@ -261,8 +300,10 @@ async function familiarRig(cat, fallback, {manual=false}={}) {
     const jumpY=-.052*Math.max(0,hop);
     const squat=.46*bow+.115*lick+.3*Math.max(0,-hop);
     const tilt=still?0:sample(curves[0],idle)*.38*attentive+focus*3;
-    set('ParamAngleZ',0);set('ParamAngleX',still?0:ear);set('ParamEyeLOpen',1-closed);
-    model.update();
+    if(model){
+      set('ParamAngleZ',0);set('ParamAngleX',still?0:ear);set('ParamEyeLOpen',1-closed);
+      model.update();
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(mesh.p);gl.bindTexture(gl.TEXTURE_2D,atlas);
     gl.uniform1f(doze,nap);
@@ -272,12 +313,15 @@ async function familiarRig(cat, fallback, {manual=false}={}) {
     const c=Math.cos(angle),s=Math.sin(angle);
     gl.uniform1f(lid,closed);gl.uniform1f(fold,pawWeight);
     for(const {i,points,head} of parts){
+      if(i===0 && closed<=.01)continue;
       region(i);
       const a=d.vertexPositions[i];
+      // Keep the base of each ear tucked under the hood as the tips turn.
+      const twitch=!model&&!still&&(i===3||i===4)?(i===3?Math.max(0,ear):Math.min(0,ear))*.005:0;
       for(let k=0;k<a.length;k+=2){
         const x=a[k],y=a[k+1];
         if(head){
-          points[k]=x;
+          points[k]=x+twitch*Math.max(0,y-.30);
           points[k+1]=y-(lowered+jumpY)*524/416;
         }else{
           points[k]=x;
@@ -306,14 +350,18 @@ async function familiarRig(cat, fallback, {manual=false}={}) {
     gl.bindTexture(gl.TEXTURE_2D,surface);draw(body,skin,xy,visibility);
     if(!still)dream(settle);
     if(pawWeight>0)display(limbs.gesture(pose,age,pawWeight));
-    cat.style.setProperty('--ax',(50+100*(headX+.05*c+.216*s))+'%');
-    cat.style.setProperty('--ay',(30.55+100*(lowered+lift+jumpY+.04*s-.1755*c))+'%');
-    cat.style.setProperty('--tilt',angle+'rad');
+    if(cat.querySelector('.jewel,.finery')){
+      cat.style.setProperty('--ax',(50+100*(headX+.05*c+.216*s))+'%');
+      cat.style.setProperty('--ay',(30.55+100*(lowered+lift+jumpY+.04*s-.1755*c))+'%');
+      cat.style.setProperty('--tilt',angle+'rad');
+    }
   }
   function tick(now){
     raf=0;if(paused||failed)return;
     const dt=Math.max(0,(now-last)/1000);
-    if(dt>.006){last=now;render(Math.min(.18,dt))}
+    // Draw on every refresh, including 180/240 Hz displays. Don't skip an
+    // entire blink or ear flick when a long browser task stalls one frame.
+    if(dt>0){last=now;render(Math.min(.05,dt))}
     if(!reduced.matches)raf=requestAnimationFrame(tick);
   }
   function start(){
@@ -321,7 +369,7 @@ async function familiarRig(cat, fallback, {manual=false}={}) {
     if(!manual&&!paused&&!failed){render(0);if(!reduced.matches)raf=requestAnimationFrame(tick)}
   }
   render(0);
-  canvas.setAttribute('aria-hidden','true');cat.querySelector('.body').prepend(canvas);cat.dataset.live='yes';
+  canvas.setAttribute('aria-hidden','true');cat.querySelector('.body').prepend(canvas);cat.dataset.live=model?'yes':'atlas';
   canvas.addEventListener('webglcontextlost',()=>{failed=true;canvas.remove();delete cat.dataset.live;fallback()});
   reduced.addEventListener('change',start);
   return {
@@ -337,7 +385,7 @@ async function familiarRig(cat, fallback, {manual=false}={}) {
       settle=sleepSpan*nap;lean=headX=0;
     },
     play(name){
-      pose=name;age=0;last=performance.now();
+      pose=name;age=0;
       if(!manual&&reduced.matches)start();
     },
     pause(v){if(paused!==v){paused=v;start()}},
