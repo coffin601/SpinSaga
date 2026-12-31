@@ -3564,7 +3564,20 @@ body::before, body::after { content:none !important; display:none !important; }
           
           <div class="result-summary" id="summary" aria-live="polite"></div></div><div class="actions"><button type="button" id="spin" disabled>Spin</button><button type="button" class="ch-pill" id="ch-switch" role="switch" aria-checked="false" aria-label="Quest mode" data-act="ch-toggle"><span class="ch-pill-label">Quest</span><span class="switch-mini"><span class="switch-thumb"></span></span></button></div></div><div class="panel library-panel" id="library">
           <div class="section-heading">
-            <h2 class="section-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.8 2.8l1 3.2a2.6 2.6 0 0 1-4.4 2.5l-2.1-2H8.7l-2.1 2a2.6 2.6 0 0 1-4.4-2.5l1-3.2A4 4 0 0 1 7 8Z"/><path d="M8 10.5v4M6 12.5h4M16.5 11.5h.01M18.5 13.5h.01"/></svg><span>Consoles</span></h2>
+            <h2 class="section-title">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" stroke="none" fill-rule="evenodd" d="
+                  M7 4.5C9 4.5 10 5 12 5S15 4.5 17 4.5
+                  C20.3 4.5 21.55 7.05 22.4 11.3C23.35 16.05 23.3 19.5 20.65 19.5
+                  C18.7 19.5 17.25 15.5 15.25 15.5H8.75
+                  C6.75 15.5 5.3 19.5 3.35 19.5C.7 19.5 .65 16.05 1.6 11.3
+                  C2.45 7.05 3.7 4.5 7 4.5Z
+                  M6 7.5h2v2h2v2H8v2H6v-2H4v-2h2Z
+                  M17 11.75a1.35 1.35 0 1 1-2.7 0 1.35 1.35 0 1 1 2.7 0Z
+                  M20 9a1.35 1.35 0 1 1-2.7 0 1.35 1.35 0 1 1 2.7 0Z"/>
+              </svg>
+              <span>Consoles</span>
+            </h2>
             <div class="heading-tools"><button type="button" class="console-collapse-toggle" id="console-collapse-toggle" aria-label="Hide console selector" aria-expanded="true" aria-controls="console-selector-content"><svg class="console-toggle-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg><span class="console-toggle-label">Hide</span></button><button type="button" class="text-action" id="toggle-all" data-act="select-all">Select all</button><button type="button" class="text-action" id="clear-selection" data-act="clear-selection" hidden aria-label="Clear selection">Clear</button><span class="selection-count" id="count" aria-label="0 consoles selected">0</span></div>
           </div>
           <div class="console-selector-content" id="console-selector-content"><div class="catalog-meta"><span id="header-game-count"></span> eligible for this spin</div><div class="platform-grid" id="platforms" role="group" aria-label="Available consoles"></div></div>
