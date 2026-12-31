@@ -152,7 +152,7 @@
     #spin-grid #library .section-heading {flex-wrap:wrap !important}
     #spin-grid #library .heading-tools {gap:5px !important}
     #library .catalog-meta::before,#library .catalog-meta::after {display:none !important}
-    #library .section-title svg {display:none !important}
+    #library .section-title svg {width:20px !important;height:20px !important}
     #library #platforms .platform-option {min-height:63px !important}
   }
   @media(min-width:1051px) {
@@ -166,7 +166,8 @@
     #spin-grid #library {order:-1;margin-top:18px !important}
     #spin-grid>.fam-dock:not([hidden]) {order:0 !important}
     #spin-grid #library .catalog-meta {position:static !important;width:100% !important;margin:0 0 12px !important;height:auto !important}
-    #spin-grid .section-title svg,#spin-grid .section-title::after {display:none !important}
+    #spin-grid .section-title::after {display:none !important}
+    #spin-grid #library .section-title svg {width:18px !important;height:18px !important}
     #spin-grid .section-heading {flex-wrap:wrap !important}
     #spin-grid .section-heading .heading-tools {gap:3px !important}
     #library .heading-tools button:not([hidden]) {padding-inline:6px !important}
@@ -248,16 +249,14 @@
   #challenge-body .q-wallet {padding-right:6px;font-size:16px !important}
   #challenge-body .q-rest .b-intro {
     text-align:left !important;padding:clamp(26px,4vw,54px) !important;
-    background:linear-gradient(90deg,var(--ground),color-mix(in srgb,var(--surface) 94%,transparent) 34%,color-mix(in srgb,var(--ground) 65%,transparent) 58%,transparent 90%),url(sky-falls.webp) center 46%/cover !important;
+    background:linear-gradient(90deg,var(--ground),color-mix(in srgb,var(--surface) 94%,transparent) 34%,color-mix(in srgb,var(--ground) 65%,transparent) 58%,transparent 90%),url(quest-cartridge.webp) center 46%/cover !important;
   }
   #challenge-body .b-intro>b {display:flex;gap:10px;align-items:center;font-size:14px !important;color:var(--accent) !important;letter-spacing:.115em}
   #challenge-body .b-intro>b::before {content:"";width:28px;height:28px;background:url(heraldry.svg) no-repeat 0 0 /400% 300%}
   #challenge-body .b-intro h2 {max-width:23ch;text-wrap:balance;margin:12px 0 !important;font-size:clamp(27px,3vw,38px) !important}
   #challenge-body .q-rest .b-intro p {max-width:min(53%,53ch) !important;text-align:left;margin:10px 0 !important;text-shadow:0 1px 4px var(--ground)}
   #challenge-body .b-intro .btn-gold {margin-top:16px !important;min-height:46px !important;padding-inline:24px !important}
-  #challenge-body .q-layout .q-banner {
-    background:linear-gradient(95deg,var(--surface),color-mix(in srgb,var(--surface) 82%,transparent) 58%,var(--ground)),url(sky-tide.webp) center/cover !important;
-  }
+  img[data-game-hero][hidden] {display:none !important}
   #challenge-body .q-chapter {letter-spacing:.1em !important}
   #challenge-body .q-layout .b-panel {padding:clamp(16px,1.9vw,26px) !important}
   #challenge-body .b-clock output,.q-payout,.q-stat dd {font-variant-numeric:tabular-nums}
@@ -273,7 +272,7 @@
   #challenge-body .q-ledger .row-meta {color:var(--silver) !important;font-size:14px !important}
   @media(max-width:760px) {
     #challenge-body .q-rest .b-intro {
-      background:linear-gradient(0deg,var(--ground),var(--surface) 61%,transparent 100%),url(sky-falls.webp) center top/100% auto no-repeat,var(--surface) !important;
+      background:linear-gradient(0deg,var(--ground),var(--surface) 61%,transparent 100%),url(quest-cartridge.webp) center top/100% auto no-repeat,var(--surface) !important;
       padding:clamp(95px,28vw,145px) 20px 24px !important;
     }
     #challenge-body .q-rest .b-intro p {max-width:55ch !important}

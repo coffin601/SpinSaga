@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="interface.css?v=7">
+<link rel="stylesheet" href="interface.css?v=8">
 <title>Spin Saga</title><link rel="stylesheet" href="companion.css?v=stella1"><link rel="stylesheet" href="housing.css?v=guild1">
 <script src="familiar-live/rig.js?v=stella2"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo2"></script><script src="companion.js?v=stella5"></script>
 <script src="chapter-ranks.js?v=regalia3"></script>
@@ -3566,15 +3566,9 @@ body::before, body::after { content:none !important; display:none !important; }
           <div class="section-heading">
             <h2 class="section-title">
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="currentColor" stroke="none" fill-rule="evenodd" d="
-                  M7 4.5C9 4.5 10 5 12 5S15 4.5 17 4.5
-                  C20.3 4.5 21.55 7.05 22.4 11.3C23.35 16.05 23.3 19.5 20.65 19.5
-                  C18.7 19.5 17.25 15.5 15.25 15.5H8.75
-                  C6.75 15.5 5.3 19.5 3.35 19.5C.7 19.5 .65 16.05 1.6 11.3
-                  C2.45 7.05 3.7 4.5 7 4.5Z
-                  M6 7.5h2v2h2v2H8v2H6v-2H4v-2h2Z
-                  M17 11.75a1.35 1.35 0 1 1-2.7 0 1.35 1.35 0 1 1 2.7 0Z
-                  M20 9a1.35 1.35 0 1 1-2.7 0 1.35 1.35 0 1 1 2.7 0Z"/>
+                <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 2h14l3 3v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Zm2 2v11h12V5l-1-1Zm1 14v4h10v-4Z"/>
+                <path fill="currentColor" stroke="none" d="m12 5 1.4 3.1L17 9.5l-3.6 1.4L12 14l-1.4-3.1L7 9.5l3.6-1.4Z"/>
+                <path stroke-width="1.4" stroke-linecap="butt" d="M9 19v3m3-3v3m3-3v3"/>
               </svg>
               <span>Consoles</span>
             </h2>
@@ -4623,24 +4617,33 @@ body::before, body::after { content:none !important; display:none !important; }
     aa.forEach(function (word) { if (bb.indexOf(word) > -1) hit++; });
     return hit / Math.max(aa.length, bb.length);
   }
+  // Keep the cover and local artwork visible until the wide image actually loads.
+  function gameHeroHTML(g, cls) {
+    const hero=sgdbSafeURL(sgdbCached(g)?.hero);
+    return '<img class="'+cls+'" data-game-hero="'+g.i+'" alt="" hidden decoding="async" referrerpolicy="no-referrer"'+
+      (hero?' src="'+esc(hero)+'"':'')+'>';
+  }
   function applySGDBArtwork(g, art) {
     if (!g || !art) return;
-    var stageEl = document.querySelector('#card .game-artwork-stage[data-game-i="' + g.i + '"]');
-    if (!stageEl) return;
-    var backdrop = stageEl.querySelector(".game-artwork-backdrop");
-    var logo = stageEl.querySelector(".game-artwork-logo");
-    var hero = sgdbSafeURL(art.hero);
-    var logoURL = sgdbSafeURL(art.logo);
-    if (hero && backdrop) {
-      var probe = new Image();
-      probe.onload = function () {
-        if (!document.contains(stageEl) || Number(stageEl.getAttribute("data-game-i")) !== g.i) return;
-        backdrop.src = hero; stageEl.classList.remove("is-box-fallback"); stageEl.classList.add("has-hero-art");
-        var source = stageEl.querySelector(".game-artwork-source"); if (source) source.textContent = "ARTWORK · STEAMGRIDDB";
-      };
-      probe.onerror = function () {}; probe.src = hero;
+    const hero=sgdbSafeURL(art.hero), logoURL=sgdbSafeURL(art.logo);
+    if (hero) document.querySelectorAll('img[data-game-hero="'+g.i+'"]').forEach(img=>{
+      if (img.src!==hero) img.src=hero;
+    });
+    const stage=document.querySelector('#card .game-artwork-stage[data-game-i="'+g.i+'"]');
+    const logo=stage?.querySelector(".game-artwork-logo");
+    if (logoURL && logo && logo.src!==logoURL) logo.src=logoURL;
+  }
+  function updateGameArtwork(img, loaded) {
+    if (img.hasAttribute("data-game-hero")) {
+      const panel=img.closest(".game-artwork-stage, .q-banner");
+      if (!panel) return;
+      img.hidden=!loaded;
+      panel.classList.toggle("has-hero-art",loaded);
+      if (panel.classList.contains("game-artwork-stage")) panel.classList.toggle("is-box-fallback",!loaded);
+    } else if (img.classList.contains("game-artwork-logo")) {
+      img.hidden=!loaded;
+      img.parentElement.classList.toggle("has-clear-logo",loaded);
     }
-    if (logoURL && logo) { logo.onload = function () { logo.hidden = false; stageEl.classList.add("has-clear-logo"); }; logo.onerror = function () { logo.hidden = true; }; logo.src = logoURL; }
   }
   function testSGDBBridge() {
     return sgdbBridgeRequest("/health?check=upstream", { method: "GET", mode: "cors", credentials: "omit", headers: { "Accept": "application/json" } }).then(function (data) {
@@ -4701,16 +4704,21 @@ body::before, body::after { content:none !important; display:none !important; }
     } else if (t && t.tagName === "IMG" && t.parentNode && t.parentNode.classList.contains("ra-game-backdrop")) {
       var fallback = t.getAttribute("data-alt");
       if (fallback) { t.removeAttribute("data-alt"); t.src = fallback; } else t.parentNode.remove();
-    }
+    } else if (t?.tagName === "IMG") updateGameArtwork(t,false);
   }, true);
   document.addEventListener("load", function (e) {
     var t = e.target; if (t && t.tagName === "IMG" && t.parentNode && t.parentNode.classList.contains("cover")) {
       if (t.naturalWidth > 1) {
         t.classList.add("is-loaded"); loadedURLs.add(t.getAttribute("src"));
         if (t.getAttribute("data-fb") && ++artSwitch >= 3) artGhFirst = true; // the first host keeps failing: ask GitHub first from now on
+        const backdrop=t.closest(".q-banner")?.querySelector(".q-art");
+        if (backdrop) {
+          backdrop.style.backgroundImage="url("+JSON.stringify(t.currentSrc || t.src)+")";
+          backdrop.classList.add("has-cover");
+        }
         if (t.parentNode.classList.contains("cover-zoom")) t.parentNode.style.aspectRatio = t.naturalWidth + " / " + t.naturalHeight;
       } else t.remove();
-    }
+    } else if (t?.tagName === "IMG") updateGameArtwork(t,t.naturalWidth>1);
   }, true);
 
   // ---------------------------------------------------------------- render: consoles + filters + summary
@@ -5231,15 +5239,13 @@ body::before, body::after { content:none !important; display:none !important; }
     if (S.challenge?.i === g.i && !S.challenge.quest && !S.challenge.practice) {
       metaHTML += '<span class="chapter-quote" data-quote="' + g.i + '">' + previewGold(g) + '</span>';
     }
-    var cached = sgdbCached(g), hero = cached && sgdbSafeURL(cached.hero), logo = cached && sgdbSafeURL(cached.logo);
-    var fallback = artURL(g) || "";
-    var image = hero || fallback;
-    return '<section class="game-artwork-stage ' + (hero ? "has-hero-art" : "is-box-fallback") + '" data-game-i="' + g.i + '" aria-label="Artwork for ' + esc(g.title) + '">' +
-      '<div class="game-artwork-backdrop-wrap"><img class="game-artwork-backdrop" src="' + esc(image) + '" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer"><span class="game-artwork-grain" aria-hidden="true"></span></div>' +
+    var logo = sgdbSafeURL(sgdbCached(g)?.logo);
+    return '<section class="game-artwork-stage is-box-fallback" data-game-i="' + g.i + '" aria-label="Artwork for ' + esc(g.title) + '">' +
+      '<div class="game-artwork-backdrop-wrap">'+gameHeroHTML(g,"game-artwork-backdrop")+'<span class="game-artwork-grain" aria-hidden="true"></span></div>' +
       '<div class="game-artwork-topline"><span class="game-artwork-overline">' + esc(overline) + '</span></div>' +
-      (hero ? '' : '<div class="game-artwork-poster">' + coverHTML(g, "cover-card") + '</div>') +
+      '<div class="game-artwork-poster">' + coverHTML(g, "cover-card") + '</div>' +
       '<div class="game-artwork-copy">' + (pill ? '<span class="game-artwork-eyebrow">' + esc(pill) + '</span>' : '') + '<h2 class="game-title">' + esc(g.title) + '</h2><div class="game-meta">' + metaHTML + '</div><p class="game-result-subline">' + esc(subline) + '</p></div>' +
-      '<img class="game-artwork-logo" src="' + esc(logo || "") + '" alt="" ' + (logo ? '' : 'hidden ') + 'decoding="async">' +
+      '<img class="game-artwork-logo" alt="" hidden decoding="async"'+(logo?' src="'+esc(logo)+'"':'')+'>' +
       '</section>';
   }
 
@@ -6774,7 +6780,8 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function renderBlind(c) {
     const q=c.quest, g=games[c.i], rank=ChapterRanks.badge(q.payout);
-    return '<section class="b-panel q-banner">'+coverHTML(g,"cover-big")+'<div class="q-title">'+
+    return '<section class="b-panel q-banner"><div class="q-art" aria-hidden="true">'+gameHeroHTML(g,"q-hero")+'</div>'+
+      coverHTML(g,"cover-big")+'<div class="q-title">'+
       '<div class="q-chapter">'+chapterLabel(c)+rank+'</div><h2>'+esc(g.title)+'</h2>'+
       '<div class="q-version">'+esc(q.version)+'</div></div>'+questTimer(q)+(c.practice?'':dailyPanel())+'</section>';
   }
@@ -13618,7 +13625,7 @@ body { overscroll-behavior:none !important; }
 
 <link rel="stylesheet" href="saga.css?v=steel1">
 <link rel="stylesheet" href="court.css?v=steel1">
-<link rel="stylesheet" href="citadel.css?v=sky-nav4">
+<link rel="stylesheet" href="citadel.css?v=sky-nav5">
 
 <link rel="stylesheet" href="cloud.css?v=plain2">
 <link rel="stylesheet" href="casino.css?v=3">
@@ -13652,7 +13659,7 @@ body .top #nav.tabs [data-go=casino] .tab-icon svg { display:block;width:100%;he
 <link rel="stylesheet" href="scenery.css?v=home6">
 <link rel="stylesheet" href="chapter-ranks.css?v=regalia2">
 <link rel="stylesheet" href="chapter-gold.css?v=regalia1">
-<link rel="stylesheet" href="quest-loop.css?v=daily2">
+<link rel="stylesheet" href="quest-loop.css?v=daily3">
 <link rel="stylesheet" href="library.css?v=3">
 <style id="chapter-styles">
 #main-content #view-challenge :is(.ch-start-kicker,.ch-progress-label,.chapter-number) {
