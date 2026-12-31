@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="interface.css?v=8">
+<link rel="stylesheet" href="interface.css?v=9">
 <title>Spin Saga</title><link rel="stylesheet" href="companion.css?v=stella1"><link rel="stylesheet" href="housing.css?v=guild1">
-<script src="familiar-live/rig.js?v=stella2"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo2"></script><script src="companion.js?v=stella5"></script>
+<script src="familiar-live/rig.js?v=stella3"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo2"></script><script src="companion.js?v=stella6"></script>
 <script src="chapter-ranks.js?v=regalia3"></script>
 <script src="chapter-gold.js"></script>
 <script src="release-data.js?v=2"></script>
@@ -14,7 +14,7 @@
 <script src="poker.js?v=1"></script>
 <script src="keno.js?v=4"></script>
 <script src="keno-table.js?v=4"></script>
-<script src="blackjack-dealer.js?v=4"></script>
+<script src="blackjack-dealer.js?v=5"></script>
 <script src="blackjack-table.js?v=7"></script>
 <script src="demo.js?v=sync2"></script>
 <script src="cloud-config.js"></script>
@@ -4701,9 +4701,6 @@ body::before, body::after { content:none !important; display:none !important; }
     if (t && t.tagName === "IMG" && t.parentNode && t.parentNode.classList.contains("cover")) {
       var alt = t.getAttribute("data-alt");
       if (alt) { t.removeAttribute("data-alt"); t.setAttribute("data-fb", "1"); t.src = alt; } else t.remove();
-    } else if (t && t.tagName === "IMG" && t.parentNode && t.parentNode.classList.contains("ra-game-backdrop")) {
-      var fallback = t.getAttribute("data-alt");
-      if (fallback) { t.removeAttribute("data-alt"); t.src = fallback; } else t.parentNode.remove();
     } else if (t?.tagName === "IMG") updateGameArtwork(t,false);
   }, true);
   document.addEventListener("load", function (e) {
@@ -5960,10 +5957,6 @@ body::before, body::after { content:none !important; display:none !important; }
   }
   function raAchList(list) { return raListUL(list); }
   var RA_ST = { now: "In progress", done: "Mastered", released: "Released", invalid: "Invalid", "gave-up": "Abandoned" };
-  function raConsoleMark(platform) {
-    var marks = { nes:"NES", snes:"SNES", n64:"N64", gamecube:"GC", wii:"Wii", wiiware:"Wii", "game-boy":"GB", "game-boy-color":"GBC", "game-boy-advance":"GBA", ds:"DS", dsiware:"DSi", ps1:"PS1", ps2:"PS2", psp:"PSP", genesis:"MD" };
-    return marks[platform] || String(platform || "RA").slice(0,3).toUpperCase();
-  }
   // Achievements use the same verified catalog box art as the rest of Spin Saga.
   // A span (not a button) keeps it valid inside the expandable game-card button.
   function raCoverHTML(g) {
@@ -5972,14 +5965,9 @@ body::before, body::after { content:none !important; display:none !important; }
       esc(monogram(g.title)) + '</span><span class="cover-plat">' + esc(SHORT[g.platform] || '') + '</span></span>' +
       (u ? '<img src="' + esc(u) + '" data-alt="' + esc(alt || '') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' + (loadedURLs.has(u) ? ' class="is-loaded"' : '') + '>' : '') + '</span>';
   }
-  function raBackdropHTML(g) {
-    var cached = sgdbCached(g), hero = cached && sgdbSafeURL(cached.hero), cover = artURL(g), fallback = hero ? cover : artAlt(g);
-    var src = hero || cover;
-    return src ? '<span class="ra-game-backdrop" aria-hidden="true"><img src="' + esc(src) + '"' + (fallback ? ' data-alt="' + esc(fallback) + '"' : '') + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>' : '';
-  }
   function raListHTML(rows) {
     return '<ul class="rows ra-games">' + rows.map(function (e) {
-      var g = e.g, id = g.i, m = raMem[id], open = !!RAT.open[id], statusClass = e.st === "done" ? "is-done" : e.st === "gave-up" ? "is-gave-up" : "is-now";
+      var g = e.g, id = g.i, m = raMem[id], open = !!RAT.open[id], statusClass = e.st === "now" ? "is-now" : e.st === "done" ? "is-done" : "is-past";
       var meta = esc(NAMES[g.platform]), prog = "", detail = "", stateText = RA_ST[e.st] || "Quest";
       if (!raSupported(g)) {
         prog = '<span class="ra-game-feedback">Not covered by RetroAchievements</span>';
@@ -5992,24 +5980,22 @@ body::before, body::after { content:none !important; display:none !important; }
       } else {
         var pct = m.total ? Math.round(m.got * 100 / m.total) : 0;
         prog = '<span class="ra-game-progress"><span class="ra-game-progress-top"><span>' + m.got + ' of ' + m.total + ' unlocked</span><strong>' + pct + '%</strong></span><span class="ra-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></span><span class="ra-game-progress-foot">' + m.hc + ' Hardcore unlocks' + (m.got > m.hc ? ' · ' + (m.got - m.hc) + ' Softcore' : '') + '</span></span>';
-        if (open) {
-          var cachedVisual = sgdbCached(g), visual = cachedVisual && sgdbSafeURL(cachedVisual.hero) || artURL(g);
-          detail = (visual ? '<div class="ra-expanded-art"><img src="' + esc(visual) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="ra-expanded-art-label">ACHIEVEMENT SET</span><strong>' + esc(g.title) + '</strong><span class="ra-expanded-art-platform">' + esc(NAMES[g.platform]) + '</span></div>' : '') + raAchList(m.list);
-        }
+        if (open) detail = raAchList(m.list);
       }
       var can = m && m.s === "ok";
       var head = can
         ? '<button type="button" class="ra-game-head" data-act="ra-game" data-id="' + id + '" aria-expanded="' + open + '" aria-label="' + esc((open ? "Collapse " : "Expand ") + g.title + " achievements") + '">'
         : '<div class="ra-game-head is-unavailable">';
       var endHead = can ? '</button>' : '</div>';
-      var link = m && m.s === "none" ? '<div class="ra-inline-action"><button type="button" class="btn-text" data-act="ra-link" data-i="' + id + '">Link this game manually</button></div>' : '';
-      var refresh = m && m.s === "error" ? '<div class="ra-inline-action"><button type="button" class="btn-text" data-act="ra-refresh">Try again</button></div>' : '';
+      var action = "";
+      if (m?.s === "none") action = '<button type="button" class="btn-soft" data-act="ra-link" data-i="' + id + '">Link this game manually</button>';
+      if (m?.s === "error") action = '<button type="button" class="btn-soft" data-act="ra-refresh">Try again</button>';
       return '<li class="ra-game ' + statusClass + (open && can ? ' is-open' : '') + '">' + head +
-        raBackdropHTML(g) + '<span class="ra-art-wrap">' + raCoverHTML(g) + '<span class="ra-console-mark" aria-hidden="true">' + esc(raConsoleMark(g.platform)) + '</span></span>' +
-        '<span class="ra-gtext"><span class="ra-game-heading"><span class="ra-game-title">' + esc(g.title) + '</span><span class="ra-run-status ' + statusClass + '">' + esc(stateText) + '</span></span>' +
-        '<span class="ra-game-platform">' + meta + '</span>' + prog + '</span>' +
-        (can ? '<span class="ra-expand-mark" aria-hidden="true">' + (open ? '−' : '+') + '</span>' : '') +
-        endHead + link + refresh + detail + '</li>';
+        raCoverHTML(g) + '<span class="ra-gtext"><span class="ra-game-title">' + esc(g.title) + '</span>' +
+        '<span class="ra-game-heading"><span class="ra-game-platform">' + meta + '</span><span class="ra-run-status ' + statusClass + '">' + esc(stateText) + '</span></span>' +
+        (can ? '' : prog) + '</span>' +
+        (can ? prog + '<span class="ra-expand-mark" aria-hidden="true">' + (open ? '−' : '+') + '</span>' : action) +
+        endHead + detail + '</li>';
     }).join('') + '</ul>';
   }
   function raDashboardHTML(rows, got, tot, hc, loaded, busy) {
@@ -13149,7 +13135,7 @@ body { overscroll-behavior:none !important; }
 #view-achievements .ra-game { display:block !important; width:100%; min-width:0; margin:0 !important; padding:0 13px !important; border:1px solid var(--line) !important; border-radius:15px !important; background:linear-gradient(145deg,rgba(37,28,50,.93),rgba(24,19,33,.96)) !important; box-shadow:0 5px 16px rgba(0,0,0,.09) !important; overflow:hidden; }
 #view-achievements .ra-game-head { display:flex; align-items:center; gap:12px; width:100%; min-width:0; padding:13px 0 !important; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; }
 #view-achievements .ra-game-head:focus-visible { outline:2px solid #b995e5; outline-offset:-2px; border-radius:9px; }
-#view-achievements .ra-console-mark { display:grid; place-items:center; width:42px; height:42px; flex:none; border:1px solid rgba(183,145,225,.24); border-radius:12px; color:#d5baf4; background:linear-gradient(145deg,rgba(151,106,202,.22),rgba(81,54,116,.18)); font-size:10px; font-weight:850; letter-spacing:-.02em; }
+
 #view-achievements .ra-gtext { display:flex !important; flex:1 1 auto; flex-direction:column; gap:4px; min-width:0; }
 #view-achievements .ra-game-heading { display:flex; align-items:center; gap:9px; min-width:0; }
 #view-achievements .ra-game-title { min-width:0; overflow:hidden; color:var(--text); font-size:13px; font-weight:750; line-height:1.25; text-overflow:ellipsis; white-space:nowrap; }
@@ -13168,8 +13154,8 @@ body { overscroll-behavior:none !important; }
 #view-achievements .ra-loading-dot { width:7px; height:7px; flex:none; border-radius:50%; background:#b995e5; box-shadow:0 0 0 3px rgba(185,149,229,.12); animation:ra-pulse 1.2s ease-in-out infinite; }
 @keyframes ra-pulse { 50% { opacity:.35; transform:scale(.8); } }
 #view-achievements .ra-expand-mark { display:grid; place-items:center; width:25px; height:25px; flex:none; border:1px solid rgba(183,145,225,.18); border-radius:50%; color:#c9b2e4; font-size:17px; line-height:1; }
-#view-achievements .ra-inline-action { padding:0 0 10px 54px; }
-#view-achievements .ra-inline-action .btn-text { color:#cdb2ed; font-size:11px; }
+
+
 #view-achievements .ra-game .ra-list { margin:0; padding:10px 0 13px 54px; border-top:1px solid var(--line); max-height:420px; overflow:auto; }
 #view-achievements .ra-game .ra-item { display:flex; align-items:center; gap:10px; }
 #view-achievements .ra-game .ra-sep { padding-top:10px; }
@@ -13209,12 +13195,12 @@ body { overscroll-behavior:none !important; }
   #view-achievements .ra-section-heading p { max-width:29ch; }
   #view-achievements .ra-refresh-button { padding:7px 9px; font-size:10px; }
   #view-achievements .ra-game { padding-inline:10px !important; }
-  #view-achievements .ra-console-mark { width:36px; height:36px; border-radius:10px; font-size:9px; }
+
   #view-achievements .ra-game-head { gap:9px; padding:12px 0 !important; }
   #view-achievements .ra-game-title { font-size:12px; }
   #view-achievements .ra-run-status { padding:3px 5px; font-size:7px; }
   #view-achievements .ra-game .ra-list { padding-left:45px; }
-  #view-achievements .ra-inline-action { padding-left:45px; }
+
   #view-achievements .ra-connect-panel { padding:20px !important; }
 }
 @media (max-width:370px) {
@@ -13222,71 +13208,16 @@ body { overscroll-behavior:none !important; }
   #view-achievements .ra-progress-ring { width:64px; }
   #view-achievements .ra-stat span { font-size:8px; }
   #view-achievements .ra-stat strong { font-size:17px; }
-  #view-achievements .ra-run-status { display:none; }
+
 }
 @media (prefers-reduced-motion: reduce) {
   #view-achievements .ra-loading-dot { animation:none; }
-  #view-achievements .ra-bar span { transition:none; }
+  #view-achievements .ra-bar span, #view-achievements .ra-art-cover img { transition:none; }
 }
 
 
 
-/* Styling refinement note. */
-#view-achievements .ra-game { position:relative !important; }
-#view-achievements .ra-game-head {
-  position:relative !important; isolation:isolate !important; overflow:hidden !important;
-  min-height:116px !important; gap:14px !important; padding:13px 11px !important;
-  border-radius:13px !important; background:linear-gradient(110deg,rgba(25,18,36,.92),rgba(25,18,36,.78)) !important;
-}
-#view-achievements .ra-game-head::after {
-  content:""; position:absolute; z-index:1; inset:0; pointer-events:none;
-  background:linear-gradient(90deg,rgba(16,11,24,.28) 0%,rgba(18,13,27,.83) 42%,rgba(18,13,27,.96) 100%),
-             linear-gradient(0deg,rgba(16,11,24,.28),rgba(16,11,24,.04));
-}
-#view-achievements .ra-game-backdrop { position:absolute; z-index:0; inset:-5px; overflow:hidden; pointer-events:none; }
-#view-achievements .ra-game-backdrop img { display:block; width:100%; height:100%; object-fit:cover; object-position:center 36%; opacity:.42; filter:blur(13px) saturate(1.32) brightness(.65); transform:scale(1.12); }
-#view-achievements .ra-art-wrap { position:relative; z-index:2; display:block; flex:none; width:68px; height:91px; }
-#view-achievements .ra-art-cover { --cw:68px !important; position:absolute !important; inset:0; width:68px !important; height:91px !important; border:1px solid rgba(239,222,255,.28); border-radius:9px !important; background:#160e22; box-shadow:0 9px 22px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.035); }
-#view-achievements .ra-art-cover .cover-fallback { border-radius:inherit; }
-#view-achievements .ra-art-cover img { object-fit:contain !important; background:#110b19 !important; }
-#view-achievements .ra-console-mark { position:absolute !important; z-index:3; right:-5px; bottom:-5px; display:grid !important; place-items:center; width:auto !important; min-width:27px; height:20px !important; padding:0 6px; border:1px solid rgba(229,210,250,.42) !important; border-radius:6px !important; color:#f1e6ff !important; background:rgba(28,18,42,.96) !important; box-shadow:0 4px 10px rgba(0,0,0,.32); font-size:8px !important; font-weight:850; letter-spacing:.02em; }
-#view-achievements .ra-gtext, #view-achievements .ra-expand-mark { position:relative; z-index:2; }
-#view-achievements .ra-gtext { gap:5px !important; }
-#view-achievements .ra-game-title { color:#fffaff !important; text-shadow:0 2px 13px rgba(0,0,0,.5); }
-#view-achievements .ra-game-platform { color:#c8b9d7 !important; }
-#view-achievements .ra-game-progress-top { color:#ddd1e8 !important; }
-#view-achievements .ra-game-progress-top strong { color:#ead8ff !important; }
-#view-achievements .ra-game-progress-foot { color:#b7a7c6 !important; }
-#view-achievements .ra-run-status { background:rgba(21,14,31,.72) !important; backdrop-filter:blur(8px); }
-#view-achievements .ra-expand-mark { border-color:rgba(224,204,246,.30) !important; color:#f0e2ff !important; background:rgba(23,15,34,.72) !important; }
-#view-achievements .ra-game .ra-list { padding-left:0 !important; }
-#view-achievements .ra-expanded-art { position:relative; display:flex; flex-direction:column; justify-content:flex-end; min-height:112px; margin:0 0 10px; padding:15px 17px; overflow:hidden; border:1px solid rgba(221,197,248,.14); border-radius:12px; background:#191021; isolation:isolate; }
-#view-achievements .ra-expanded-art::after { content:""; position:absolute; z-index:0; inset:0; background:linear-gradient(90deg,rgba(15,10,22,.28),rgba(15,10,22,.90) 70%),linear-gradient(0deg,rgba(15,10,22,.82),transparent 80%); }
-#view-achievements .ra-expanded-art img { position:absolute; z-index:-1; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 38%; opacity:.58; filter:saturate(1.12); }
-#view-achievements .ra-expanded-art-label, #view-achievements .ra-expanded-art strong, #view-achievements .ra-expanded-art-platform { position:relative; z-index:1; }
-#view-achievements .ra-expanded-art-label { color:#d5b6f4; font-size:8px; font-weight:850; letter-spacing:.16em; }
-#view-achievements .ra-expanded-art strong { max-width:70%; margin-top:4px; color:#fffaff; font-size:17px; line-height:1.12; letter-spacing:-.02em; text-shadow:0 2px 12px rgba(0,0,0,.55); }
-#view-achievements .ra-expanded-art-platform { margin-top:4px; color:#d0c2de; font-size:9px; }
-@media (max-width:560px) {
-  #view-achievements .ra-game-head { min-height:102px !important; gap:11px !important; padding:10px 8px !important; }
-  #view-achievements .ra-art-wrap { width:58px; height:78px; }
-  #view-achievements .ra-art-cover { --cw:58px !important; width:58px !important; height:78px !important; }
-  #view-achievements .ra-expanded-art { min-height:96px; padding:12px 13px; }
-  #view-achievements .ra-expanded-art strong { max-width:90%; font-size:15px; }
-}
-@media (max-width:370px) {
-  #view-achievements .ra-game-head { min-height:96px !important; gap:9px !important; padding-inline:6px !important; }
-  #view-achievements .ra-art-wrap { width:52px; height:70px; }
-  #view-achievements .ra-art-cover { --cw:52px !important; width:52px !important; height:70px !important; }
-  #view-achievements .ra-game-heading { flex-wrap:wrap; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #view-achievements .ra-art-cover img { transition:none !important; }
-}
-
-
-
-/* Styling refinement note. */
+/* Skip link */
 .skip-link {
   position:fixed !important;
   z-index:10000 !important;
@@ -13629,7 +13560,7 @@ body { overscroll-behavior:none !important; }
 
 <link rel="stylesheet" href="cloud.css?v=plain2">
 <link rel="stylesheet" href="casino.css?v=3">
-<link rel="stylesheet" href="blackjack.css?v=7">
+<link rel="stylesheet" href="blackjack.css?v=8">
 <link rel="stylesheet" href="keno.css?v=2">
 <style id="casino-styles">
 #view-casino .casino-wallet {

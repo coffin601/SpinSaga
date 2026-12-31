@@ -47,6 +47,8 @@ vm.runInNewContext(read("familiar-live/rig.js"),env);
   // On reload the first callback can contain two positions, first below the
   // viewport, then visible. Test both sides of the asynchronous rig handoff.
   const companion=read("companion.js");
+  assert.doesNotMatch(companion,/onpointermove|onmousemove|player\.track/);
+  assert.equal(rig.track,undefined);
   const part=(a,b)=>companion.slice(companion.indexOf(a),companion.indexOf(b,companion.indexOf(a)));
   let notify;
   const home={

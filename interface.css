@@ -59,7 +59,7 @@
       color:var(--accent) !important;background-color:var(--tint) !important;
     }
     #main-content :is(.btn-soft,.spin-pool-card button,#lib-pages button,.row-actions button):enabled:hover,
-    #fam-entry:hover,#fam-open:hover,#save-open:hover,dialog button:enabled:hover {
+    #fam-entry:hover,#fam-open:hover,#save-open:hover,dialog button:not(#fam-cat):enabled:hover {
       border-color:var(--accent) !important;filter:brightness(1.16) !important;
     }
     #spin:enabled:hover,#main-content .btn-gold:enabled:hover {filter:brightness(1.08) !important}
@@ -347,12 +347,36 @@
   #ra-body .ra-section-heading {margin:0 0 14px !important;gap:12px !important}
   #ra-body .ra-section-heading p {font-size:14px !important;margin-top:5px !important}
   #ra-body .ra-games {gap:12px !important;padding:0 !important}
-  #ra-body .ra-game {overflow:hidden;margin:0 !important}
-  #ra-body .ra-game-head {padding:14px 17px !important;gap:15px !important;min-height:94px !important}
+  #ra-body .ra-game {overflow:hidden;margin:0 !important;padding:0 !important}
+  #ra-body .ra-game-head {
+    display:grid !important;grid-template-columns:96px minmax(0,1fr) minmax(200px,32%) auto;
+    align-items:center;padding:15px 20px !important;gap:18px !important;
+  }
+  #ra-body .ra-game-head.is-unavailable {grid-template-columns:96px minmax(0,1fr) auto;cursor:default !important}
   #ra-body .ra-game-head:focus-visible {outline-offset:-4px !important}
-  #ra-body .ra-game-title {font-size:17px !important;line-height:1.35 !important}
-  #ra-body .ra-game-progress-top {font-size:14px !important}
+  #ra-body .ra-art-cover {
+    display:grid !important;place-items:center;width:100% !important;height:104px;aspect-ratio:auto !important;
+    background:none !important;box-shadow:none !important;border:0 !important;border-radius:0 !important;
+  }
+  #ra-body .ra-art-cover img {
+    position:static !important;width:auto !important;height:auto !important;max-width:100%;max-height:104px;
+    background:none !important;border-radius:5px;box-shadow:0 3px 10px var(--ground),0 0 0 1px var(--edge);
+  }
+  #ra-body .ra-art-cover .cover-fallback {width:78%;margin:auto;border-radius:5px}
+  #ra-body .ra-gtext {gap:7px !important}
+  #ra-body .ra-game-title {font-size:18px !important;line-height:1.3 !important;white-space:normal !important;overflow-wrap:anywhere}
+  #ra-body .ra-game-heading {flex-wrap:wrap;gap:6px 10px !important}
+  #ra-body .ra-run-status {display:inline-flex;font-size:10px !important;padding:3px 7px}
+  #ra-body .ra-run-status.is-now {color:var(--accent) !important;border-color:var(--accent) !important}
+  #ra-body .ra-game-feedback {margin:0 !important}
+  #ra-body .ra-game-progress {background:none !important;margin:0 !important}
+  #ra-body .ra-game-progress-top,#ra-body .ra-game-progress-top strong {font-size:14px !important;color:var(--ink) !important}
+  #ra-body .ra-game-progress-foot {font-size:12px !important;color:var(--silver) !important}
+  #ra-body .ra-game-progress .ra-bar {height:7px !important;margin:7px 0}
+  #ra-body .ra-game-progress .ra-bar span {background:var(--accent) !important}
+  #ra-body .ra-expand-mark {grid-column:-2;grid-row:1;border-color:var(--edge);color:var(--silver)}
   #ra-body button.ra-game-head:hover,#ra-body .ra-game.is-open .ra-game-head {background-color:var(--tint) !important}
+  #ra-body .ra-game .ra-list {padding:12px 16px !important}
   #main-content .ra-list .ra-item {padding:12px !important;gap:12px !important;line-height:1.4}
   #main-content .ra-list .ra-item.is-got {border-color:var(--edge) !important}
   #main-content .ra-list .ra-item .ra-badge {flex:none}
@@ -372,11 +396,15 @@
     .ra-dashboard .ra-stat span {font-size:12px !important;overflow-wrap:anywhere}
     .ra-dashboard .ra-stat strong {font-size:22px !important}
     .ra-dashboard .ra-stat small {display:none !important}
-    #ra-body .ra-game-head {padding:11px !important;gap:9px !important}
-    #ra-body .ra-game-heading {flex-flow:column !important;align-items:start !important;gap:5px !important}
-    #ra-body .ra-game-title {font-size:15px !important;white-space:normal !important;overflow-wrap:anywhere;max-width:100% !important}
-    #ra-body .ra-game-head {height:auto !important}
-    #ra-body .ra-game {padding:0 !important}
+    #ra-body .ra-game-head,#ra-body .ra-game-head.is-unavailable {
+      grid-template-columns:72px minmax(0,1fr) auto;padding:13px !important;gap:12px !important;
+    }
+    #ra-body .ra-game-head.is-unavailable {grid-template-columns:72px minmax(0,1fr)}
+    #ra-body .ra-art-cover {height:88px}
+    #ra-body .ra-art-cover img {max-height:88px}
+    #ra-body .ra-game-title {font-size:16px !important}
+    #ra-body .ra-game-progress,#ra-body .ra-game-head .btn-soft {grid-column:1/-1}
+    #ra-body .ra-game .ra-list {padding:8px !important}
     #ra-body .ra-section-heading {align-items:center !important;flex-wrap:wrap !important}
     #ra-body .ra-section-heading p {max-width:none !important}
     #ra-body .ra-game-progress-top {font-size:12px !important}

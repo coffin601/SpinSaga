@@ -5,7 +5,7 @@ const DealerCat = (() => {
   const smooth=x=>clamp(x)**2*(3-2*clamp(x));
   const pulse=(t,center,width)=>smooth(1-Math.abs(t-center)/width);
   const {sin,cos}=Math;
-  function pose(t,aimX,aimY,gesture,age,drawAge) {
+  function pose(t,gesture,age,drawAge) {
     const pet=gesture==="pet", win=gesture==="win", push=gesture==="push";
     const notice=gesture==="hello" || gesture==="loss";
     const bow=pet ? pulse(age,.73,.7) : win ? pulse(age,.68,.33) :
@@ -18,15 +18,15 @@ const DealerCat = (() => {
     const twitch=pulse(t%8.3,4.7,.17);
     const blink=Math.max(pulse(t%9.4,2.42,.16),pulse(t%9.4,6.9,.145),
       pulse(t%9.4,7.23,.11),pet?1.65*bow:0,win?1.3*bow:notice?bow:0);
-    const x=aimX+.32*curious+.35*cards;
-    const y=aimY+.18*sin(t*.93)+.84*cards;
+    const x=.32*curious+.35*cards;
+    const y=.18*sin(t*.93)+.84*cards;
     const breath=sin(1.95*t)+.13*sin(3.9*t);
     const swish=sin(t*1.56)+.26*sin(t*3.12+.25);
     return {
       eyes:[clamp(blink),x,y],
-      head:[.095*x,.068*y+.075*bow,-.093*curious+.052*aimX-.14*lean-.075*perk,
+      head:[.095*x,.068*y+.075*bow,-.093*curious-.14*lean-.075*perk,
         7*bow+3*cards-2.5*perk+1.2*sin(t*1.73)],
-      body:[breath,1.75*sin(t*1.04)+4*aimX,1.7*perk],
+      body:[breath,1.75*sin(t*1.04),1.7*perk],
       ears:[-.19*flick-.14*lean+.08*perk,.17*twitch+.095*lean-.1*perk+.09*cards],
       tail:[.102*swish,.122*sin(t*1.56-.78)+.076*lean,
         .21*sin(t*1.56-1.51)+.075*cos(3.5*t)+.17*perk]
@@ -182,7 +182,7 @@ const DealerCat = (() => {
     for (const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
       gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-    const locations=Object.keys(pose(0,0,0,"",0,0)).map(k=>[k,gl.getUniformLocation(program,k)]);
+    const locations=Object.keys(pose(0,"",0,0)).map(k=>[k,gl.getUniformLocation(program,k)]);
     return state=>{
       gl.clearColor(.06,.028,.15,1);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -202,7 +202,7 @@ const DealerCat = (() => {
     canvas.setAttribute("aria-hidden","true");
     const pet=seat.querySelector(".bj-pet");
     let render=null,visible=false,loading=false,failed=false;
-    let t=0,last=0,frame=0,aimX=0,aimY=0,x=0,y=0;
+    let t=0,last=0,frame=0;
     let gesture="hello",since=0,drawn=-10;
     function play(key) {
       if (key==="cards") { drawn=t; return; }
@@ -214,9 +214,7 @@ const DealerCat = (() => {
       if (now-last<13) return;
       const dt=Math.min(.08,(now-last)/1000);
       last=now;t+=dt;
-      const follow=1-Math.exp(-dt*6);
-      x+=(aimX-x)*follow;y+=(aimY-y)*follow;
-      render(pose(t,x,y,gesture,t-since,t-drawn));
+      render(pose(t,gesture,t-since,t-drawn));
       if (!canvas.isConnected) seat.insertBefore(canvas,pet);
       seat.classList.add("is-live");
     }
@@ -227,7 +225,6 @@ const DealerCat = (() => {
         frame=0;
         seat.classList.remove("is-live");
         pet.hidden=true;
-        aimX=aimY=0;
         return;
       }
       if (frame || loading) return;
@@ -255,13 +252,6 @@ const DealerCat = (() => {
       e.preventDefault();failed=true;render=null;update();
     });
     canvas.addEventListener("webglcontextrestored",()=>{failed=false;update();});
-    table.addEventListener("pointermove",e=>{
-      if (!frame || e.pointerType==="touch") return;
-      const box=seat.getBoundingClientRect();
-      aimX=2*clamp(.5+(e.clientX-box.left-box.width/2)/600)-1;
-      aimY=2*clamp(.5+(e.clientY-box.top-box.height*.3)/700)-1;
-    });
-    table.addEventListener("pointerleave",()=>{aimX=aimY=0;});
     pet.onclick=()=>play("pet");
     return {play};
   }

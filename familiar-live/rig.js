@@ -179,7 +179,7 @@ async function familiarRig(cat, fallback, {manual=false,useCore=true}={}) {
     }
     return a.at(-1);
   }
-  let pose='idle',age=0,time=0,paused=true,raf=0,last=0,aim=0,focus=0,closed=0,nap=0,lean=0,failed=false;
+  let pose='idle',age=0,time=0,paused=true,raf=0,last=0,closed=0,nap=0,lean=0,failed=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const slots=model?.parameters.ids;
   const set=(id,v)=>model.parameters.values[slots.indexOf(id)]=v;
@@ -283,7 +283,6 @@ async function familiarRig(cat, fallback, {manual=false,useCore=true}={}) {
     lick=ease(lick,groom,10);
     reach=ease(reach,bat,28);
     hop=ease(hop,jump,20);
-    focus=ease(focus,aim*(1-nap)*(1-bow)*(1-lick),9);
     breathTime+=dt*(1.95-.68*nap);
     const breath=still?0:sin(breathTime)+.13*sin(2*breathTime);
     const attentive=1-Math.max(nap,bow,lick);
@@ -291,15 +290,15 @@ async function familiarRig(cat, fallback, {manual=false,useCore=true}={}) {
     const eye=Math.max(smooth((nap-.05)/.55),lick*1.08,smooth((bow-.42)/.42),pet*1.55,stretch*1.6,on('blink')*pulse(.13,.08),1-sample(curves[2],idle));
     closed=ease(closed,smooth(eye),40);
     ear=ease(ear,sample(curves[1],idle)*(.76-.63*nap)+startle*18+nap*10*pulse(4,.12),23);
-    lean=ease(lean,.065*focus+.105*pet*sin(age*4)+.115*look-.074*lick-.027*wash-.068*reach+.08*surprise+.05*waking,10);
-    headX=ease(headX,.038*focus-.036*look-.046*reach-.081*lick-.012*wash+.027*pet,14);
+    lean=ease(lean,.105*pet*sin(age*4)+.115*look-.074*lick-.027*wash-.068*reach+.08*surprise+.05*waking,10);
+    headX=ease(headX,-.036*look-.046*reach-.081*lick-.012*wash+.027*pet,14);
     nod=ease(nod,.04*reach-.033*startle-.022*waking-.023*stretch+.027*pet-.009*hop,14);
     const lowered=bow*(.333+.009*sin(age*10.4)) +lick*(.129+.044*wash);
     const lift=nod-.009*breath+.03*drowsy;
 
     const jumpY=-.052*Math.max(0,hop);
     const squat=.46*bow+.115*lick+.3*Math.max(0,-hop);
-    const tilt=still?0:sample(curves[0],idle)*.38*attentive+focus*3;
+    const tilt=still?0:sample(curves[0],idle)*.38*attentive;
     if(model){
       set('ParamAngleZ',0);set('ParamAngleX',still?0:ear);set('ParamEyeLOpen',1-closed);
       model.update();
@@ -380,7 +379,7 @@ async function familiarRig(cat, fallback, {manual=false,useCore=true}={}) {
     // Reproduce the same pose on a backward seek without rendering a warmup.
     reset(sleeping=false){
       if(!manual)return;
-      time=breathTime=bow=lick=reach=hop=nod=ear=aim=focus=0;
+      time=breathTime=bow=lick=reach=hop=nod=ear=0;
       nap=closed=sleeping?1:0;
       settle=sleepSpan*nap;lean=headX=0;
     },
@@ -388,8 +387,7 @@ async function familiarRig(cat, fallback, {manual=false,useCore=true}={}) {
       pose=name;age=0;
       if(!manual&&reduced.matches)start();
     },
-    pause(v){if(paused!==v){paused=v;start()}},
-    track(x){aim=clamp((x+1)/2)*2-1}
+    pause(v){if(paused!==v){paused=v;start()}}
   };
 }
 

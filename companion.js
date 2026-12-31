@@ -180,10 +180,8 @@ function mountFamiliar({save,art,game}){
     activity=Date.now();
     if(pose==='sleep')say('You’re back! Did we pick a game yet?','wake');
   }
-  for(const event of ['pointerdown','keydown','pointermove','scroll'])document.addEventListener(event,wake,{passive:true});
+  for(const event of ['pointerdown','keydown','scroll'])document.addEventListener(event,wake,{passive:true});
   document.addEventListener('visibilitychange',()=>{pause();if(!document.hidden&&Date.now()-activity>180000)say('There you are. Ready for another adventure?','wake')});
-  cat.onpointermove=e=>{const r=cat.getBoundingClientRect();player.track?.(((e.clientX-r.left)/r.width-.5)*.8)};
-  cat.onpointerleave=()=>player.track?.(0);
   cat.onclick=()=>{
     if(Date.now()<petAt||pose==='win')return;
     petAt=Date.now()+45000;say(pick(['Prrrr…','One more spin and then a nap?','I suppose you’ve earned a purr.']),'pet',4000);fx.play('purr');

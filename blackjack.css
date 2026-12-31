@@ -26,8 +26,8 @@
 }
 :is(#blackjack-table,#poker-table) * {box-sizing:border-box}
 :is(#blackjack-table,#poker-table) :is(button,summary):focus-visible,:is(#bj-heading,#pk-heading,#kn-heading) button:focus-visible {outline:2px solid #fff3b8;outline-offset:3px}
-:is(#blackjack-table,#poker-table) button:enabled:hover,:is(#bj-heading,#pk-heading,#kn-heading) button:hover {filter:brightness(1.1);transform:translateY(-2px)}
-:is(#blackjack-table,#poker-table) button:enabled:active {transform:translateY(1px)}
+:is(#blackjack-table,#poker-table) button:not(.bj-pet):enabled:hover,:is(#bj-heading,#pk-heading,#kn-heading) button:hover {filter:brightness(1.1);transform:translateY(-2px)}
+:is(#blackjack-table,#poker-table) button:not(.bj-pet):enabled:active {transform:translateY(1px)}
 :is(#blackjack-table,#poker-table) button:disabled {opacity:.46;cursor:default}
 .bj-stage {
   position:relative;isolation:isolate;border-radius:22px 22px 0 0;overflow:hidden;
