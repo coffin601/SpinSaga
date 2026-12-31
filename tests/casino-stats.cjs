@@ -47,4 +47,62 @@ assert.deepEqual(Q.casinoStats(ctx.merge3(base,both,right)).total,totals);
 assert.deepEqual(Q.cleanWagers({"round:lost":["poker",1],"round:missing":["keno",10],
   "round:bad":["other",10],"round:fraction":["poker",1.1],quest:["poker",10]},
   {"round:lost":-10,"round:bad":1,"round:fraction":0,quest:3}),{});
-console.log("Lifetime stats start fresh, survive saves and merge settled rounds once.");
+
+assert.match(page,/data-act="dev-casino-stats-reset"[^>]*>Reset Casino Stats<\/button>/);
+vm.runInContext(part("  function resetCasinoStats()","  function casinoTutorialComplete()"),ctx);
+let unlocked=false, approved=false, prompts=0, touches=0, paints=0;
+Object.assign(ctx,{
+  devOn:()=>unlocked,confirm:()=>{prompts++;return approved;},toast(){},
+  renderCasinoStats(){paints++;},privateSave:{touch(){touches++;}}
+});
+const before=raw, original=S.wagers;
+ctx.resetCasinoStats();
+assert.equal(prompts,0);
+unlocked=true;
+ctx.resetCasinoStats();
+assert.equal(prompts,1);
+assert.equal(raw,before);
+assert.equal(S.wagers,original);
+approved=true;
+raw="changed in another tab";
+ctx.resetCasinoStats();
+assert.equal(S.wagers,original);
+assert.equal(raw,"changed in another tab");
+assert.equal(touches,0);
+assert.equal(paints,0);
+raw=before;
+const hand={stake:10}, quest={quest:{lossUnits:12*Q.UNIT}};
+S.blackjack=hand;
+S.challenge=quest;
+const balance=ctx.questBalance();
+ctx.resetCasinoStats();
+assert.equal(ctx.questBalance(),balance);
+assert.equal(S.blackjack,hand);
+assert.equal(S.challenge,quest);
+assert.equal(S.challenge.quest.lossUnits,12*Q.UNIT);
+assert.deepEqual(JSON.parse(raw).journal,base.journal);
+assert.deepEqual(JSON.parse(raw).wagers,{});
+assert.equal(touches,1);
+assert.equal(paints,1);
+for (const row of Object.values(Q.casinoStats(S))) assert(Object.values(row).every(n=>n===0));
+ctx.resetCasinoStats();
+assert.equal(prompts,3);
+assert.equal(touches,1);
+S.blackjack=null;
+S.challenge=null;
+ctx.persistCore();
+S.wagers=original;
+ctx.restore();
+assert.equal(read().rounds,0);
+assert.equal(ctx.questBalance(),478.6);
+assert(!ctx.settleCasinoRound("fold",22,10,"poker",12));
+assert(ctx.settleCasinoRound("fresh",10,20,"blackjack"));
+assert.deepEqual(read(),{rounds:1,wagered:10,net:10,best:10,wins:1,losses:0,ties:0});
+const fresh=JSON.parse(JSON.stringify(ctx.backupObject()));
+for (const common of [base,null]) {
+  for (const merged of [ctx.merge3(common,fresh,right),ctx.merge3(common,right,fresh)]) {
+    assert.deepEqual(Q.casinoStats(merged).total,{rounds:2,wagered:15,net:5,best:10,wins:1,losses:1,ties:0});
+    assert.deepEqual({...merged.journal},{...right.journal,...fresh.journal});
+  }
+}
+console.log("Casino stats reset preserves Gold and active games, survives reload and sync, and counts new rounds.");

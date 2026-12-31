@@ -475,8 +475,8 @@
   #dev-results .ra-gtext {display:grid !important;gap:4px;min-width:0}
   #dev-results .row-title {font-size:15px !important;line-height:1.35 !important;white-space:normal !important;overflow-wrap:anywhere}
   #dev-results .row-meta {font-size:13px !important;color:var(--silver) !important}
-  #view-more #dev-estimate-controls {border-radius:10px;border:1px solid var(--edge);padding:16px;min-width:0;margin:14px 0}
-  #dev-estimate-controls legend {font:650 17px var(--display);padding:0 6px;color:var(--accent)}
+  #view-more #dev-panel fieldset {border-radius:10px;border:1px solid var(--edge);padding:16px;min-width:0;margin:14px 0}
+  #dev-panel legend {font:650 17px var(--display);padding:0 6px;color:var(--accent)}
   #view-more #dev-results .row {padding-block:8px !important;border-bottom:1px solid var(--line) !important}
   #view-more .app-version {padding:12px 0 !important;color:var(--silver) !important;text-align:center}
   @media(min-width:850px) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="interface.css?v=6">
+<link rel="stylesheet" href="interface.css?v=7">
 <title>Spin Saga</title><link rel="stylesheet" href="companion.css?v=stella1"><link rel="stylesheet" href="housing.css?v=guild1">
 <script src="familiar-live/rig.js?v=stella2"></script><script src="familiar.js?v=journal1"></script><script src="companion-audio.js?v=echo2"></script><script src="companion.js?v=stella5"></script>
 <script src="chapter-ranks.js?v=regalia3"></script>
@@ -482,9 +482,9 @@ button.cover:active { transform: scale(.95); }
 .backup[open] > summary::after { content: "\2212"; }
 .backup[open] > *:not(summary) { animation: fade-slide .3s ease both; }
 .backup:first-child { margin-top: 0; border-top: 0; }
-#dev-estimate-controls { min-width:0; margin:18px 0 24px; padding:14px 16px; border:1px solid rgba(202,179,119,.45); border-radius:10px; }
-#dev-estimate-controls legend { padding:0 7px; color:#f6da95; font-weight:700; }
-#dev-estimate-controls .list-note { margin:0; }
+#dev-panel fieldset { min-width:0; margin:18px 0 24px; padding:14px 16px; border:1px solid rgba(202,179,119,.45); border-radius:10px; }
+#dev-panel legend { padding:0 7px; color:#f6da95; font-weight:700; }
+#dev-panel fieldset .list-note { margin:0; }
 #dev-estimate-controls:disabled { opacity:.65; }
 .backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
@@ -4040,6 +4040,14 @@ body::before, body::after { content:none !important; display:none !important; }
       <div class="panel" id="dev-panel" hidden>
         <details class="backup" open>
           <summary>Developer</summary>
+          <fieldset>
+            <legend>Casino</legend>
+            <div class="backup-actions">
+              <button type="button" class="btn-soft" data-act="dev-casino-reset">Reset Casino Tutorial</button>
+              <button type="button" class="btn-soft" data-act="dev-casino-stats-reset" aria-describedby="dev-casino-stats-help">Reset Casino Stats</button>
+            </div>
+            <p class="list-note" id="dev-casino-stats-help">Reset lifetime totals for all three games. Your Gold, Quest progress and unfinished games stay the same.</p>
+          </fieldset>
           <div class="backup-actions"><button type="button" class="btn-soft" data-act="dev-current">Use current Quest</button></div>
           <label class="field"><span class="field-label">Game</span><input class="ra-input" id="dev-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search the catalog"></label>
           <div id="dev-results"></div>
@@ -4057,7 +4065,7 @@ body::before, body::after { content:none !important; display:none !important; }
           <div class="play-time"><span class="play-label">In-game time</span><input class="play-in" id="dev-h" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="In-game time, hours"><span class="play-u">h</span><input class="play-in" id="dev-m" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0" aria-label="In-game time, minutes"><span class="play-u">m</span></div>
           <label class="field"><span class="field-label">Rating (out of 10, 100% only)</span><select class="ra-input" id="dev-r"><option value="">No rating</option></select></label>
           <label class="field"><span class="field-label">Note</span><input class="ra-input" id="dev-n" maxlength="500" autocomplete="off"></label>
-          <div class="backup-actions"><button type="button" class="btn-gold" data-act="dev-add">Add to log</button><button type="button" class="btn-soft" data-act="dev-challenge">Set as current quest</button><button type="button" class="btn-soft" data-act="dev-casino-reset">Reset Casino Tutorial</button><button type="button" class="btn-soft" data-act="dev-lock">Hide this area</button></div>
+          <div class="backup-actions"><button type="button" class="btn-gold" data-act="dev-add">Add to log</button><button type="button" class="btn-soft" data-act="dev-challenge">Set as current quest</button><button type="button" class="btn-soft" data-act="dev-lock">Hide this area</button></div>
           <p class="list-note">Set as current quest uses the selected game, How chosen, the Started time (or now) and the Note.</p>
         </details>
       </div>
@@ -6275,6 +6283,17 @@ body::before, body::after { content:none !important; display:none !important; }
     casinoEnteredThisLoad = false;
     toast("Tutorial reset. Enter the Casino to replay it.");
   }
+  function resetCasinoStats() {
+    if (!devOn()) return;
+    const wagers=S.wagers;
+    if (!Object.keys(wagers).length) { toast("Casino stats are already at zero."); return; }
+    if (!confirm("Reset lifetime Casino stats for Blackjack, 3 Card Poker and Keno on this profile and its synced devices?\n\nYour Gold, Quest progress and unfinished games will stay the same.")) return;
+    S.wagers={};
+    if (!persistCore()) { S.wagers=wagers; return; }
+    if (privateSave) privateSave.touch();
+    renderCasinoStats();
+    toast("Casino stats reset. Tracking starts again with the next settled round.");
+  }
   function casinoTutorialComplete() {
     try { return localStorage.getItem("spinSagaCasinoTutorialV1") === "done"; }
     catch (e) { return false; }
@@ -7181,8 +7200,13 @@ body::before, body::after { content:none !important; display:none !important; }
     var recent = mergeRecent(B.recent, L.recent, R.recent);
     // A settled chapter takes precedence over a stale active copy of its wallet entry.
     const journal=mergeMap(B.journal,L.journal,R.journal);
-    // Union immutable round records by ID. syNorm drops any without a surviving wallet entry.
-    const wagers={...B.wagers,...R.wagers,...L.wagers};
+    // A reset leaves the wallet entry but removes its wager. Honor that even
+    // without a shared sync base, while keeping rounds known to only one device.
+    const wagers={...R.wagers,...L.wagers};
+    for (const id of Object.keys(wagers)) {
+      if ((Object.hasOwn(L.journal,id) && !L.wagers[id]) ||
+          (Object.hasOwn(R.journal,id) && !R.wagers[id])) delete wagers[id];
+    }
     for (const c of log.concat(trash)) {
       const q=c.quest;
       if (q && (c.s==="done" || c.s==="released") && Array.isArray(q.sessions)) journal[q.id]=QuestLoop.settledGold(c);
@@ -7617,6 +7641,7 @@ body::before, body::after { content:none !important; display:none !important; }
     }
     if (act === "dev-estimate" || act === "dev-default") { devEstimate(act === "dev-default"); return; }
     if (act === "dev-casino-reset") { resetCasinoTutorial(); return; }
+    if (act === "dev-casino-stats-reset") { resetCasinoStats(); return; }
     if (act === "dev-add") { devAdd(); return; }
     if (act === "ch-go-spin") { if (rolling) return; var goSpin = function () { S.chOn = true; activeSpinPool = null; applyMode(); persist(); setView("spin"); }; goSpin(); return; }
 
